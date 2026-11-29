@@ -74,6 +74,7 @@
 
 #include "stdafx.h"
 #include "Render/BufferedDraw.h"
+#include "Render/DebugViews.h"
 #include "Render/MeshDraw.h"
 #include <cstring>
 #include "Render/BMDDevice.h"
@@ -261,10 +262,10 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
         ((int)(((uintptr_t)bmd_obj - (uintptr_t)ModelsBase) / sizeof(BMD)) >= MODEL_MAX_VANILLA) &&
         mesh->TextureFlags != 0 && static_cast<const char*>(mesh->TextureFlags)[0] != 0;
 
-    // Debug aid: set MU_SHIP_FACES=1 in the Flycast environment to render login
-    // ships untextured with per-mesh colours (hue = mesh index, brightness =
-    // face index). Exposes malformed geometry that alpha textures can hide.
-    const bool debugFace = (model == 0x3c) && std::getenv("MU_SHIP_FACES") != nullptr;
+    // Material viewer (DC_MATERIAL_VIEWER): render meshes untextured with
+    // per-mesh colours (hue = mesh index, brightness = face index). Shared with
+    // the scene and the intro ships; the depth view colours faces in DCPVR.
+    const bool debugFace = DebugViews::Material;
     if (debugFace) {
         renderMode = MODE_COLOR;
         BMDDevice::Select({BMDDevice::Pass::Color, uVar6, 0, false});
@@ -508,12 +509,10 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
             if ('\0' < *pcVar13) {
                 if (debugFace) {
                     // Hue encodes mesh index; brightness varies per face.
-                    static const float palette[10][3] = {
-                        {1,0,0},{0,1,0},{0,0,1},{1,1,0},{0,1,1},
-                        {1,0,1},{1,0.5f,0},{0.5f,0,1},{0,0.5f,0.5f},{0.5f,0.5f,0.5f}};
-                    const float* c = palette[meshIndex % 10];
+                    float cr, cg, cb;
+                    DebugViews::MaterialColor((int)meshIndex, cr, cg, cb);
                     float b = 0.55f + 0.45f * (((unsigned)(faceOffset * 37u)) & 0xff) / 255.0f;
-                    BufferedDraw::Color3f(c[0] * b, c[1] * b, c[2] * b);
+                    BufferedDraw::Color3f(cr * b, cg * b, cb * b);
                 }
                 psVar14 = (short *)(pcVar13 + 10);
                 do {

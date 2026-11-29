@@ -14,6 +14,7 @@
 extern "C" void DbgLogPublic(const char* msg);
 
 CUserSettings gUserSettings;
+bool g_Antilag[MAX_ANTILAG] = {};
 
 namespace {
 
@@ -67,6 +68,7 @@ const char* const AntilagKeys[MAX_ANTILAG] = {
     "DeleteStaticEffects", "DeleteDynamicEffects", "DeleteWings",
     "DeleteHealthBar", "DeleteInterface", "DeleteWeather", "DeleteGlow"
 };
+
 const char* AntilagKey(int option) { return AntilagKeys[option]; }
 
 } // namespace
@@ -84,8 +86,10 @@ void CUserSettings::Load(const char* iniPath)
     // Una segunda carga no debe conservar la fuente ni preferencias ausentes.
     *this = CUserSettings{};
     Platform::TextCopySecure(m_IniPath, iniPath);
-    for (int i = 0; i < MAX_ANTILAG; ++i)
-        m_Antilag[i] = ReadFlag("Antilag", AntilagKey(i), iniPath) > 0;
+    for (int i = 0; i < MAX_ANTILAG; ++i) {
+        m_Antilag[i] = false;   // no ini on DC; globals are authoritative
+        g_Antilag[i] = false;
+    }
     m_WindowMode  = ReadFlag("Window", "WindowMode", iniPath);
     m_Borderless  = ReadFlag("Window", "Borderless", iniPath);
     m_Resolution  = ReadInt ("Window", "Resolution", iniPath);
@@ -213,7 +217,7 @@ void CUserSettings::SetAntilag(eAntilag option, bool enabled)
 {
     if (option < 0 || option >= MAX_ANTILAG) return;
     m_Antilag[option] = enabled;
-    SaveInt("Antilag", AntilagKey(option), enabled ? 1 : 0);
+    g_Antilag[option] = enabled;
 }
 
 const char* CUserSettings::RenderBackendKey(RenderBackendPreference preference)

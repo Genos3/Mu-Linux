@@ -35,6 +35,7 @@ static void Terrain_ProcessObjects(bool simulation)
 {
     // DESVIACION (DLL Antilag, ret en 0x004FD800): sin objetos del mapa.
     if (gUserSettings.GetAntilag(ANTILAG_OBJECTS)) return;
+    if (!simulation) GL_EnableDepthTest();   // 3D objects must be depth tested
     float z_offset = 0.0f;
     if (gMapManager.GetCurrentMap() == 10) {
         z_offset = -10.0f;

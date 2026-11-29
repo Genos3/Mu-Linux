@@ -68,6 +68,9 @@ enum eAntilag {
     MAX_ANTILAG
 };
 
+// On DC these are plain runtime globals (no writable ini on console).
+extern bool g_Antilag[MAX_ANTILAG];
+
 // Config.ini [Font], con los mismos defaults que el DLL (Font.cpp) para las
 // claves que falten. `present` es false si la sección no existe: entonces
 // CFont usa la fuente del binario (Arial, alto según la resolución).
@@ -153,8 +156,8 @@ public:
     int GetEnableMusic() const { return m_EnableMusic; }
     int GetSoundLevel()  const { return m_SoundLevel; }
     int GetMusicLevel()  const { return m_MusicLevel; }
-    bool GetDeleteHealthBar() const { return m_Antilag[ANTILAG_HEALTH_BAR]; }
-    bool GetAntilag(eAntilag option) const { return m_Antilag[option]; }
+    bool GetDeleteHealthBar() const { return g_Antilag[ANTILAG_HEALTH_BAR]; }
+    bool GetAntilag(eAntilag option) const { return g_Antilag[option]; }
     void SetAntilag(eAntilag option, bool enabled);
     // DESVIACION (DLL OptionsMenu PVPWithoutControl): atacar jugadores sin
     // Ctrl.  Como en el DLL no se guarda: vale hasta cerrar el cliente.

@@ -18,6 +18,7 @@
 #include "Render/RenderProfile.h"
 #include "Render/Backend/GL/ProfileQueries.h"
 #include "Render/Backend/GL/TerrainRenderer.h"
+#include "Render/DebugViews.h"
 #include "Platform/Dreamcast/DCPlatform.h"
 #include "Platform/Dreamcast/DCAssetCache.h"
 #include "Platform/IFileSystem.h"
@@ -28,6 +29,7 @@
 #include <cmath>
 
 extern int TestSceneMapId;
+int g_dcRenderPhase = 0;   // 1 = 3D scene, 2 = 2D HUD (set by Render_Frame.cpp)
 
 namespace {
 // The game uses < 200 concurrent handles; 2048 entries wasted ~100 KB of BSS
@@ -67,6 +69,16 @@ uint32_t ToArgb(const float* c)
         return static_cast<uint32_t>(n < 0 ? 0 : (n > 255 ? 255 : n));
     };
     return (part(c[3]) << 24) | (part(c[0]) << 16) | (part(c[1]) << 8) | part(c[2]);
+}
+// DC_MATERIAL_VIEWER_Z: projected Z as grayscale (white = near, black = far).
+uint32_t ZArgb(float z)
+{
+    // Stretch the narrow Z range this game produces (~0.001..0.06) so faces
+    // show visible grayscale differences. Near = small Z -> white.
+    float vf = 1.0f - z * 10.0f;
+    int n = static_cast<int>(vf * 255.0f);
+    uint8_t v = static_cast<uint8_t>(n < 0 ? 0 : (n > 255 ? 255 : n));
+    return 0xFF000000u | (static_cast<uint32_t>(v) * 0x00010101u);
 }
 uint16_t Pack565(unsigned char r, unsigned char g, unsigned char b)
 {
@@ -406,9 +418,15 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     }
     DCPVR_SceneBegin();
 
+    // Only the in-game 3D scene: keep the 2D HUD and the login / logo screens
+    // using their original textures.
+    // Depth view is the only mode that needs to override colour here: the
+    // material viewer colours meshes at the BMD level. Scoped to the 3D test
+    // scene so the HUD and login/logo screens keep their textures.
+    const bool depthView = DebugViews::Depth && g_dcRenderPhase == 1 && TestSceneMapId >= 0;
     const Tex* tex = (g_textureEnabled && g_bound && g_bound <= kMaxTextures)
                    ? &g_textures[g_bound - 1] : nullptr;
-    const bool textured = tex && tex->ptr && tex->w > 0;
+    const bool textured = tex && tex->ptr && tex->w > 0 && !depthView;
     if (g_bound >= 0x300) {
         static int s_hiLog = 0;
         if (s_hiLog < 6) {
@@ -437,6 +455,7 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     // Glyph quads are solid coverage rectangles - opaque list avoids the
     // translucent-list alpha modulation that was dropping them entirely.
     if (!textured && count > 100 && !g_depthTest) translucent = false;
+    if (depthView) translucent = false;   // depth view: no blending
     const pvr_list_t list = translucent ? PVR_LIST_TR_POLY : PVR_LIST_OP_POLY;
 
     pvr_poly_cxt_t cxt;
@@ -458,10 +477,13 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     // Translucent polys are TA-autosorted (autosort_disabled = 0); KOS libGL
     // uses GEQUAL for that list so equal-depth fragments survive the sort.
     // Opaque keeps GREATER (near = larger after the Z flip).
-    cxt.depth.comparison = g_depthTest
+    // The depth viewer needs real depth testing so faces occlude each other;
+    // otherwise its grayscale values are meaningless.
+    const bool useDepth = g_depthTest || depthView;
+    cxt.depth.comparison = useDepth
         ? (translucent ? PVR_DEPTHCMP_GEQUAL : PVR_DEPTHCMP_GREATER)
         : PVR_DEPTHCMP_ALWAYS;
-    cxt.depth.write = g_depthTest && g_depthMask;
+    cxt.depth.write = useDepth && g_depthMask;
     // Follow the same CullFace cap as the GL/WebGPU backends, but keep
     // alpha-blended geometry two-sided: semitransparent faces and flat rigging
     // (ropes/sails) must stay visible from both sides. The ship is a vanilla
@@ -512,9 +534,9 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     auto triangle = [&](const Vertex& a, const Vertex& b, const Vertex& c, bool eol) {
         float pa[3], pb[3], pc[3];
         project(a.position, pa); project(b.position, pb); project(c.position, pc);
-        Emit(batch.verts, pa, a.uv, ToArgb(a.color), false);
-        Emit(batch.verts, pb, b.uv, ToArgb(b.color), false);
-        Emit(batch.verts, pc, c.uv, ToArgb(c.color), eol);
+        Emit(batch.verts, pa, a.uv, depthView ? ZArgb(pa[2]) : ToArgb(a.color), false);
+        Emit(batch.verts, pb, b.uv, depthView ? ZArgb(pb[2]) : ToArgb(b.color), false);
+        Emit(batch.verts, pc, c.uv, depthView ? ZArgb(pc[2]) : ToArgb(c.color), eol);
     };
     switch (mode) {
     case 4: // Triangles - each triangle is an independent PVR strip. Without

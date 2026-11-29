@@ -56,7 +56,7 @@ int cellOf(float x, float y) {
 
 void ObjectsStream_Init(const char* path) {
     ObjectsStream_Shutdown();
-    ModelRing_Init(2048 * 1024);   // preload every type used by this map
+    ModelRing_Init(1200 * 1024);   // bounded model cache for visible types
     FILE* f = Platform::GetFileSystem().Open(path, "rb");
     if (!f) { MU_TRACE("OBJSTREAM: open failed %s", path); return; }
     std::fseek(f, 0, SEEK_END);
@@ -154,6 +154,14 @@ void ObjectsStream_Update(float camX, float camY) {
     ++s_frame;
     int ccx = static_cast<int>(camX * 0.000625f);
     int ccy = static_cast<int>(camY * 0.000625f);
+    {
+        static int s_lastCell = -1;
+        const int cell = (ccx >= 0 && ccx < 16 && ccy >= 0 && ccy < 16) ? ccy * 16 + ccx : -1;
+        if (cell != s_lastCell) {
+            MU_TRACE("CELL ENTER: (%d,%d) cell=%d center=(%.0f,%.0f)", ccx, ccy, cell, camX, camY);
+            s_lastCell = cell;
+        }
+    }
 
     for (int dy = -s_radius; dy <= s_radius; ++dy) {
         int cy = ccy + dy; if (cy < 0 || cy > 15) continue;
@@ -210,3 +218,4 @@ void ObjectsStream_Update(float camX, float camY) {
     if (s_frame % 5 == 0)
         MU_TRACE("OBJSTREAM: active=%u/%u camCell=(%d,%d)", s_activeCount, s_count, ccx, ccy);
 }
+

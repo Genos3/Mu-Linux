@@ -169,11 +169,11 @@ void Terrain_EndBatch() {
         if(mode==3)GL_BindTextureSlot(slot);
         else SelectTerrainMaterial(mode==0?Materials::Preset::Opaque:mode==1?Materials::Preset::Alpha:Materials::Preset::Add,slot);
         if (TestSceneMapId >= 0) {
-            // SelectTerrainMaterial/GL_ResetState re-enables depth and culling;
-            // keep both off so textured terrain quads are not culled by PVR
-            // (their winding is the opposite of the ship meshes).
-            Gfx::Disable(Gfx::Cap::DepthTest);  DepthTestEnableCache  = 0;
-            Gfx::Disable(Gfx::Cap::CullFace);   CullFaceEnableCache   = 0;
+            // Terrain quads use the opposite winding to ship meshes, so keep
+            // culling off - but depth test must stay on or objects draw over
+            // the roof.
+            Gfx::Enable(Gfx::Cap::DepthTest);  DepthTestEnableCache  = 1;
+            Gfx::Disable(Gfx::Cap::CullFace);  CullFaceEnableCache   = 0;
         }
         for(std::size_t i=0;i+3<quads.size();i+=4)BufferedDraw::Quad(&quads[i],mode!=3);
     }

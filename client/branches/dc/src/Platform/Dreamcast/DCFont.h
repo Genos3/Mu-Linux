@@ -15,7 +15,7 @@
 #include <vector>
 #include <cstdint>
 #include <string>
-#include "Platform/SDL3/SDLFont.h"   // only for Platform::FontGlyph / FontMetrics (header is dependency-free)
+#include "Platform/Dreamcast/DCFontTypes.h"   // Platform::FontGlyph / FontMetrics only
 
 namespace Platform {
 class DCFont {

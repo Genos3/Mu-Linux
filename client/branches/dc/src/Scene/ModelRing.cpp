@@ -157,7 +157,15 @@ static bool Serialize(int type, uint32_t offset, uint32_t& used) {
     uint8_t* cursor = s_buf + offset;
     uint8_t* begin = cursor;
     uint32_t bytes = ModelBytes(m);
-    if (offset + bytes > s_capacity) return false;
+    if (offset > s_capacity || bytes > s_capacity - offset) return false;
+    // Refuse malformed models before any write into the ring.
+    if (m->NumMeshs <= 0 || m->NumMeshs > 160) return false;
+    for (int i = 0; i < m->NumMeshs; ++i) {
+        const ClothModelMesh* mesh = reinterpret_cast<const ClothModelMesh*>(m->Meshs) + i;
+        if (mesh->VertexCount > kMeshVertStride || mesh->NormalCount > kMeshVertStride ||
+            mesh->TexCoordCount > kMeshVertStride || mesh->TriangleCount > kMeshVertStride * 2)
+            return false;
+    }
 
     // Save original pointers before Put() rewrites them.
     void* pMeshs = m->Meshs;

@@ -221,6 +221,73 @@
 #include "Render/Camera.h"
 #include "Render/Player_Render.h"
 
+// Runtime debug flag (menu can toggle this later).
+bool g_DebugGrid = true;
+
+// TEMP debug: draw the 16x16 object grid as solid blue lines lying on the floor.
+static float GridFloorHeight(float x, float y)
+{
+    if (!BackTerrainHeight) return 0.0f;
+    int gx = (int)(x * 0.01f);   // terrain grid is 100 world units per tile
+    int gy = (int)(y * 0.01f);
+    if (gx < 0) gx = 0; if (gx > 255) gx = 255;
+    if (gy < 0) gy = 0; if (gy > 255) gy = 255;
+    return BackTerrainHeight[gy * 256 + gx];
+}
+static void DrawGridOverlay(float centerX, float centerY)
+{
+    constexpr float kCell = 1600.0f;     // object grid cell = 16 terrain tiles
+    constexpr float kExtent = kCell * 16.0f;
+    constexpr float kThickness = 4.0f;
+    constexpr float kLift = 6.0f;
+    constexpr float kStep = 100.0f;      // one terrain tile
+    constexpr int kRadius = 3;           // cells around the camera to render
+
+    int ccx = (int)(centerX / kCell);
+    int ccy = (int)(centerY / kCell);
+    int minX = (ccx - kRadius) * kCell; if (minX < 0) minX = 0;
+    int maxX = (ccx + kRadius + 1) * kCell; if (maxX > kExtent) maxX = (int)kExtent;
+    int minY = (ccy - kRadius) * kCell; if (minY < 0) minY = 0;
+    int maxY = (ccy + kRadius + 1) * kCell; if (maxY > kExtent) maxY = (int)kExtent;
+
+    const bool hadTexture = Gfx::IsEnabled(Gfx::Cap::Texture2D);
+    const bool hadDepth = Gfx::IsEnabled(Gfx::Cap::DepthTest);
+    Gfx::Enable(Gfx::Cap::DepthTest);   // grid lies on the floor, must be occluded
+    Gfx::Disable(Gfx::Cap::Texture2D);
+    Gfx::Disable(Gfx::Cap::Blend);
+    BufferedDraw::Color4f(0.0f, 0.0f, 1.0f, 1.0f);
+    BufferedDraw::Begin(BufferedDraw::Primitive::Quads);
+    // vertical grid lines at x = i*1600, clipped to the neighbourhood
+    for (int i = ccx - kRadius; i <= ccx + kRadius + 1; ++i) {
+        const float p = (float)i * kCell;
+        if (p < 0.0f || p > kExtent) continue;
+        for (int y = minY; y < maxY; y += (int)kStep) {
+            const float z0 = GridFloorHeight(p, (float)y) + kLift;
+            const float z1 = GridFloorHeight(p, (float)(y + kStep)) + kLift;
+            BufferedDraw::Vertex3f(p - kThickness, (float)y, z0);
+            BufferedDraw::Vertex3f(p + kThickness, (float)y, z0);
+            BufferedDraw::Vertex3f(p + kThickness, (float)(y + kStep), z1);
+            BufferedDraw::Vertex3f(p - kThickness, (float)(y + kStep), z1);
+        }
+    }
+    // horizontal grid lines at y = i*1600
+    for (int i = ccy - kRadius; i <= ccy + kRadius + 1; ++i) {
+        const float p = (float)i * kCell;
+        if (p < 0.0f || p > kExtent) continue;
+        for (int x = minX; x < maxX; x += (int)kStep) {
+            const float z0 = GridFloorHeight((float)x, p) + kLift;
+            const float z1 = GridFloorHeight((float)(x + kStep), p) + kLift;
+            BufferedDraw::Vertex3f((float)x, p - kThickness, z0);
+            BufferedDraw::Vertex3f((float)(x + kStep), p - kThickness, z1);
+            BufferedDraw::Vertex3f((float)(x + kStep), p + kThickness, z1);
+            BufferedDraw::Vertex3f((float)x, p + kThickness, z0);
+        }
+    }
+    BufferedDraw::End();
+    if (hadTexture) Gfx::Enable(Gfx::Cap::Texture2D);
+    if (!hadDepth) Gfx::Disable(Gfx::Cap::DepthTest);
+}
+
 // Forward decls for HUD helpers defined later in this TU.
 void Render_CharInfoPanel(void);
 void Render_HPBars(void);
@@ -529,8 +596,11 @@ void Render_HPBars_OLD(void)
 //   Mouse_UpdateHoverTargets  → EntityInfo_Overlay / CharPreview
 // (Funciones helper ya declaradas en functions.h via stdafx.h)
 
+extern int g_dcRenderPhase;
+
 void Render_Scene3D(void)
 {
+    g_dcRenderPhase = 1;
     // ── DIAG: log every frame entry to track in-game render flow
     {
         static DWORD s_lastR3 = 0;
@@ -631,7 +701,7 @@ void Render_Scene3D(void)
     // Instantiate map objects only for cells around the camera.
     ObjectsStream_Update(camPos[0], camPos[1]);
     if (TestSceneMapId >= 0)
-        ObjectsStream_SetRoofHidden(WorldMapType == 4);
+        ObjectsStream_SetRoofHidden(false);   // TEMP debug: force roof visible
 
     // ── 3. Top strip viewport for frustum ─────────────────────────────────────
     // DESVIACION (Fase 4, pantalla ancha): el mundo ocupa toda la ventana (los
@@ -690,6 +760,7 @@ void Render_Scene3D(void)
     if (worldId != 10) {
         RenderTerrain('\0');                      // RenderTerrain(EditFlag=0) — tile mesh
     }
+    if (TestSceneMapId >= 0 && g_DebugGrid) DrawGridOverlay(camPos[0], camPos[1]);
     }
     { RenderProfile::Scope measured(RenderProfile::Pass::Objects);
     Terrain_Render();                              // Terrain_Render — UNCONDICIONAL en IDA (object walker)
@@ -765,6 +836,7 @@ void Render_Scene3D(void)
 
     // ── 7. 2D HUD ─────────────────────────────────────────────────────────────
     { RenderProfile::Scope measured(RenderProfile::Pass::UI);
+    g_dcRenderPhase = 2;
     GL_Begin2D();                              // BeginBitmap (Ortho2D)
 
     // sub_4CB6F0 (Target_Render) — IDA Game_RenderTick:143. Renderiza el nombre
@@ -786,6 +858,7 @@ void Render_Scene3D(void)
         RenderWatchdogCount = 0;
     }
 
+    g_dcRenderPhase = 0;
     GL_End2D();                              // EndBitmap
     GL_EndOpenGL();                              // EndOpengl
     }
