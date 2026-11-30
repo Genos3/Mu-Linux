@@ -262,10 +262,10 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
         ((int)(((uintptr_t)bmd_obj - (uintptr_t)ModelsBase) / sizeof(BMD)) >= MODEL_MAX_VANILLA) &&
         mesh->TextureFlags != 0 && static_cast<const char*>(mesh->TextureFlags)[0] != 0;
 
-    // Material viewer (DC_MATERIAL_VIEWER): render meshes untextured with
+    // Material viewer (g_DebugMaterialViewer): render meshes untextured with
     // per-mesh colours (hue = mesh index, brightness = face index). Shared with
     // the scene and the intro ships; the depth view colours faces in DCPVR.
-    const bool debugFace = DebugViews::Material;
+    const bool debugFace = g_DebugMaterialViewer;
     if (debugFace) {
         renderMode = MODE_COLOR;
         BMDDevice::Select({BMDDevice::Pass::Color, uVar6, 0, false});

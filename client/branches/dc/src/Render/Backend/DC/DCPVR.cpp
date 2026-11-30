@@ -30,6 +30,8 @@
 
 extern int TestSceneMapId;
 int g_dcRenderPhase = 0;   // 1 = 3D scene, 2 = 2D HUD (set by Render_Frame.cpp)
+bool g_DebugMaterialViewer = false;
+bool g_DebugDepthViewer = false;
 
 namespace {
 // The game uses < 200 concurrent handles; 2048 entries wasted ~100 KB of BSS
@@ -70,7 +72,7 @@ uint32_t ToArgb(const float* c)
     };
     return (part(c[3]) << 24) | (part(c[0]) << 16) | (part(c[1]) << 8) | part(c[2]);
 }
-// DC_MATERIAL_VIEWER_Z: projected Z as grayscale (white = near, black = far).
+// Depth viewer: projected Z as grayscale (white = near, black = far).
 uint32_t ZArgb(float z)
 {
     // Stretch the narrow Z range this game produces (~0.001..0.06) so faces
@@ -423,7 +425,7 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     // Depth view is the only mode that needs to override colour here: the
     // material viewer colours meshes at the BMD level. Scoped to the 3D test
     // scene so the HUD and login/logo screens keep their textures.
-    const bool depthView = DebugViews::Depth && g_dcRenderPhase == 1 && TestSceneMapId >= 0;
+    const bool depthView = g_DebugDepthViewer && g_dcRenderPhase == 1 && TestSceneMapId >= 0;
     const Tex* tex = (g_textureEnabled && g_bound && g_bound <= kMaxTextures)
                    ? &g_textures[g_bound - 1] : nullptr;
     const bool textured = tex && tex->ptr && tex->w > 0 && !depthView;

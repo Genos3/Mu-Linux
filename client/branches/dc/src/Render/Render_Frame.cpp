@@ -222,7 +222,7 @@
 #include "Render/Player_Render.h"
 
 // Runtime debug flag (menu can toggle this later).
-bool g_DebugGrid = true;
+bool g_DebugGrid = false;   // disabled; set true to re-enable the debug grid
 
 // TEMP debug: draw the 16x16 object grid as solid blue lines lying on the floor.
 static float GridFloorHeight(float x, float y)

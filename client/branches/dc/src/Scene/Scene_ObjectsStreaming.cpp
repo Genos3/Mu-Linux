@@ -99,16 +99,8 @@ void ObjectsStream_Init(const char* path) {
     s_activeCount = 0; s_frame = 0;
     MU_TRACE("OBJSTREAM: %u objects, %u bytes, grid built", s_count, sz);
 
-    // Preload every type present in the map. Streaming then only creates
-    // instances; it never loads model data or textures mid-frame.
-    for (int t = 0; t < 160; ++t) {
-        bool present = false;
-        for (uint32_t i = 0; i < s_count; ++i) {
-            if ((int)rec(i).type == t) { present = true; break; }
-        }
-        if (present) ModelRing_Take(t);
-    }
-    MU_TRACE("OBJSTREAM: preload done");
+    // No preload: types are loaded into the ring on demand from the visible
+    // cell walker (ObjectsStream_Update -> ModelRing_Take).
 }
 
 void ObjectsStream_Shutdown() {
