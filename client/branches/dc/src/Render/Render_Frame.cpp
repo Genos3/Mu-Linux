@@ -701,7 +701,7 @@ void Render_Scene3D(void)
     // Instantiate map objects only for cells around the camera.
     ObjectsStream_Update(camPos[0], camPos[1]);
     if (TestSceneMapId >= 0)
-        ObjectsStream_SetRoofHidden(false);   // TEMP debug: force roof visible
+        ObjectsStream_SetRoofHidden(WorldMapType == 4);
 
     // ── 3. Top strip viewport for frustum ─────────────────────────────────────
     // DESVIACION (Fase 4, pantalla ancha): el mundo ocupa toda la ventana (los
