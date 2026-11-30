@@ -74,8 +74,8 @@ uint32_t ToArgb(const float* c)
 uint32_t ZArgb(float z)
 {
     // Stretch the narrow Z range this game produces (~0.001..0.06) so faces
-    // show visible grayscale differences. Near = small Z -> white.
-    float vf = 1.0f - z * 10.0f;
+    // show visible grayscale differences. Near = larger Z -> white.
+    float vf = z * 10.0f;
     int n = static_cast<int>(vf * 255.0f);
     uint8_t v = static_cast<uint8_t>(n < 0 ? 0 : (n > 255 ? 255 : n));
     return 0xFF000000u | (static_cast<uint32_t>(v) * 0x00010101u);
