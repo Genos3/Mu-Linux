@@ -91,41 +91,6 @@ def convert_textures(raw, out, limit, log):
     return ok, len(images)
 
 
-# Scene_OpenWorld.cpp requests these from World1, but the PC client never
-# shipped them there (other worlds do). Without them DC_LoadTexture leaves
-# Width=0, FaceTexture() divides by zero, and the tiles render untextured.
-# Fill them from an identical tile in the next available world after the
-# normal conversion pass, so the manifest and CDI pick them up automatically.
-WORLD1_GAP_TEXTURES = (
-    "TileGrass03",
-    "TileRock03", "TileRock04", "TileRock05", "TileRock06", "TileRock07",
-    "leaf02",
-)
-
-
-def fill_world1_texture_gaps(out, log):
-    world1 = out / "World1"
-    donors = sorted(p for p in out.glob("World*") if p.is_dir() and p != world1)
-    filled = []
-    for stem in WORLD1_GAP_TEXTURES:
-        dest = world1 / (stem + ".dt")
-        if dest.is_file():
-            continue
-        for donor in donors:
-            source = donor / (stem + ".dt")
-            if source.is_file():
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, dest)
-                filled.append(f"{source.relative_to(out)} -> {dest.relative_to(out)}")
-                break
-        else:
-            log.write(f"WORLD1 GAP unfilled {stem} (no converted donor)\n")
-    log.write(f"World1 gap textures filled: {len(filled)}\n")
-    for line in filled:
-        log.write(f"  {line}\n")
-    return len(filled)
-
-
 def convert_sounds(src, out, limit, log):
     import wave
     sounds = sorted(p for p in src.rglob("*") if p.suffix.lower() == ".wav")
@@ -203,7 +168,6 @@ def main():
         if not args.no_textures and not args.sounds_only:
             ok, total = convert_textures(raw, args.out, args.limit, log)
             log.write(f"pvrtex: {ok}/{total}\n")
-            fill_world1_texture_gaps(args.out, log)
         if not args.no_sounds:
             ok, total = convert_sounds(args.src, args.out, args.limit, log)
             log.write(f"wav2adpcm: {ok}/{total}\n")
