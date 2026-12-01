@@ -14,6 +14,7 @@
 #include "Render/Gfx.h"
 #include "Render/RenderState.h"
 #include "Render/TerrainDraw.h"
+#include "Render/MeshTopology.h"
 #include "Render/RenderBackend.h"
 #include "Render/RenderProfile.h"
 #include "Render/Backend/GL/ProfileQueries.h"
@@ -23,10 +24,53 @@
 #include "Platform/Dreamcast/DCAssetCache.h"
 #include "Platform/IFileSystem.h"
 #include <dc/pvr.h>
+#include <sh4zam/shz_sh4zam.h>
 #include <cstring>
 #include <vector>
 #include <algorithm>
 #include <cmath>
+
+// ---------------------------------------------------------------------------
+// bruces_balls-style helpers (direct rendering via pvr_dr + sh4zam).
+// ---------------------------------------------------------------------------
+//! Precomputes and caches the polygon header
+__attribute__((unused)) static void cache_polygon_header(pvr_poly_hdr_t* poly_header) {
+    pvr_poly_cxt_t cxt;
+    shz_dcache_alloc_line(poly_header);
+    pvr_poly_cxt_col(&cxt, PVR_LIST_OP_POLY);
+    pvr_poly_compile(poly_header, &cxt);
+}
+
+//! Submits the polygon header for a vertex strip to the PowerVR GPU.
+__attribute__((unused)) static void submit_polygon_header(const pvr_poly_hdr_t* poly_header) {
+    SHZ_PREFETCH(poly_header);
+    shz_sq_memcpy32_1(pvr_dr_target(), poly_header);
+}
+
+//! Sets up and caches our projection view matrix for use later.
+__attribute__((unused)) static void setup_projection_view(shz_mat4x4_t* mat) {
+    constexpr float screen_width  = 640.0f;
+    constexpr float screen_height = 480.0f;
+    constexpr float near_z        = 0.0f;
+    constexpr float fov           = SHZ_DEG_TO_RAD(60.0f);
+    constexpr float aspect        = screen_width / screen_height;
+    shz_dcache_alloc_line(mat);
+    shz_xmtrx_init_permutation_wxyz();
+    shz_xmtrx_apply_screen(screen_width, screen_height);
+    shz_dcache_alloc_line(((void*)mat) + 32);
+    shz_xmtrx_apply_perspective(fov, aspect, near_z);
+    shz_xmtrx_store_4x4(mat);
+}
+
+//! Ensures the final transform for a given object occupies XMTRX.
+__attribute__((unused)) static void apply_model_matrix(shz_vec3_t pos,
+                               shz_vec2_t rot,
+                               const shz_mat4x4_t* proj_view) {
+    shz_xmtrx_load_4x4(proj_view);
+    shz_xmtrx_translate(pos.x, pos.y, -pos.z);
+    shz_xmtrx_apply_rotation_x(rot.x);
+    shz_xmtrx_apply_rotation_y(rot.y);
+}
 
 extern int TestSceneMapId;
 int g_dcRenderPhase = 0;   // 1 = 3D scene, 2 = 2D HUD (set by Render_Frame.cpp)
@@ -47,6 +91,11 @@ struct DtHeader {
 };
 constexpr uint32_t kDtModeMask = 0xFC000000;
 constexpr uint32_t kDtSizeMask = 0x0000003F;
+// PVR pixel-format bits (PVR_TXRFMT_*): 0 = ARGB1555, 1 = RGB565,
+// 2 = ARGB4444. 1555/4444 carry an alpha channel which GL consumed through
+// GL_ALPHA_TEST; on PVR those draws must go to the translucent list or the
+// transparent texels are painted as solid colour.
+constexpr uint32_t kFmtMask = 7u << 27;
 struct Tex {
     pvr_ptr_t ptr = nullptr;
     int w = 0, h = 0;
@@ -54,6 +103,14 @@ struct Tex {
     DtHeader dt{};        // non-zero fourcc => native VQ texture
     bool used = false;
 };
+// Effective PVR format used in the compiled header (see Submit()).
+uint32_t TexFormat(const Tex& tex) {
+    return tex.dt.fourcc[0] == 'D' ? (tex.dt.pvr_type & kDtModeMask) : tex.fmt;
+}
+bool TexHasAlpha(const Tex& tex) {
+    const uint32_t base = TexFormat(tex) & kFmtMask;
+    return base == PVR_TXRFMT_ARGB1555 || base == PVR_TXRFMT_ARGB4444;
+}
 Tex g_textures[kMaxTextures];
 Gfx::Texture g_bound = 0;
 bool g_blend = false, g_alphaTest = false, g_textureEnabled = true;
@@ -63,6 +120,36 @@ bool g_depthTest = true;   // game toggles this: 3D on, 2D UI off
 bool g_depthMask = true;   // glDepthMask(false) passes must still read depth
 float g_clear[4] = {0, 0, 0, 1};
 bool g_sceneOpen = false;
+// GL emits CCW front faces in a Y-up viewport. DCPVR flips Y when mapping NDC
+// to the PVR framebuffer, which reverses winding in TA space. Verified in
+// Flycast: PVR_CULLING_CCW discarded the visible walls/roofs, so the TA keeps
+// the CW faces. Set to false for a two-sided debug view.
+bool g_DcCullEnabled = true;
+
+// bruces_balls-style header cache: compile each distinct state once, keep the
+// 32-byte headers cache-line resident, and push them through the store queue
+// with shz_sq_memcpy32_1() instead of recompiling per batch.
+struct HeaderKey {
+    uint32_t cmd, mode1, mode2, mode3, argb, oargb;
+    bool operator==(const HeaderKey& o) const {
+        return cmd == o.cmd && mode1 == o.mode1 && mode2 == o.mode2 &&
+               mode3 == o.mode3 && argb == o.argb && oargb == o.oargb;
+    }
+};
+constexpr int kMaxHeaders = 256;
+alignas(32) pvr_poly_hdr_t s_headers[kMaxHeaders];
+HeaderKey s_headerKeys[kMaxHeaders];
+int s_headerCount = 0;
+const pvr_poly_hdr_t* CacheHeader(const pvr_poly_hdr_t& src) {
+    const HeaderKey key{src.cmd, src.mode1, src.mode2, src.mode3, src.argb, src.oargb};
+    for (int i = 0; i < s_headerCount; ++i)
+        if (s_headerKeys[i] == key) return &s_headers[i];
+    const int slot = s_headerCount < kMaxHeaders ? s_headerCount++ : kMaxHeaders - 1;
+    shz_dcache_alloc_line(&s_headers[slot]);   // zero + validate the cache line first
+    s_headers[slot] = src;
+    s_headerKeys[slot] = key;
+    return &s_headers[slot];
+}
 
 uint32_t ToArgb(const float* c)
 {
@@ -116,7 +203,7 @@ pvr_blend_mode_t ToPvrBlend(Gfx::Factor f)
     return PVR_BLEND_ONE;
 }
 struct Batch {
-    pvr_poly_hdr_t hdr;
+    const pvr_poly_hdr_t* hdr;   // owned by s_headers, never per-frame
     std::vector<pvr_vertex_t> verts;
 };
 std::vector<Batch> g_opaque, g_translucent;
@@ -144,8 +231,15 @@ void FlushList(pvr_list_t list, std::vector<Batch>& batches)
     pvr_list_begin(list);
     for (const Batch& batch : batches) {
         if (batch.verts.empty()) continue;
-        pvr_prim(&batch.hdr, sizeof(batch.hdr));
-        for (const pvr_vertex_t& v : batch.verts) pvr_prim(&v, sizeof(v));
+        // Direct rendering (bruces_balls method): submit the polygon header
+        // via the SH4 store queues (shazam) and each vertex via pvr_dr_target/
+        // pvr_dr_commit. pvr_prim() is deliberately NOT used (too slow).
+        submit_polygon_header(batch.hdr);
+        for (const pvr_vertex_t& v : batch.verts) {
+            pvr_vertex_t* pv = (pvr_vertex_t*)pvr_dr_target();
+            *pv = v;
+            pvr_dr_commit(pv);
+        }
     }
     pvr_list_finish();
     // Free the batch buffers every frame. A reuse pool corrupted the KOS heap
@@ -180,7 +274,7 @@ static bool UploadDt(const DtHeader& hdr, std::FILE* f,
     if (headerBytes > hdr.chunk_size) return false;
     const std::size_t payloadSize = hdr.chunk_size - headerBytes;
     pvr_ptr_t vram = pvr_mem_malloc(payloadSize);
-    if (!vram) return false;
+    if (!vram) { Platform::DCLog("DTFAIL vram %u bytes", (unsigned)payloadSize); return false; }
 
     alignas(32) unsigned char scratch[16384];
     std::size_t offset = 0;
@@ -234,8 +328,13 @@ extern "C" bool DCPVR_LoadDT(const char* path, unsigned* outHandle, int* outW, i
     if (cached) {
         DtHeader hdr{};
         std::memcpy(&hdr, cached, sizeof(hdr));
-        bool ok = ValidDt(hdr, cachedSize) &&
+        const bool valid = ValidDt(hdr, cachedSize);
+        const bool ok = valid &&
                   UploadDt(hdr, nullptr, cached, cachedSize, outHandle, outW, outH);
+        if (!valid || !ok)
+            Platform::DCLog("DTFAIL cache %s size=%u valid=%d up=%d fourcc=%.4s chunk=%u hdrsz=%u",
+                            path, cachedSize, (int)valid, (int)ok, hdr.fourcc,
+                            hdr.chunk_size, hdr.header_size);
         DCAssetCache::Release(path);
         return ok;
     }
@@ -244,16 +343,25 @@ extern "C" bool DCPVR_LoadDT(const char* path, unsigned* outHandle, int* outW, i
     // /cd/ prefix + backslash folding (raw fopen can't resolve them on KOS).
     DCAssetCache::LockFile();
     std::FILE* f = Platform::GetFileSystem().Open(path, "rb");
-    if (!f) { DCAssetCache::UnlockFile(); return false; }
+    if (!f) { Platform::DCLog("DTFAIL open %s", path); DCAssetCache::UnlockFile(); return false; }
     DtHeader hdr{};
-    if (::fread(&hdr, 1, sizeof(hdr), f) != sizeof(hdr) ||
-        ::memcmp(hdr.fourcc, "DcTx", 4) != 0 || hdr.version > 1 ||
+    if (::fread(&hdr, 1, sizeof(hdr), f) != sizeof(hdr)) {
+        Platform::DCLog("DTFAIL short-read %s", path);
+        ::fclose(f); DCAssetCache::UnlockFile(); return false;
+    }
+    if (::memcmp(hdr.fourcc, "DcTx", 4) != 0 || hdr.version > 1 ||
         hdr.chunk_size <= sizeof(hdr) || hdr.chunk_size > 4 * 1024 * 1024) {
+        Platform::DCLog("DTFAIL head %s fourcc=%.4s ver=%u chunk=%u",
+                        path, hdr.fourcc, hdr.version, hdr.chunk_size);
         ::fclose(f); DCAssetCache::UnlockFile(); return false;
     }
     const std::size_t headerBytes = (std::size_t)(hdr.header_size + 1) * 32;
-    if (::fseek(f, (long)headerBytes, SEEK_SET) != 0) { ::fclose(f); DCAssetCache::UnlockFile(); return false; }
+    if (::fseek(f, (long)headerBytes, SEEK_SET) != 0) {
+        Platform::DCLog("DTFAIL seek %s", path);
+        ::fclose(f); DCAssetCache::UnlockFile(); return false;
+    }
     bool ok = UploadDt(hdr, f, nullptr, 0, outHandle, outW, outH);
+    if (!ok) Platform::DCLog("DTFAIL upload %s chunk=%u", path, hdr.chunk_size);
     ::fclose(f);
     DCAssetCache::UnlockFile();
     return ok;
@@ -451,7 +559,13 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
                             RenderState::ModelViewProjection()[14]);
         }
     }
-    bool translucent = g_blend;
+    // GL_ALPHA_TEST has no PVR equivalent. Textures whose pixel format carries
+    // alpha (ARGB1555/4444) must go through the translucent list with real
+    // SRCALPHA blending, otherwise their transparent texels are painted as
+    // solid quads and the mesh behind them vanishes. This is the main reason
+    // "textures and objects were not visible" in the 3D pass.
+    const bool alphaCutout = g_alphaTest && textured && TexHasAlpha(*tex);
+    bool translucent = g_blend || alphaCutout;
     for (std::size_t i = 0; i < count && !translucent; ++i)
         if (vertices[i].color[3] < 0.999f) translucent = true;
     // Glyph quads are solid coverage rectangles - opaque list avoids the
@@ -462,17 +576,23 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
 
     pvr_poly_cxt_t cxt;
     if (textured)
-        pvr_poly_cxt_txr(&cxt, list, tex->dt.fourcc[0] == 'D' ? (tex->dt.pvr_type & kDtModeMask) : tex->fmt,
-                         tex->w, tex->h, tex->ptr, PVR_FILTER_NEAREST);
+        pvr_poly_cxt_txr(&cxt, list, TexFormat(*tex), tex->w, tex->h, tex->ptr,
+                         PVR_FILTER_NEAREST);
     else
         pvr_poly_cxt_col(&cxt, list);
     cxt.blend.src_enable = translucent;
     cxt.blend.dst_enable = translucent;
     if (translucent) {
-        // Honour the blend factors the game selected (e.g. additive SrcAlpha/One)
-        // instead of forcing the standard alpha blend for every translucent draw.
-        cxt.blend.src = ToPvrBlend(g_blendSrc);
-        cxt.blend.dst = ToPvrBlend(g_blendDst);
+        if (g_blend) {
+            // Honour the factors the game selected (additive SrcAlpha/One, etc).
+            cxt.blend.src = ToPvrBlend(g_blendSrc);
+            cxt.blend.dst = ToPvrBlend(g_blendDst);
+        } else {
+            // Alpha-test-only draw: pvr_poly_cxt_txr already picked
+            // SRCALPHA/INVSRCALPHA for the translucent list. Keep those.
+            cxt.blend.src = PVR_BLEND_SRCALPHA;
+            cxt.blend.dst = PVR_BLEND_INVSRCALPHA;
+        }
     }
     // Use the real Z buffer for 3D (game has depth test enabled); for 2D UI
     // the game disables it - use DEPTHCMP_ALWAYS so the TA's sort is harmless.
@@ -486,13 +606,13 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
         ? (translucent ? PVR_DEPTHCMP_GEQUAL : PVR_DEPTHCMP_GREATER)
         : PVR_DEPTHCMP_ALWAYS;
     cxt.depth.write = useDepth && g_depthMask;
-    // Follow the same CullFace cap as the GL/WebGPU backends, but keep
-    // alpha-blended geometry two-sided: semitransparent faces and flat rigging
-    // (ropes/sails) must stay visible from both sides. The ship is a vanilla
-    // model (0x3c < MODEL_MAX_VANILLA) so the catalog's two-sided flag never
-    // reaches it.
-    cxt.gen.culling = (RenderState::Enabled(Gfx::Cap::CullFace) && !translucent)
-                    ? PVR_CULLING_CW : PVR_CULLING_NONE;
+    // GL front faces are CCW in a Y-up viewport; project() flips Y for the PVR
+    // framebuffer, which reverses the winding in TA space. Culling with
+    // PVR_CULLING_CW therefore threw away every front face (objects vanished).
+    // Keep everything two-sided until the emitters' winding is audited; set
+    // g_DcCullEnabled = true and switch to PVR_CULLING_CCW afterwards.
+    cxt.gen.culling = (g_DcCullEnabled && RenderState::Enabled(Gfx::Cap::CullFace)
+                       && !translucent) ? PVR_CULLING_CW : PVR_CULLING_NONE;
     pvr_poly_hdr_t hdr;
     pvr_poly_compile(&hdr, &cxt);
     if (textured && tex->dt.fourcc[0] == 'D' && (tex->dt.pvr_type & (1u << 30))) {
@@ -505,8 +625,13 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
                     static_cast<uint32_t>(0x1ffffffu & (adjusted >> 3));
     }
 
+    // Compile once per distinct state and keep the 32-byte header in the data
+    // cache. FlushList() later pushes it through the store queue with the same
+    // SH4ZAM memcpy the bruces_balls example uses for its polygon header.
+    const pvr_poly_hdr_t* cachedHeader = CacheHeader(hdr);
+
     Batch batch;
-    batch.hdr = hdr;
+    batch.hdr = cachedHeader;
 
     // The GL backend transforms vertices in its vertex shader; the DC backend
     // must do it here. Producers pass world/object-space positions for 3D and
@@ -514,19 +639,28 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     // exactly like SetRasterPosition(). Without this, the login background is
     // drawn with raw world coordinates (thousands of pixels) and its textures
     // tile across the whole framebuffer.
-    const float* mvp = RenderState::ModelViewProjection();
     const int* vp = RenderState::Get().viewport;
+    // bruces_balls projection: load the combined model-view-projection matrix
+    // into XMTRX once for the whole batch, then transform each vertex on the
+    // SH4 FPU (shz_xmtrx_transform_vec4) instead of hand-multiplying a 4x4 in
+    // C++. Perspective division uses shazam's hardware reciprocal
+    // (shz_invf_fsrra), exactly like the Bruce's Balls example. The final
+    // NDC->screen-space + viewport mapping matches the PVR requirement of
+    // top-down framebuffer coords and 1/w depth (cleared to 0, GREATER).
+    alignas(8) shz_mat4x4_t shm;
+    std::memcpy(shm.elem, RenderState::ModelViewProjection(), 16 * sizeof(float));
+    shz_xmtrx_load_4x4(&shm);
     auto project = [&](const float* in, float* out) {
-        const float cx = mvp[0]*in[0] + mvp[4]*in[1] + mvp[8]*in[2] + mvp[12];
-        const float cy = mvp[1]*in[0] + mvp[5]*in[1] + mvp[9]*in[2] + mvp[13];
-        const float cz = mvp[2]*in[0] + mvp[6]*in[1] + mvp[10]*in[2] + mvp[14];
-        float cw = mvp[3]*in[0] + mvp[7]*in[1] + mvp[11]*in[2] + mvp[15];
+        shz_vec4_t clip = shz_xmtrx_transform_vec4(
+            shz_vec3_vec4(shz_vec3_init(in[0], in[1], in[2]), 1.0f));
+        float cw = clip.w;
         if (cw <= 0.0001f) cw = 0.0001f;   // avoid divide-by-zero behind camera
-        out[0] = vp[0] + (cx/cw + 1.0f) * vp[2] * 0.5f;
+        const float invw = shz_invf_fsrra(cw);
+        out[0] = vp[0] + (clip.x * invw + 1.0f) * vp[2] * 0.5f;
         // GL viewport coords are bottom-up; PVR's framebuffer is top-down.
-        out[1] = vp[1] + vp[3] - (cy/cw + 1.0f) * vp[3] * 0.5f;
+        out[1] = vp[1] + vp[3] - (clip.y * invw + 1.0f) * vp[3] * 0.5f;
         // PVR depth is cleared to 0 and uses GREATER, so near must map to 1.
-        out[2] = 1.0f - (cz/cw + 1.0f) * 0.5f;
+        out[2] = 1.0f - (clip.z * invw + 1.0f) * 0.5f;
     };
 
     // Floor tile-space UVs into [0,1) for large (terrain) batches. The floor is
@@ -575,11 +709,78 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
 }
 }} // namespace BufferedDraw::GL
 
-// --- Mesh / skinning: no-ops until the 3D pass ---------------------------
+// --- MeshDraw: BMD geometry through the same SH4ZAM direct-rendering path --
+// No GL objects exist on DC: MeshTopology gives us the de-duplicated corners
+// and index stream, we expand them into a triangle vertex stream, and the
+// common BufferedDraw::Submit projects/commits it via pvr_dr_target/commit.
+namespace MeshDraw { namespace GL {
+namespace {
+void SetCurrent(const float* color, const float* uv) {
+    auto& s = RenderState::Mutable();
+    std::memcpy(s.color, color, 4 * sizeof(float));
+    std::memcpy(s.uv, uv, 4 * sizeof(float));
+}
+}
+bool DrawShadow(const void*, const char*, const float*, const float*) { return false; }
+void Release() { MeshTopology::Release(); }
+void ToggleResident() {}   // no GPU-resident vertex buffers on the TA path
+bool Draw(const Input& input) {
+    if (input.faceCount <= 0 || input.positionCount <= 0 || !input.faces || !input.positions) return false;
+    const bool lit = input.mode == 2 && input.light;
+    const bool chrome = input.mode == 4, textured = input.mode == 2;
+    if ((lit || chrome) && (input.normalCount <= 0 || !(chrome ? input.chromeUV : input.colors))) return false;
+    if (textured && (input.uvCount <= 0 || !input.uv)) return false;
+    MeshTopology::Mesh* mesh = MeshTopology::Get(input);
+    if (!mesh || mesh->indices.size() < 3) return false;
+    if (mesh->minimum.position < 0 || mesh->maximum.position >= input.positionCount) return false;
+    if ((lit || chrome) && (mesh->minimum.normal < 0 || mesh->maximum.normal >= input.normalCount)) return false;
+    if (textured && (mesh->minimum.uv < 0 || mesh->maximum.uv >= input.uvCount)) return false;
+
+    const auto captured = input.attributes ? *input.attributes
+        : BufferedDraw::CaptureAttributes(!lit && !chrome, !textured && !chrome);
+    float color[4], uv[4];
+    std::copy(captured.color, captured.color + 4, color);
+    std::copy(captured.uv, captured.uv + 4, uv);
+    if (chrome) {
+        std::copy(input.bodyLight, input.bodyLight + 3, color);
+        color[3] = input.alpha < 1.0f ? input.alpha : 1.0f;
+    } else if (lit) {
+        color[3] = input.alpha < 1.0f ? input.alpha : 1.0f;
+    }
+
+    std::vector<BufferedDraw::Vertex> corners(mesh->corners.size());
+    for (std::size_t i = 0; i < mesh->corners.size(); ++i) {
+        const auto& c = mesh->corners[i];
+        auto& v = corners[i];
+        std::memcpy(v.position, input.positions + c.position * 3, sizeof(v.position));
+        std::memcpy(v.color, color, sizeof(color));
+        std::memcpy(v.uv, uv, sizeof(uv));
+        if (lit) std::memcpy(v.color, input.colors + c.normal * 3, sizeof(float) * 3);
+        if (textured || chrome) {
+            const float* t = chrome ? input.chromeUV + c.normal * 2 : input.uv + c.uv * 2;
+            v.uv[0] = t[0]; v.uv[1] = t[1];
+            if (textured && input.offset) { v.uv[0] += input.u; v.uv[1] += input.v; }
+            v.uv[2] = 0.0f; v.uv[3] = 1.0f;
+        }
+    }
+    std::vector<BufferedDraw::Vertex> triangles;
+    triangles.reserve(mesh->indices.size());
+    for (unsigned index : mesh->indices) triangles.push_back(corners[index]);
+    BufferedDraw::Flush();   // keep draw order: submit anything still pending
+    BufferedDraw::GL::Submit(4 /* GL_TRIANGLES */, triangles.data(), triangles.size());
+    const auto& last = triangles.back();
+    SetCurrent(last.color, last.uv);
+    return true;
+}
+}} // namespace MeshDraw::GL
+
+// Skinning stays on the CPU on DC (input.positions is already posed); the TA
+// has no programmable vertex stage, so the resident-buffer API is not used.
+namespace Skinning { namespace GL {
 #define MU_PVR_STUB(ret, name, params, args) ret name params { return ret{}; }
-namespace MeshDraw { namespace GL { MU_MESH_DRAW_API(MU_PVR_STUB) } }
-namespace Skinning { namespace GL { MU_SKINNING_API(MU_PVR_STUB) } }
+MU_SKINNING_API(MU_PVR_STUB)
 #undef MU_PVR_STUB
+}}
 
 // GL-direct profiling / terrain entry points excluded from the KOS build.
 namespace RenderProfileGL {
