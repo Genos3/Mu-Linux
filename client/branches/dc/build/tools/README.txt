@@ -17,17 +17,17 @@ Scripts (this folder)
   make_login_player.py Decrypt BMD v12 player.bmd and trim keyframes for all
                        actions except the login preview set. Writes v10
                        player_login.bmd (86 KB) so the loader skips decryption.
-                       Called automatically by make-cdi.cmd converted.
+                       Called automatically by prepare-dc-assets.cmd.
 
   make_tga_variants.py Convert ship05/06/07.OZT (32bpp alpha TGA) to
                        shipNN_t.dt (ARGB4444). The BMD references both
                        shipNN.jpg and shipNN.tga; the JPG owns the plain .dt,
                        so the alpha rigging meshes need their own files.
-                       Called by make-cdi.cmd converted.
+                       Called by prepare-dc-assets.cmd.
 
   gen_manifest.py      Scan dc_assets/Data for .dt files and write
                        Data/assets.manifest (offline asset index for the
-                       streaming cache). Called by make-cdi.cmd converted.
+                       streaming cache). Called by prepare-dc-assets.cmd.
 
   mkdcdisc.exe         Sega Dreamcast disc image generator v0.0.4.
                        Packs dc_assets/Data into mu_full.cdi.
@@ -68,13 +68,13 @@ Other files
 
 Typical workflow (from branches\dc\build)
 -----------------------------------------
-  1. python tools\convert_assets.py
-  2. make-cdi.cmd converted
+  1. make-cdi.cmd
+       - converts dc_assets/Data on the first run
        - rebuilds mu.elf
-       - regenerates player_login.bmd
-       - regenerates assets.manifest
-       - packs mu_full.cdi
-  3. Open mu_full.cdi in Flycast (close Flycast when done).
+       - regenerates player_login.bmd / ship rigging .dt / assets.manifest /
+         the Terrain*.bin object streams (only when dc_assets changed)
+       - packs mu_full.cdi from dc_assets/Data
+  2. Open mu_full.cdi in Flycast (close Flycast when done).
 
 Notes
 -----

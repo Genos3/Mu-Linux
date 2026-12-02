@@ -1,41 +1,28 @@
 @echo off
-rem Build mu.elf + mu_full.cdi in this folder.
-rem   make-cdi.cmd              CDI with the original Data/ tree
-rem   make-cdi.cmd converted    CDI with Data_dc\ (after convert-assets.cmd)
-rem   make-cdi.cmd run          build then launch the CDI in Flycast
-setlocal EnableDelayedExpansion
+rem ============================================================================
+rem  make-cdi.cmd -- build mu.elf + mu_full.cdi in this folder.
+rem
+rem  The disc is always packed from dc_assets\Data: the DC client only loads
+rem  pre-converted .dt PVR textures and the pre-decrypted Terrain*.bin object
+rem  streams. build-dc.cmd (called below) converts/fixes that tree when needed.
+rem ============================================================================
+
+setlocal
 cd /d "%~dp0."
 
 call "%~dp0build-dc.cmd"
 if errorlevel 1 exit /b 1
 
-set "DATA=%~dp0..\..\..\bin\Client\Data"
-if /i "%1"=="converted" set "DATA=%~dp0dc_assets\Data"
+set "DATA=%~dp0dc_assets\Data"
 
-if /i "%1"=="converted" (
-  rem The fixups are deterministic: only re-run them when dc_assets changed.
-  rem A source-only rebuild then goes straight to the CDI pack step.
-  set "RUN_FIXUPS=1"
-  for /f %%F in ('python tools\check_fixups.py "%~dp0dc_assets"') do set "RUN_FIXUPS=%%F"
-  if "!RUN_FIXUPS!"=="1" (
-    echo Running asset fixups...
-    rem Login preview needs a trimmed player.bmd to fit the 16 MB heap.
-    python tools\make_login_player.py "%~dp0dc_assets\Data\Player\player.bmd" "%~dp0dc_assets\Data\Player\player_login.bmd"
-    rem Alpha-preserving .dt variants for the ship rigging (.tga/.OZT sources).
-    python tools\make_tga_variants.py
-    rem Asset index for the DC ring-buffer streaming cache.
-    python tools\gen_manifest.py "%~dp0dc_assets\Data"
-    rem Pre-decrypted, aligned binary map objects (no runtime decryption on DC).
-    python tools\make_obj_bin.py "%~dp0dc_assets\Data"
-    echo. > "%~dp0dc_assets\.fixups_done"
-  ) else (
-    echo Asset fixups skipped - dc_assets unchanged.
-  )
+rem Defensive: never pack a tree the console cannot render.
+if not exist "%DATA%\World1\TileGrass01.dt" (
+  echo [ERROR] "%DATA%" is not a DC asset tree: no World1\TileGrass01.dt.
+  echo         Run prepare-dc-assets.cmd ^(or convert-assets.cmd from scratch^).
+  exit /b 1
 )
 
 echo Packing CDI from %DATA% ...
-tools\mkdcdisc.exe -e mu.elf -d "%DATA%" -o mu_full.cdi --allow-overwrite
+"%~dp0tools\mkdcdisc.exe" -e mu.elf -d "%DATA%" -o mu_full.cdi --allow-overwrite
 if errorlevel 1 exit /b 1
 echo CDI: %~dp0mu_full.cdi
-
-if /i "%1"=="run" start "" "C:\Users\usuario\Desktop\my_folder\dev\guide\sources\flycast\bin\flycast.exe" "%~dp0mu_full.cdi"
