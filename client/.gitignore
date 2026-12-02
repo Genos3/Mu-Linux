@@ -20,6 +20,7 @@ obj/
 /branches/dc/lib
 # Backups del port: copias historicas del source, nunca se suben.
 /bkp/
+/branches/dc/src_bkp/
 
 # Deploy local del binario de prueba (atajo de conveniencia, no del port).
 bin/Client/deploy-test-client.bat
