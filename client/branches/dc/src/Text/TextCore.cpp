@@ -1,9 +1,9 @@
 // Sin PCH: se usa también desde los tests, fuera del ejecutable.
 #include "Text/TextCore.h"
 #define UTF8PROC_STATIC
-#include "../../lib/utf8proc/utf8proc.h"
+#include <utf8proc/utf8proc.h>
 extern "C" {
-#include "../../lib/libunibreak/linebreak.h"
+#include <libunibreak/linebreak.h>
 }
 #include <cstdlib>
 #include <cstring>
