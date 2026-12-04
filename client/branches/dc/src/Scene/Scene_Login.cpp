@@ -62,6 +62,7 @@
 #include "Platform/ITimer.h"
 #include "Scene/Scene_Login.h"
 #include "Scene/Scene_Login_ServerSelect.h"
+#include "Render/Terrain_Render.h"
 
 
 // Scene_Login @ 0x00521630
@@ -87,7 +88,7 @@ uint Scene_Login(void)
     GL_BeginViewport(0, 0x50, 0x280, 0x140);   // BeginOpengl(0, 80, 640, 320)
 
     // ── 3D background render (orden exacto de IDA) ───────────────────────────
-    Terrain_Render();    // Terrain_Render
+    Terrain_Render_Objects();    // Terrain_Render (object walker)
     Entity_RenderAll_3D();
     RenderBugs();    // RenderBugs
     Trail_RenderAll();

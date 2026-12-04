@@ -138,5 +138,5 @@ static void Terrain_ProcessObjects(bool simulation)
 
 // DESVIACION: culling, pose, estado y emisores avanzan por paso SIM.
 // El draw vuelve a probar el frustum sin publicar flags del mundo ni emitir.
-void Terrain_PrepareSimulation() { Terrain_ProcessObjects(true); }
-void Terrain_Render() { Terrain_ProcessObjects(false); }
+void Terrain_PrepareObjectsSimulation() { Terrain_ProcessObjects(true); }
+void Terrain_Render_Objects() { Terrain_ProcessObjects(false); }

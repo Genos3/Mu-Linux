@@ -184,6 +184,7 @@
 #include "Platform/Text.h"
 #include "Platform/ITimer.h"
 #include "Scene/Scene_CharSelect.h"
+#include "Render/Terrain_Render.h"
 
 
 // Scene_CharSelect @ 0x00523B30
@@ -245,7 +246,7 @@ int Scene_CharSelect(void)
 
         SceneCharSelect_PrepareLighting();
 
-        Terrain_Render();   // Terrain_Render
+        Terrain_Render_Objects();   // Terrain_Render (object walker)
 
         CharSelColorR = 1.0f;
         CharSelColorG = 0.9f;

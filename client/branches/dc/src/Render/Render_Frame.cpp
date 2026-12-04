@@ -220,6 +220,7 @@
 #include "Render/Render.h"
 #include "Render/Camera.h"
 #include "Render/Player_Render.h"
+#include "Render/Terrain_Render.h"
 
 // Runtime debug flag (menu can toggle this later).
 bool g_DebugGrid = false;   // disabled; set true to re-enable the debug grid
@@ -597,12 +598,13 @@ void Render_HPBars_OLD(void)
 // (Funciones helper ya declaradas en functions.h via stdafx.h)
 
 extern int g_dcRenderPhase;
+extern bool g_DcNoDepthPass;   // DC backend: skip depth test/writes for a pass
 
 void Render_Scene3D(void)
 {
     g_dcRenderPhase = 1;
     // ── DIAG: log every frame entry to track in-game render flow
-    {
+    /* {
         static DWORD s_lastR3 = 0;
         DWORD now = Platform::GetTimer().Ticks();
         if (now - s_lastR3 > 1000) {
@@ -613,17 +615,17 @@ void Render_Scene3D(void)
             float hy = hero ? *(float*)(hero + 0x14) : 0.0f;
             float hz = hero ? *(float*)(hero + 0x18) : 0.0f;
         }
-    }
+    } */
 
     // ── 1. Anti-tamper LoadingWorld counter (skip frame if > 30) ─────────────
     if (InputCooldownTicks > 0x1e) return;
 
-    FogEnable = 0;   // FogEnable = false
+    // FogEnable = 0;   // FogEnable = false
     // DESVIACION (DLL MapFog, ahora catálogo 0.97.20): con niebla definida por
     // el server se prende (el DLL parcheaba este 0 por un 1).
     // Con la cámara 3D y la niebla por profundidad, ésta reemplaza a la del
     // server: bruma hacia el color de fondo propio del mapa, sin teñir el fondo.
-    if (gContentCatalog.HasMapFog() && !(gCamera3D.IsEnabled() && Gfx::DepthFog())) FogEnable = 1;
+    // if (gContentCatalog.HasMapFog() && !(gCamera3D.IsEnabled() && Gfx::DepthFog())) FogEnable = 1;
 
     // ── 2. Camera position ────────────────────────────────────────────────────
     // Cámara autoritativa preparada al finalizar el paso de simulación.
@@ -706,7 +708,7 @@ void Render_Scene3D(void)
     // ── 3. Top strip viewport for frustum ─────────────────────────────────────
     // DESVIACION (Fase 4, pantalla ancha): el mundo ocupa toda la ventana (los
     // paneles se dibujan encima, dentro del área de interfaz) y a toda su altura.
-    int w = gWindow.IsWide() ? 640 : GetScreenWidth();
+    int w = 640;
     GL_BeginViewport(0, 0, w, 0x30);
     Camera_SetupFrustum(gWindow.ViewportFraction((int)w), camPos);
     GL_EndOpenGL();
@@ -732,12 +734,12 @@ void Render_Scene3D(void)
     } else if (worldId == 10) {
         cr = 0.012f; cg = 0.099f;  cb = 0.172f;
     }
-    if (FogEnable) {
+    /* if (FogEnable) {
         // DLL MapFog glClearColorFog: el fondo toma el color de la niebla.
         float fog[4];
         gContentCatalog.GetFogColor(worldId, fog);
         cr = fog[0]; cg = fog[1]; cb = fog[2];
-    }
+    } */
     Gfx::ClearColor(cr, cg, cb, 1.0f);
 
     // ── 5. Main 3D viewport ──────────────────────────────────────────────────
@@ -747,7 +749,7 @@ void Render_Scene3D(void)
     const bool noInterface = gUserSettings.GetAntilag(ANTILAG_INTERFACE);
     // IDA Game_RenderTick: v10 = CameraTopViewEnable ? 480 : 432  (0x1e0 : 0x1b0).
     // El topview usa el viewport ALTO (480 = pantalla completa). Antes 0x180 (384).
-    int vpHeight = (topView || noInterface || gWindow.IsWide()) ? 0x1e0 : 0x1b0;
+    int vpHeight = (topView || noInterface) ? 0x1e0 : 0x1b0;
     GL_BeginViewport(0, 0, w, vpHeight);
     Camera_BuildMouseRay(MouseX, MouseY, (float*)&MouseRayEndPoint);
     // DESVIACION: sombras proyectadas (opción). Lo que se dibuja hasta
@@ -756,87 +758,58 @@ void Render_Scene3D(void)
 
     // ── 6. 3D render passes ──────────────────────────────────────────────────
     // RenderTerrain dibuja la malla de tiles del terreno.
-    { RenderProfile::Scope measured(RenderProfile::Pass::Terrain);
+    // El terreno es el fondo: se emite primero y no toca el Z buffer (ni test
+    // ni escrituras), así no compite en profundidad con los objetos del mapa.
     if (worldId != 10) {
+        g_DcNoDepthPass = true;
         RenderTerrain('\0');                      // RenderTerrain(EditFlag=0) — tile mesh
+        Gfx::Flush();                             // submit with the flag still set
+        g_DcNoDepthPass = false;
     }
-    if (TestSceneMapId >= 0 && g_DebugGrid) DrawGridOverlay(camPos[0], camPos[1]);
-    }
-    { RenderProfile::Scope measured(RenderProfile::Pass::Objects);
-    Terrain_Render();                              // Terrain_Render — UNCONDICIONAL en IDA (object walker)
+    Terrain_Render_Objects();                              // Terrain_Render_Objects — UNCONDICIONAL en IDA (object walker)
     // Particle_Render (FUN_0046BE40) — IDA Game_RenderTick:113. Itera el effect
     // pool y renderiza partículas (gate sparks, magic glow, etc).
-    }
-    { RenderProfile::Scope measured(RenderProfile::Pass::Effects);
-    Particle_RenderAll();                         // particle system draw
-    RenderBoids();                              // RenderBoids (decoration animals)
-    }
-    { RenderProfile::Scope measured(RenderProfile::Pass::Characters);
-    Entity_RenderAll_3D();
-    }
-    { RenderProfile::Scope measured(RenderProfile::Pass::Effects);
-    // Picking de editor y avances del agua preparados en SIM.
-    if (!topView) {                              // if (!CameraTopViewEnable) Entity_Render()
-        Entity_Render();                          // Entity_Render (sprites)
-    }
-    // RenderFishs + RenderBugs — IDA Game_RenderTick:124-125. Fauna decorativa
-    // (peces, mariposas).
-    RenderFishs(0, 0, 0, 0);                    // RenderFishs
-    RenderBugs();                              // RenderBugs
-    SkillEffects_RenderAll();
-    ItemDrop_Render();
-    EffectPool_RenderAll();
-    Player_Render();                             // Player_Render
-    Trail_RenderAll();
-    CheckSprites();                              // CheckSprites — faltaba (mark sprites antes de BeginSprite)
-    // DESVIACION: niebla por profundidad (opción). Atlans bajo el agua; el resto,
-    // una bruma suave hacia el color de fondo (el de la niebla del server, si hay).
-    // Se ata al alcance de la cámara: empieza a la mitad y llega casi al máximo
-    // en el borde de lo dibujado, que así no se ve.
-    // Sólo con la cámara 3D (F10): con la normal no hay borde lejano que tapar.
-    if (gCamera3D.IsEnabled()) {
-        // Empieza a la mitad del alcance normal y llega al borde del ampliado
-        // (distancia de dibujado), donde ya sólo queda el terreno.
-        // El frustum del culling llega al 90 % del alcance (0.9f):
-        // la niebla tiene que completarse antes.
-        const float end = CameraViewFar * 0.85f;
-        const float scale = gCamera3D.IsEnabled() ? gUserSettings.DrawDistanceScale() : 1.0f;
-        const float start = CameraViewFar / scale * 0.5f;
-        if (worldId == 7) {
-            const float water[3] = {0.02f, 0.16f, 0.24f};
-            // Azul (el que menos se absorbe, x1.2) al 10 % en el borde.
-            Gfx::Atmosphere(2, water, 1.9f / (end - 300.0f), 300.0f);
-        } else {
-            // El color de fondo del mapa (la niebla del server no está activa acá).
-            const float background[3] = {cr, cg, cb};
-            // exp(-x^2): x = 2 (2 %) en el borde.
-            Gfx::Atmosphere(1, background, 2.0f / (end - start), start);
+    #if 0
+        Particle_RenderAll();                         // particle system draw
+        RenderBoids();
+        Entity_RenderAll_3D();
+        // Picking de editor y avances del agua preparados en SIM.
+        if (!topView) {                              // if (!CameraTopViewEnable) Entity_Render()
+            Entity_Render();                          // Entity_Render (sprites)
         }
-    }
-    Gfx::EndShadowScene();                       // los sprites no usan la vista de la cámara
-
-    GL_BeginSprite();                              // BeginSprite (push + identity)
-    if (worldId == 2 && HeroTile != 3 && HeroTile < 10) {
+        // RenderFishs + RenderBugs — IDA Game_RenderTick:124-125. Fauna decorativa
+        // (peces, mariposas).
+        RenderFishs(0, 0, 0, 0);                    // RenderFishs
+        RenderBugs();                              // RenderBugs
         SkillEffects_RenderAll();
-    }
-    Render_DrawSpritePool();                              // RenderSprites
-    RenderParticles();                              // RenderParticles (effect pool)
-    // Números de daño flotantes (IDA Game_RenderTick:139). Va entre
-    // RenderParticles y glPopMatrix para que los números floten en world-space.
-    // CreatePoint (0x004792C0, Entity/Entity_LegacyTeleport.cpp) los crea desde
-    // Net_Process case 0x15 (ReceiveAttackDamage).
-    RenderPoints(0, 0, 0, 0);                    // RenderPoints (damage)
-    Gfx::PopMatrix();
+        ItemDrop_Render();
+        EffectPool_RenderAll();
+        Player_Render();                             // Player_Render
+        Trail_RenderAll();
+        CheckSprites();                              // CheckSprites — faltaba (mark sprites antes de BeginSprite)
+        Gfx::EndShadowScene();                       // los sprites no usan la vista de la cámara
 
-    }
+        GL_BeginSprite();                              // BeginSprite (push + identity)
+        if (worldId == 2 && HeroTile != 3 && HeroTile < 10) {
+            SkillEffects_RenderAll();
+        }
+        Render_DrawSpritePool();                              // RenderSprites
+        RenderParticles();                              // RenderParticles (effect pool)
+        // Números de daño flotantes (IDA Game_RenderTick:139). Va entre
+        // RenderParticles y glPopMatrix para que los números floten en world-space.
+        // CreatePoint (0x004792C0, Entity/Entity_LegacyTeleport.cpp) los crea desde
+        // Net_Process case 0x15 (ReceiveAttackDamage).
+        RenderPoints(0, 0, 0, 0);                    // RenderPoints (damage)
+        Gfx::PopMatrix();
+    #endif
     // Los targets se publican en Simulation_PrepareStep, fuera del dibujo.
 
     // DESVIACION: antialiasing y nitidez opcionales sobre la imagen 3D, antes del HUD.
-    Gfx::PostProcess(gUserSettings.GetAntialiasing(), gUserSettings.SharpnessAmount());
+    // Gfx::PostProcess(gUserSettings.GetAntialiasing(), gUserSettings.SharpnessAmount());
 
     // ── 7. 2D HUD ─────────────────────────────────────────────────────────────
-    { RenderProfile::Scope measured(RenderProfile::Pass::UI);
     g_dcRenderPhase = 2;
+    g_DcNoDepthPass = true;                    // HUD: always on top, no Z test/writes
     GL_Begin2D();                              // BeginBitmap (Ortho2D)
 
     // sub_4CB6F0 (Target_Render) — IDA Game_RenderTick:143. Renderiza el nombre
@@ -858,8 +831,8 @@ void Render_Scene3D(void)
         RenderWatchdogCount = 0;
     }
 
-    g_dcRenderPhase = 0;
     GL_End2D();                              // EndBitmap
+    g_dcRenderPhase = 0;
+    g_DcNoDepthPass = false;
     GL_EndOpenGL();                              // EndOpengl
-    }
 }

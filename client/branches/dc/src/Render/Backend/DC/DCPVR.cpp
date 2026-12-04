@@ -74,6 +74,11 @@ __attribute__((unused)) static void apply_model_matrix(shz_vec3_t pos,
 
 extern int TestSceneMapId;
 int g_dcRenderPhase = 0;   // 1 = 3D scene, 2 = 2D HUD (set by Render_Frame.cpp)
+// Terrain and HUD are background/overlay layers: they are drawn with the depth
+// test and depth writes off (Render_Frame.cpp brackets the passes). Terrain is
+// emitted first, so it never needs to occlude anything; the HUD must always
+// land on top of the 3D scene.
+bool g_DcNoDepthPass = false;
 bool g_DebugMaterialViewer = false;
 bool g_DebugDepthViewer = false;
 
@@ -534,6 +539,14 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     // material viewer colours meshes at the BMD level. Scoped to the 3D test
     // scene so the HUD and login/logo screens keep their textures.
     const bool depthView = g_DebugDepthViewer && g_dcRenderPhase == 1 && TestSceneMapId >= 0;
+    // Phase 2 is the 2D HUD/UI pass, which is submitted last but still shares
+    // the single PVR scene (and therefore the translucent list) with the 3D
+    // pass. The TA sorts that list back-to-front by Z, so 2D polys sitting at
+    // the ortho mid-plane (Z=0.5) lose to near 3D translucent geometry (e.g.
+    // the terrain detail layer under the camera, bottom-left of the screen).
+    // Park overlay polys at the very front of the depth range so they are
+    // always drawn after every 3D translucent poly.
+    const bool overlay = g_dcRenderPhase == 2;
     const Tex* tex = (g_textureEnabled && g_bound && g_bound <= kMaxTextures)
                    ? &g_textures[g_bound - 1] : nullptr;
     const bool textured = tex && tex->ptr && tex->w > 0 && !depthView;
@@ -550,9 +563,10 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
         static int s_submitLog = 0;
         if (s_submitLog < 4) {
             ++s_submitLog;
-            Platform::DCLog("PVR_SUBMIT[%d]: n=%u texEnabled=%d bound=%u textured=%d depth=%d cull=%d blend=%d mvpT=(%.0f,%.0f,%.0f)",
+            Platform::DCLog("PVR_SUBMIT[%d]: n=%u texEnabled=%d bound=%u textured=%d depth=%d dw=%d nd=%d cull=%d blend=%d mvpT=(%.0f,%.0f,%.0f)",
                             s_submitLog, (unsigned)count, (int)g_textureEnabled, g_bound,
-                            (int)textured, (int)g_depthTest,
+                            (int)textured, (int)g_depthTest, (int)g_depthMask,
+                            (int)g_DcNoDepthPass,
                             (int)RenderState::Enabled(Gfx::Cap::CullFace), (int)g_blend,
                             RenderState::ModelViewProjection()[12],
                             RenderState::ModelViewProjection()[13],
@@ -572,7 +586,14 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     // translucent-list alpha modulation that was dropping them entirely.
     if (!textured && count > 100 && !g_depthTest) translucent = false;
     if (depthView) translucent = false;   // depth view: no blending
-    const pvr_list_t list = translucent ? PVR_LIST_TR_POLY : PVR_LIST_OP_POLY;
+    // The HUD must be drawn after BOTH the 3D opaque list and the 3D
+    // translucent list (semi-transparent terrain/water/effects). The PVR
+    // renders OP first and TR second, so the entire overlay pass goes into the
+    // TR list. This does NOT make opaque HUD quads transparent: the blend
+    // enables below are tied to `translucent`, not to the list, so a quad
+    // without alpha/blend still renders fully opaque - it is only re-ordered.
+    const pvr_list_t list = (overlay || translucent) ? PVR_LIST_TR_POLY
+                                                     : PVR_LIST_OP_POLY;
 
     pvr_poly_cxt_t cxt;
     if (textured)
@@ -600,12 +621,22 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     // uses GEQUAL for that list so equal-depth fragments survive the sort.
     // Opaque keeps GREATER (near = larger after the Z flip).
     // The depth viewer needs real depth testing so faces occlude each other;
-    // otherwise its grayscale values are meaningless.
-    const bool useDepth = g_depthTest || depthView;
+    // otherwise its grayscale values are meaningless. Terrain/HUD passes opt
+    // out entirely (g_DcNoDepthPass): ALWAYS + no writes, see Render_Frame.cpp.
+    const bool useDepth = ((g_depthTest && !g_DcNoDepthPass && !overlay) || depthView);
     cxt.depth.comparison = useDepth
         ? (translucent ? PVR_DEPTHCMP_GEQUAL : PVR_DEPTHCMP_GREATER)
         : PVR_DEPTHCMP_ALWAYS;
-    cxt.depth.write = useDepth && g_depthMask;
+    // KOS quirk: pvr_poly_cxt_t.depth.write feeds the PVR "Z write disable" bit
+    // (pvr_header.h: depth_write_dis, ISP/TSP bit 26) without inverting it, and
+    // PVR_DEPTHWRITE_ENABLE is 0. So `= true` DISABLES depth writes - which
+    // left the whole 3D pass with no Z buffer at all: opaque polys painted in
+    // submission order and translucent ones always passed the test (depth
+    // stayed at the 0 clear value), so they showed through walls in front.
+    // KOS's own pvr_poly_cxt_txr() sets the field to PVR_DEPTHWRITE_ENABLE to
+    // get writes. Map our GL-style flag onto those constants explicitly.
+    cxt.depth.write = (useDepth && g_depthMask) ? PVR_DEPTHWRITE_ENABLE
+                                                : PVR_DEPTHWRITE_DISABLE;
     // GL front faces are CCW in a Y-up viewport; project() flips Y for the PVR
     // framebuffer, which reverses the winding in TA space. Culling with
     // PVR_CULLING_CW therefore threw away every front face (objects vanished).
@@ -661,6 +692,11 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
         out[1] = vp[1] + vp[3] - (clip.y * invw + 1.0f) * vp[3] * 0.5f;
         // PVR depth is cleared to 0 and uses GREATER, so near must map to 1.
         out[2] = 1.0f - (clip.z * invw + 1.0f) * 0.5f;
+        // 2D overlay (HUD): pin to the very front of the depth range so no 3D
+        // poly - opaque or translucent - can be drawn in front of it. Overlay
+        // polys are all in the translucent list (see `list` above) and sorted
+        // back-to-front, so equal Z=1.0 keeps their submission order.
+        if (overlay) out[2] = 1.0f;
     };
 
     // Floor tile-space UVs into [0,1) for large (terrain) batches. The floor is
@@ -704,8 +740,12 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
         break;
     default: break;   // points/lines: nothing drawable on PVR TA yet
     }
+    // Route by LIST, not by blend mode: overlay polys are compiled for the
+    // translucent list (see `list`) so they must be flushed in that list even
+    // when they are opaque. Otherwise the header says TR but the batch is
+    // submitted into OP, which draws before every 3D translucent poly.
     if (!batch.verts.empty())
-        (translucent ? g_translucent : g_opaque).push_back(std::move(batch));
+        ((overlay || translucent) ? g_translucent : g_opaque).push_back(std::move(batch));
 }
 }} // namespace BufferedDraw::GL
 

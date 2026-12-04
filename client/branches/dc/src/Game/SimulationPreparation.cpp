@@ -208,7 +208,7 @@ void Simulation_PrepareStep()
     memcpy(root, &RootBoneMatrix, sizeof(root));
     const float lod = EntityLodScale;
     Terrain_TickRenderWater();
-    Terrain_PrepareSimulation();
+    Terrain_PrepareObjectsSimulation();
     if (SceneFlag == 5) Particle_PrepareRender();
     Fauna_TickSprites();
     for (int slot = 0; slot < 400; ++slot) {
