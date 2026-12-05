@@ -18,8 +18,6 @@
 #include "Scene/ModelRing.h"
 #include <cstring>
 
-extern void __cdecl operator_delete(void* ptr);
-
 namespace {
 struct Rec {
     uint16_t type;
@@ -109,10 +107,12 @@ void ObjectsStream_Shutdown() {
         uint32_t i = s_active[k];
         void* obj = s_inst[i];
         if (!obj) continue;
-        int cell = cellOf(rec(i).pos[0], rec(i).pos[1]);
-        Entity_GridUnlink(obj, &g_ObjectBucketGrid[cell]);
-        SceneObjects::Unregister(obj);
-        operator_delete(obj);
+        // Entity_GridUnlink() already unregisters and frees the node. Freeing it
+        // again here was a double free that corrupted the KOS heap whenever
+        // objects were retired while the camera moved. Unlink from the cell that
+        // CreateObject() actually linked into (SceneCell = x*16+y), not the
+        // DOBJ grid cell returned by cellOf() (y*16+x).
+        Entity_GridUnlink(obj, &g_ObjectBucketGrid[AsObject(obj)->SceneCell]);
         s_inst[i] = nullptr;
         const int type = static_cast<int>(rec(i).type);
         if (type >= 0 && type < 160 && --s_typeRefs[type] == 0)
@@ -195,10 +195,11 @@ void ObjectsStream_Update(float camX, float camY) {
         if (s_stamp[i] == s_frame) { ++k; continue; }
         void* obj = s_inst[i];
         if (obj) {
-            int cell = cellOf(rec(i).pos[0], rec(i).pos[1]);
-            Entity_GridUnlink(obj, &g_ObjectBucketGrid[cell]);
-            SceneObjects::Unregister(obj);
-            operator_delete(obj);
+            // Entity_GridUnlink() unregisters and frees the node itself. Calling
+            // operator_delete()/Unregister() again was the double free behind
+            // the mALLOc hang during camera movement. SceneCell is the slot
+            // CreateObject() linked into (x*16+y, unlike cellOf()).
+            Entity_GridUnlink(obj, &g_ObjectBucketGrid[AsObject(obj)->SceneCell]);
             s_inst[i] = nullptr;
         }
         const int type = static_cast<int>(rec(i).type);

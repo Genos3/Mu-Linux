@@ -193,8 +193,12 @@ static bool Serialize(int type, uint32_t offset, uint32_t& used) {
         if (mesh->TextureFlags) Put(cursor, mesh->TextureFlags, 4);
     }
 
-    // Free the original scattered allocations.
-    if (pMeshs) operator_delete(pMeshs);
+    // Free the original scattered allocations. The per-mesh buffers are read
+    // from pMeshs, so that array must be freed LAST: dlmalloc overwrites a
+    // freed chunk's payload with its free-list pointers, and reading
+    // mesh->Vertices after operator_delete(pMeshs) yields garbage that then
+    // gets freed again, corrupting the heap (hang in mALLOc while streaming
+    // models during camera movement).
     if (pBones) operator_delete(pBones);
     if (pActions) operator_delete(pActions);
     if (pTextures) operator_delete(pTextures);
@@ -208,6 +212,7 @@ static bool Serialize(int type, uint32_t offset, uint32_t& used) {
         if (mesh->Triangles) operator_delete(mesh->Triangles);
         if (mesh->TextureFlags) operator_delete(mesh->TextureFlags);
     }
+    if (pMeshs) operator_delete(pMeshs);
 
     used = static_cast<uint32_t>(cursor - begin);
     if (used > bytes) {

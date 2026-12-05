@@ -3,6 +3,7 @@
 // Culling/render de bloques de terreno y la variante de luz dinámica clampeada.
 
 #include "stdafx.h"
+#include "Platform/Dreamcast/MUTrace.h"
 #include "Render/DrawDistance.h"
 #include "globals.h"
 #include "functions.h"
@@ -102,7 +103,41 @@ void __cdecl RenderTerrainBlock(float xf, float yf, int xi, int yi, bool EditFla
 }
 
 // RenderTerrainFrustrum @ 0x004F97E0 (~42 lines) — iterates visible terrain blocks
+// DESVIACION (heap 16 MB): el rectangulo de tiles sale del frustum y, si la
+// camara queda muy lejos del mapa, puede crecer hasta cubrir el mapa entero
+// (256x256). El terreno se acumula en lotes por textura antes de enviarse, asi
+// que decenas de miles de tiles en un cuadro pueden agotar el heap de 16 MB.
+// Acotamos el area recorrida a un cuadrado centrado en el frustum. Con la
+// niebla y el alcance normal el corte cae fuera de lo visible; solo recorta el
+// caso patologico de camara lejana.
+static void ClampTerrainBounds(int maxSpan) {
+    int minX = (int)FrustrumBoundMinX_1, maxX = (int)FrustrumBoundMaxX_1;
+    int minY = (int)FrustrumBoundMinY_1, maxY = (int)FrustrumBoundMaxY_1;
+    if (maxX < minX || maxY < minY) return;
+    auto clampAxis = [](int& lo, int& hi, int span) {
+        if (hi - lo + 1 <= span) return;
+        int c = (lo + hi) / 2;
+        lo = c - span / 2;
+        hi = lo + span - 1;
+        if (lo < 0) { lo = 0; hi = span - 1; }
+        if (hi > 0xfb) { hi = 0xfb; lo = hi - span + 1; }
+        if (lo < 0) lo = 0;
+    };
+    const int oldW = maxX - minX + 1, oldH = maxY - minY + 1;
+    clampAxis(minX, maxX, maxSpan);
+    clampAxis(minY, maxY, maxSpan);
+    FrustrumBoundMinX_1 = (DWORD)minX; FrustrumBoundMaxX_1 = (DWORD)maxX;
+    FrustrumBoundMinY_1 = (DWORD)minY; FrustrumBoundMaxY_1 = (DWORD)maxY;
+    static int s_clampLog = 0;
+    if ((oldW > maxSpan || oldH > maxSpan) && s_clampLog < 8) {
+        ++s_clampLog;
+        MU_TRACE("TERRAIN_CLAMP[%d]: %dx%d -> bounds=(%d..%d,%d..%d)",
+                 s_clampLog, oldW, oldH, minX, maxX, minY, maxY);
+    }
+}
 void __cdecl RenderTerrainFrustrum(bool EditFlag) {
+    // DESVIACION: tope de tiles por cuadro para no agotar el heap de 16 MB.
+    ClampTerrainBounds(72);
     // 0x004F97E0 — iterates visible terrain blocks in frustum bounds
     // FrustrumBoundMinX_1 = FrustrumBoundMinX_1, FrustrumBoundMinY_1 = FrustrumBoundMinY_1
     // FrustrumBoundMaxX_1 = FrustrumBoundMaxX_1, FrustrumBoundMaxY_1 = FrustrumBoundMaxY_1

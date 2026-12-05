@@ -137,17 +137,34 @@ static void SelectTerrainMaterial(Materials::Preset preset,int slot) {
 namespace {
 struct TerrainBatch {
     bool active=false;
+    std::size_t vertices=0;   // verts acumulados en este cuadro (tope de memoria)
+    bool overflow=false;
     std::map<std::pair<int,int>,std::vector<BufferedDraw::Vertex>> buckets;   // (modo, slot)
 } batch;
+// DESVIACION (16 MB): tope duro defensivo. Con el recorte de tiles de
+// RenderTerrainFrustrum no se alcanza; si algo empeora, descartar el excedente
+// es preferible a que un vector pida un tamano imposible y cuelgue malloc.
+constexpr std::size_t kMaxBatchVertices = 200000;
 bool Batched(int mode,int slot,const BufferedDraw::Vertex* corners) {
     if(!batch.active)return false;
+    if(batch.vertices + 4 > kMaxBatchVertices) {
+        if(!batch.overflow) {
+            batch.overflow=true;
+            MU_TRACE("TERRAIN_BATCH_OVERFLOW: >%u verts, quads descartados",
+                     (unsigned)kMaxBatchVertices);
+        }
+        return true;
+    }
     auto& quads=batch.buckets[{mode,slot}];
     quads.insert(quads.end(),corners,corners+4);
+    batch.vertices += 4;
     return true;
 }
 }
 void Terrain_BeginBatch() {
     batch.active=true;
+    batch.vertices=0;
+    batch.overflow=false;
     for(auto& entry:batch.buckets)entry.second.clear();
 }
 void Terrain_EndBatch() {
