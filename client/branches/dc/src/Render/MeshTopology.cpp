@@ -8,6 +8,26 @@ namespace MeshTopology {
 namespace {
 std::unordered_map<const void*,Mesh> meshes;
 std::uint64_t nextRevision=1;
+
+// El ModelRing reubica los registros de malla cada vez que recarga un modelo,
+// así que `input.key` (puntero al registro) cambia y el mapa crecía sin límite.
+// Presupuesto de memoria con histéresis: al pasar el máximo se expulsan las
+// mallas menos usadas hasta bajar del objetivo. Una malla expulsada se rearma
+// en el siguiente Get (las caras siguen en el BMD), así que sólo cuesta CPU.
+constexpr std::size_t kCacheHigh=2*1024*1024;
+constexpr std::size_t kCacheLow =1536*1024;
+std::uint64_t useClock=0;
+std::size_t cachedBytes=0;
+
+std::size_t MeshBytes(const Mesh& m) {
+    return sizeof(Mesh)+64   // nodo del unordered_map + sobrecarga del asignador
+        +m.faces.capacity()
+        +m.corners.capacity()*sizeof(Corner)
+        +m.indices.capacity()*sizeof(unsigned)
+        +m.positions.capacity()*sizeof(int)
+        +m.normals.capacity()*sizeof(int)
+        +m.resident.capacity()*sizeof(Skinning::StaticVertex);
+}
 short ReadShort(const unsigned char* p) { short value;std::memcpy(&value,p,sizeof(value));return value; }
 std::uint32_t FacesSample(const unsigned char* faces,std::size_t size) {
     // FNV-1a de la primera y la última cara: barato y suficiente para
@@ -22,9 +42,7 @@ void Clear(Mesh& m) {
     m.facesSource=nullptr;m.facesSample=0;
     m.residentVertices=nullptr;m.residentTried=false;m.maxBone=-1;m.resident.clear();
 }
-}
-Mesh* Get(const MeshDraw::Input& input) {
-    auto& m=meshes[input.key];
+Mesh* Update(const MeshDraw::Input& input,Mesh& m) {
     const std::size_t size=std::size_t(input.faceCount)*36;
     const std::uint32_t sample=FacesSample(input.faces,size);
     if(m.facesSource==input.faces && m.faces.size()==size && m.facesSample==sample) return &m;
@@ -56,6 +74,33 @@ Mesh* Get(const MeshDraw::Input& input) {
     m.faces.assign(input.faces,input.faces+size);m.facesSource=input.faces;m.facesSample=sample;
     return &m;
 }
+// Expulsa las entradas menos usadas hasta bajar del objetivo. `keep` es la
+// malla que Get acaba de devolver y no debe liberarse nunca.
+void Evict(const void* keep) {
+    if(cachedBytes<=kCacheHigh) return;
+    while(cachedBytes>kCacheLow && meshes.size()>1) {
+        auto victim=meshes.end();
+        for(auto it=meshes.begin();it!=meshes.end();++it) {
+            if(it->first==keep) continue;
+            if(victim==meshes.end() || it->second.lastUse<victim->second.lastUse) victim=it;
+        }
+        if(victim==meshes.end()) break;
+        cachedBytes-=MeshBytes(victim->second);
+        meshes.erase(victim);
+    }
+}
+}
+Mesh* Get(const MeshDraw::Input& input) {
+    ++useClock;
+    auto& m=meshes[input.key];
+    m.lastUse=useClock;
+    const std::size_t before=MeshBytes(m);
+    Mesh* result=Update(input,m);
+    const std::size_t after=MeshBytes(m);
+    if(after>=before) cachedBytes+=after-before; else cachedBytes-=before-after;
+    Evict(input.key);
+    return result;
+}
 // DESVIACION: los datos fijos de cada esquina (posición y normal en el
 // espacio del hueso, hueso y UV) se suben una vez por malla. Por cuadro sólo
 // viaja la paleta de huesos; el color y el desplazamiento de UV son uniformes.
@@ -85,5 +130,5 @@ bool Resident(Mesh& m,const MeshDraw::Input& input) {
     m.resident=std::move(data);m.maxBone=maxBone;m.residentRevision=nextRevision++;
     return true;
 }
-void Release() { meshes.clear(); }
+void Release() { meshes.clear();cachedBytes=0;useClock=0; }
 }

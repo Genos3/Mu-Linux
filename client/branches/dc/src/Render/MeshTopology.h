@@ -26,6 +26,8 @@ struct Mesh {
     int maxBone=-1;
     std::vector<Skinning::StaticVertex> resident;
     std::uint64_t residentRevision=0;
+    // Marca de uso para la expulsión LRU de MeshTopology::Get.
+    std::uint64_t lastUse=0;
 };
 // La malla de input.key, rearmada si las caras cambiaron; nula si no sirve.
 Mesh* Get(const MeshDraw::Input& input);
