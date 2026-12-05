@@ -134,6 +134,11 @@ bool g_DcCullEnabled = true;
 // bruces_balls-style header cache: compile each distinct state once, keep the
 // 32-byte headers cache-line resident, and push them through the store queue
 // with shz_sq_memcpy32_1() instead of recompiling per batch.
+// The cache is fixed at kMaxHeaders; once full, new states reuse the last slot.
+// Batches therefore keep their own copy of the header (see Batch below): a
+// shared pointer would make every aliased batch draw with the last state's
+// texture, which showed up as texture corruption when the camera saw many
+// distinct terrain states at once.
 struct HeaderKey {
     uint32_t cmd, mode1, mode2, mode3, argb, oargb;
     bool operator==(const HeaderKey& o) const {
@@ -207,8 +212,8 @@ pvr_blend_mode_t ToPvrBlend(Gfx::Factor f)
     }
     return PVR_BLEND_ONE;
 }
-struct Batch {
-    const pvr_poly_hdr_t* hdr;   // owned by s_headers, never per-frame
+struct alignas(8) Batch {
+    pvr_poly_hdr_t hdr;          // own copy: the shared cache may evict a slot
     std::vector<pvr_vertex_t> verts;
 };
 std::vector<Batch> g_opaque, g_translucent;
@@ -239,7 +244,7 @@ void FlushList(pvr_list_t list, std::vector<Batch>& batches)
         // Direct rendering (bruces_balls method): submit the polygon header
         // via the SH4 store queues (shazam) and each vertex via pvr_dr_target/
         // pvr_dr_commit. pvr_prim() is deliberately NOT used (too slow).
-        submit_polygon_header(batch.hdr);
+        submit_polygon_header(&batch.hdr);
         for (const pvr_vertex_t& v : batch.verts) {
             pvr_vertex_t* pv = (pvr_vertex_t*)pvr_dr_target();
             *pv = v;
@@ -662,7 +667,7 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     const pvr_poly_hdr_t* cachedHeader = CacheHeader(hdr);
 
     Batch batch;
-    batch.hdr = cachedHeader;
+    batch.hdr = *cachedHeader;
 
     // The GL backend transforms vertices in its vertex shader; the DC backend
     // must do it here. Producers pass world/object-space positions for 3D and
