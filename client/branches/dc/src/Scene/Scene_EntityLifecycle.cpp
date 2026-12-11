@@ -141,6 +141,21 @@ void* __cdecl CreateObject(int param_1, float* param_2, float* param_3, float pa
         }
     }
 
+    // Invisible marker objects (light / smoke emitters) that the original hides
+    // with HiddenMesh = -2. The reference does it from the per-world object tick,
+    // but MoveObjects only ticks objects in *visible* buckets, so a marker in a
+    // static bucket is never hidden and its 8-vertex box (dummy black
+    // `ston03` texture) shows up as a small black cube. Apply the same state at
+    // creation, which is what the object ends up with in the original.
+    {
+        const int world = gMapManager.GetCurrentMap();
+        const bool hiddenMarker =
+            (world == 0 && (param_1 == 0x82 || param_1 == 0x83 || param_1 == 0x84)) ||
+            (world == 1 && (param_1 == 0x27 || param_1 == 0x28 || param_1 == 0x33));
+        if (hiddenMarker)
+            object.HiddenMesh = -2;
+    }
+
     // game-substate overrides; some cases return directly (skipping Entity_InitRenderState),
     // others call it and return; fall-through also calls it.
     switch (gMapManager.GetCurrentMap()) {

@@ -221,6 +221,7 @@
 #include "Render/Camera.h"
 #include "Render/Player_Render.h"
 #include "Render/Terrain_Render.h"
+#include "Debug/DCDebugOverlay.h"
 
 // Runtime debug flag (menu can toggle this later).
 bool g_DebugGrid = false;   // disabled; set true to re-enable the debug grid
@@ -602,6 +603,7 @@ extern bool g_DcNoDepthPass;   // DC backend: skip depth test/writes for a pass
 
 void Render_Scene3D(void)
 {
+    DCDebugHud_BeginFrame();
     g_dcRenderPhase = 1;
     // ── DIAG: log every frame entry to track in-game render flow
     /* {
@@ -636,18 +638,32 @@ void Render_Scene3D(void)
         // CameraPosition[] globals (not camPos). Force both to the Lorencia
         // spawn so the terrain around grid (125,125) enters the frustum.
         // D-pad moves the camera so the whole map can be inspected.
-        static float testCamX = 12550.0f, testCamY = 12550.0f;   // Lorencia centre (grid 125)
+        // Debug spawn: tile 10,55. START (F8) resets here; D-pad pans.
+        static float testCamX = 1050.0f, testCamY = 5550.0f;
         const float step = 500.0f;   // 5 tiles per frame
         if (((WORD)Platform::GetInput().KeyState(VK_UP) >> 8) == 0x80)    testCamY += step;
         if (((WORD)Platform::GetInput().KeyState(VK_DOWN) >> 8) == 0x80)  testCamY -= step;
         if (((WORD)Platform::GetInput().KeyState(VK_LEFT) >> 8) == 0x80)  testCamX -= step;
         if (((WORD)Platform::GetInput().KeyState(VK_RIGHT) >> 8) == 0x80) testCamX += step;
-        // START resets the test camera to the canonical Lorencia spawn.
-        if (((WORD)Platform::GetInput().KeyState(VK_TAB) >> 8) == 0x80) {
-            testCamX = 12550.0f; testCamY = 12550.0f;
+        if (((WORD)Platform::GetInput().KeyState(0x77) >> 8) == 0x80) {
+            testCamX = 1050.0f; testCamY = 5550.0f;
+        }
+        // SPACE toggles far-plane clipping at runtime (debug inspection).
+        {
+            static bool spaceHeld = false;
+            const bool spaceNow = ((WORD)Platform::GetInput().KeyState(VK_SPACE) >> 8) == 0x80;
+            if (spaceNow && !spaceHeld) {
+                DcFarPlaneClip = !DcFarPlaneClip;
+                MU_TRACE("PVR_FARCLIP: %d", DcFarPlaneClip);
+            }
+            spaceHeld = spaceNow;
         }
         camPos[0] = testCamX;
         camPos[1] = testCamY;
+        // Feed the bottom-left HUD readout with the free-camera tile so the
+        // user can report exactly where a render bug appears.
+        DcTestCamTileX = (int)testCamX / 100;
+        DcTestCamTileY = (int)testCamY / 100;
         // Exact MoveMainCamera() math, matching the PC viewer. Use the hero's
         // real world Z instead of a hardcoded 850, and rotate the eye offset
         // by the -45 deg yaw set on entering the game (same AngleMatrix /
@@ -822,6 +838,9 @@ void Render_Scene3D(void)
     // temporary states were open.
     if (!noInterface) Render_GameFrame();        // full HUD render
     RenderInformation();                        // HUD/notices/chat/help/cursor/info3D
+
+    // Opt-in stats HUD, last in the 2D pass so it draws on top of the UI.
+    DCDebugHud_Draw();
 
     if (UiRenderTextObj != 0 && *(BYTE*)(UiRenderTextObj + 8) == 1) {
         if (++RenderWatchdogCount > 10) {

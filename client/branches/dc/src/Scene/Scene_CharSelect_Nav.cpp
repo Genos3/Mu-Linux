@@ -925,9 +925,11 @@ int __cdecl Terrain_WaterWaveUpdate(int a1)
   int v7; // eax
   char *v8; // [esp+14h] [ebp+4h]
 
-  v1 = (char *)&GrassWindWaveBuffer + 0x40000 * a1;
+  // `GrassWindWaveBuffer` is a pointer on Dreamcast; use its value, not the
+  // address of the variable (see Terrain_LightSetup).
+  v1 = GrassWindWaveBuffer + 0x40000 * a1;
   v2 = 257;
-  v8 = (char *)&GrassWindWaveBuffer + 0x40000 * (a1 ^ 1);
+  v8 = GrassWindWaveBuffer + 0x40000 * (a1 ^ 1);
   do
   {
     result = v2 + 254;

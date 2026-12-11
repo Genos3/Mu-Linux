@@ -8,6 +8,7 @@ namespace MeshTopology {
 namespace {
 std::unordered_map<const void*,Mesh> meshes;
 std::uint64_t nextRevision=1;
+std::uint32_t s_dataEpoch=1;
 
 // El ModelRing reubica los registros de malla cada vez que recarga un modelo,
 // así que `input.key` (puntero al registro) cambia y el mapa crecía sin límite.
@@ -39,15 +40,19 @@ std::uint32_t FacesSample(const unsigned char* faces,std::size_t size) {
 }
 void Clear(Mesh& m) {
     m.corners.clear();m.indices.clear();m.faces.clear();m.positions.clear();m.normals.clear();
-    m.facesSource=nullptr;m.facesSample=0;
+    m.facesSource=nullptr;m.facesSample=0;m.dataEpoch=0;
     m.residentVertices=nullptr;m.residentTried=false;m.maxBone=-1;m.resident.clear();
 }
 Mesh* Update(const MeshDraw::Input& input,Mesh& m) {
     const std::size_t size=std::size_t(input.faceCount)*36;
     const std::uint32_t sample=FacesSample(input.faces,size);
-    if(m.facesSource==input.faces && m.faces.size()==size && m.facesSample==sample) return &m;
+    // La muestra barata sólo vale dentro de la misma época: si un modelo se
+    // cargó/descargó o el ring reubicó buffers, esa misma dirección puede ser
+    // ahora otro modelo con igual recuento de caras. En ese caso se cae a la
+    // comparación completa (abajo), que es exacta.
+    if(m.facesSource==input.faces && m.faces.size()==size && m.dataEpoch==s_dataEpoch && m.facesSample==sample) return &m;
     if(m.faces.size()==size && !std::memcmp(m.faces.data(),input.faces,size)) {
-        m.facesSource=input.faces;m.facesSample=sample;return &m;
+        m.facesSource=input.faces;m.facesSample=sample;m.dataEpoch=s_dataEpoch;return &m;
     }
     Clear(m);m.revision=nextRevision++;
     std::unordered_map<std::uint64_t,unsigned> unique;
@@ -71,7 +76,7 @@ Mesh* Update(const MeshDraw::Input& input,Mesh& m) {
         m.minimum.normal=std::min(m.minimum.normal,c.normal);m.maximum.normal=std::max(m.maximum.normal,c.normal);
         m.minimum.uv=std::min(m.minimum.uv,c.uv);m.maximum.uv=std::max(m.maximum.uv,c.uv);
     }
-    m.faces.assign(input.faces,input.faces+size);m.facesSource=input.faces;m.facesSample=sample;
+    m.faces.assign(input.faces,input.faces+size);m.facesSource=input.faces;m.facesSample=sample;m.dataEpoch=s_dataEpoch;
     return &m;
 }
 // Expulsa las entradas menos usadas hasta bajar del objetivo. `keep` es la
@@ -130,5 +135,7 @@ bool Resident(Mesh& m,const MeshDraw::Input& input) {
     m.resident=std::move(data);m.maxBone=maxBone;m.residentRevision=nextRevision++;
     return true;
 }
-void Release() { meshes.clear();cachedBytes=0;useClock=0; }
+void Release() { meshes.clear();cachedBytes=0;useClock=0;++s_dataEpoch; }
+std::uint32_t DataEpoch() { return s_dataEpoch; }
+void BumpDataEpoch() { ++s_dataEpoch; }
 }

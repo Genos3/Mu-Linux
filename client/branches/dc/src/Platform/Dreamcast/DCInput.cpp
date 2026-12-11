@@ -71,7 +71,10 @@ public:
                 held[0x01]     = (st->buttons & CONT_A) != 0;   // VK_LBUTTON (click/move)
                 held[kVkEscape] = (st->buttons & CONT_B) != 0;
                 held[0x10] = (st->buttons & CONT_C) != 0;    // VK_SHIFT
-                held[0x09] = (st->buttons & CONT_START) != 0;// VK_TAB
+                held[0x09] = (st->buttons & CONT_X) != 0;    // VK_TAB  -> minimap
+                // START no longer opens the map (it collided with the test-camera
+                // reset). Map is on X; START drives the camera reset key (F8).
+                held[0x77] = (st->buttons & CONT_START) != 0;// VK_F8  -> reset test camera
                 held[0x20] = (st->buttons & CONT_Y) != 0;    // VK_SPACE
                 held[0x78] = (st->buttons & CONT_Z) != 0;    // VK_F9
             }
@@ -119,6 +122,14 @@ public:
                     if (key == KBD_KEY_DOWN)  held[kBtnDown] = true;
                     if (key == KBD_KEY_LEFT)  held[kBtnLeft] = true;
                     if (key == KBD_KEY_RIGHT) held[kBtnRight] = true;
+                    // Digits jump the test camera to the reported bug spots
+                    // (see Render_Frame.cpp). KOS orders them 1..9 then 0.
+                    if (key >= KBD_KEY_0 && key <= KBD_KEY_9) {
+                        const int digit = (key == KBD_KEY_0)
+                                              ? 0
+                                              : (int)(key - KBD_KEY_1) + 1;
+                        held['0' + digit] = true;
+                    }
                 }
             }
             break;
@@ -167,6 +178,11 @@ public:
 };
 
 DCInput* inputInstance = nullptr;
+// BindNativeDispatch() runs during window creation, before the first GetInput(),
+// so the sink cannot be applied immediately: keep it here and install it when
+// the backend instance exists. Without this the event sink stayed null forever
+// (mouse motion/clicks/text dead while KeyState kept working).
+void (*pendingInputSink)(const InputEvent&) = nullptr;
 
 } // namespace
 
@@ -174,6 +190,7 @@ DCInput* inputInstance = nullptr;
 void DCInputBind(void (*inputSink)(const InputEvent&), void (*closeSink)())
 {
     (void)closeSink;   // no OS-level close on DC; the console is off
+    pendingInputSink = inputSink;
     if (inputInstance) inputInstance->eventSink = inputSink;
 }
 
@@ -251,6 +268,7 @@ IInput& GetInput()
 {
     static DCInput input;
     inputInstance = &input;
+    if (pendingInputSink) input.eventSink = pendingInputSink;
     return input;
 }
 

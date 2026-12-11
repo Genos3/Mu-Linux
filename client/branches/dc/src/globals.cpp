@@ -191,6 +191,9 @@ DWORD    m_dwTextColor  = 0xffffffff;
 extern "C" { DWORD SetTextColor_0 = 0xffffffff; }
 char     GmAdminNameFilterStr[64] = "";   // GM/admin name filter string (Entity_FindNearby)
 DWORD    SetBackgroundTextColor  = 0;
+// Master switch for the top-left debug stats overlay (Debug/DCDebugOverlay.cpp).
+int      g_DebugMode  = 1;
+int      g_DebugWireframe = 0;
 DWORD    InputEnable  = 0; // IDA: InputEnable (0x00559C84)
 DWORD    InputNumber  = 0;
 DWORD    LegacyInputTextWidth  = 0;
@@ -496,16 +499,15 @@ void DCEnsureTerrainTables() {
     DC_TerrainLightAmbientBuf   = new float[256 * 256 * 3]();
     DC_TerrainNormalTable       = new float[256 * 256 * 3]();
     DC_BackTerrainHeight        = new float[256 * 256]();
-    // Test-display mode: noise table (256 KB, cosmetic UV jitter) - skip it.
-    if (TestSceneMapId < 0)
-        DC_TerrainNoiseTable = new float[256 * 256]();
     DC_PrimaryTerrainLightStorage = new float[256 * 256 * 3]();
     DC_TerrainLightData         = new float[256 * 256 * 3]();
     DC_TerrainMappingAlpha      = new float[256 * 256]();
-    // Test-display mode: grass wind is purely cosmetic (512 KB) - skip it to
-    // leave room for the terrain tables in the 16 MB heap.
-    if (TestSceneMapId < 0)
-        DC_GrassWindWaveBuffer = new char[0x80000]();
+    // Noise table (256 KB, grass UV jitter) and grass-wind buffer (512 KB,
+    // sway) were skipped in test-display mode to keep the heap free; that also
+    // disabled the animated grass layer. Allocate them again, but with calloc
+    // so a tight heap degrades to static grass instead of aborting on OOM.
+    DC_TerrainNoiseTable = static_cast<float*>(calloc(256 * 256, sizeof(float)));
+    DC_GrassWindWaveBuffer = static_cast<char*>(calloc(1, 0x80000));
 }
 #endif
 // Static init: socket field must start as INVALID_SOCKET (0xFFFFFFFF)
@@ -962,6 +964,13 @@ DWORD    WeatherModeState  = 0;
 #endif
 char     InGameModeFlag  = (MU_TEST_SCENE_MAP >= 0) ? 1 : 0;
 int      TestSceneMapId  = MU_TEST_SCENE_MAP;
+int      DcTestCamTileX  = 0;
+int      DcTestCamTileY  = 0;
+// MU_DC_FAR_CLIP=1 at build time enables far-plane clipping by default.
+#ifndef MU_DC_FAR_CLIP
+#define MU_DC_FAR_CLIP 0
+#endif
+int      DcFarPlaneClip  = MU_DC_FAR_CLIP;
 // ── MouseRayEndPoint — mouse-ray endpoint world pos (3 floats) ───────────────────
 // En el binario original Camera_MouseRay (Camera_BuildMouseRay) escribe out_ray[0..2]
 // arrancando en 0x083a4110. Si se declara como UN único DWORD el linker no

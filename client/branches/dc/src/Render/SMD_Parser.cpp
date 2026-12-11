@@ -12,6 +12,7 @@
 #include "Render/BMDDevice.h"
 #include "Render/BufferedDraw.h"
 #include "Render/ResourceTables.h"
+#include "Render/MeshTopology.h"
 #include "Platform/IWindow.h"
 #include "Platform/Text.h"
 #include "Platform/ISocket.h"
@@ -173,6 +174,8 @@ void __cdecl crt_fprintf(void* param_1, void* param_2) {
 // Bones: stride 0x8c, sub-meshes: stride 0x28, actions: stride 0x10, textures via Texture_Unload.
 void __cdecl BMD__Release(BMD* model) {
     Smd::Forget(model);
+    // Las direcciones liberadas pueden reutilizarse: invalida la topología cacheada.
+    MeshTopology::BumpDataEpoch();
     // IDA 0x00442090: el cero de NumBones corta incluso si quedan otras tablas.
     const short numBones = model->NumBones;
     const short numActions = model->NumActions;

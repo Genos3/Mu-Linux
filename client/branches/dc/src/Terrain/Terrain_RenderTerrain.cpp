@@ -154,9 +154,13 @@ void __cdecl RenderTerrain(char EditFlag) {
             TerrainFlag = 2;             // TerrainFlag = 2
             // DESVIACION: el pasto (billboards) recibe sombra pero no la proyecta.
             Gfx::SetShadowCasting(false);
+            // Los billboards de pasto son de doble cara; con culling activo
+            // desaparecen según el ángulo de la cámara.
+            GL_DisableCullFace();
             Terrain_BeginBatch();
             RenderTerrainFrustrum(false);
             Terrain_EndBatch();
+            GL_EnableCullFace();
             Gfx::SetShadowCasting(true);
         }
         Terrain_SpawnAmbientObjects();                   // Terrain_SpawnAmbientObjects (sub_4F7060)
@@ -483,7 +487,10 @@ int __cdecl Terrain_LightSetup(int a1, int a2, int a3, int a4, int a5)
 
   v5 = a3;
   v6 = a1;
-  v16 = (char *)&GrassWindWaveBuffer + 0x40000 * a5;
+  // On Dreamcast GrassWindWaveBuffer is a pointer (char*), so `&buffer` would
+  // be the address of the pointer variable and this +0x40000 offset would write
+  // 256 KB past it. Use the pointer value itself.
+  v16 = GrassWindWaveBuffer + 0x40000 * a5;
   v17 = 1024.0 / (double)a3 * (1024.0 / (double)a3);
   if ( a1 < 0 )
   {

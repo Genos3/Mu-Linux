@@ -10,11 +10,14 @@ import subprocess
 from pathlib import Path
 
 BUILD = Path(__file__.replace("\\", "/")).resolve().parent.parent
-SRC = Path("C:/Users/usuario/Desktop/mu online/Mu-Linux-0.97.43/client/bin/Client/Data/Object1")
+SRC = Path("C:/Users/usuario/Desktop/mu_online/Mu-Linux-0.97.43/client/bin/Client/Data/Object1")
 RAW = BUILD / "raw_assets" / "Object1"
 OUT = BUILD / "dc_assets" / "Data" / "Object1"
 PVRTEX = BUILD / "tools" / "bin" / "pvrtex.exe"
-NAMES = ("ship05", "ship06", "ship07")
+# Every model texture referenced as .tga/.ozt needs its own alpha-preserving
+# .dt: when both .OZJ and .OZT exist the base .dt is the opaque JPEG (bark,
+# rock, straw) and the OZT carries the foliage/alpha the BMD expects.
+NAMES = tuple(sorted(p.stem for p in SRC.glob("*.OZT"))) if SRC.is_dir() else ("ship05", "ship06", "ship07")
 
 
 def main() -> None:

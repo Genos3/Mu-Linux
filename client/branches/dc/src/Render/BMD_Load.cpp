@@ -14,6 +14,7 @@
 #include "functions.h"
 #include "Model/BMDFileTypes.h"
 #include "Render/Texture/Texture.h"
+#include "Render/MeshTopology.h"
 
 extern "C" void DbgLogPublic(const char* msg);
 
@@ -269,6 +270,9 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
     }
 
     BMD__FindNearTriangle(thisPtr);
+    // Nuevos buffers de malla: la caché de topología debe revalidar cualquier
+    // dirección que el asignador reutilice para este modelo.
+    MeshTopology::BumpDataEpoch();
 
     // Acciones: cabeceras de archivo de tres bytes, sin punteros.
     auto* actions = reinterpret_cast<ModelAnimationAction*>(model->Actions);

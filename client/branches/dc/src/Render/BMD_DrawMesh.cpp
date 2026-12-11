@@ -77,12 +77,47 @@
 #include "Render/DebugViews.h"
 #include "Render/MeshDraw.h"
 #include <cstring>
+#include <cmath>
 #include "Render/BMDDevice.h"
 #include "Item/ItemDefines.h"
 #include "Item/ContentCatalog.h"
 #include "Game/MapManager.h"
 #include "../globals.h"
 #include "../functions.h"
+#ifdef __DREAMCAST__
+#include "Platform/Dreamcast/DCPlatform.h"
+#endif
+
+// DIAG temporal: busca un vertice de la malla que quedo en el origen (0,0,0) o
+// desbordado mientras el resto de la malla esta lejos, y lo atribuye a un
+// modelo/malla. Se ejecuta una vez por modelo+malla.
+static void DiagMeshVerts(int model, int meshIndex, const ClothModelMesh* mesh, const float* base) {
+#ifdef __DREAMCAST__
+    if (model < 0 || model >= 4096 || meshIndex < 0 || meshIndex >= 32) return;
+    static std::uint32_t scanned[4096];
+    const std::uint32_t bit = 1u << meshIndex;
+    if (scanned[model] & bit) return;
+    scanned[model] |= bit;
+    if (!mesh || !base || mesh->TriangleCount <= 0) return;
+    const int vc = mesh->VertexCount;
+    int zeroIdx = -1, hugeIdx = -1;
+    float mn[3] = {1e30f, 1e30f, 1e30f}, mx[3] = {-1e30f, -1e30f, -1e30f};
+    for (int v = 0; v < vc; ++v) {
+        const float* p = base + v * 3;
+        if (std::fabs(p[0]) < 1.0f && std::fabs(p[1]) < 1.0f && std::fabs(p[2]) < 1.0f) zeroIdx = v;
+        if (std::fabs(p[0]) > 1.0e6f || std::fabs(p[1]) > 1.0e6f || std::fabs(p[2]) > 1.0e6f) hugeIdx = v;
+        for (int a = 0; a < 3; ++a) { if (p[a] < mn[a]) mn[a] = p[a]; if (p[a] > mx[a]) mx[a] = p[a]; }
+    }
+    const float cx = (mn[0] + mx[0]) * 0.5f, cy = (mn[1] + mx[1]) * 0.5f, cz = (mn[2] + mx[2]) * 0.5f;
+    const bool far = std::fabs(cx) > 1000.0f || std::fabs(cy) > 1000.0f;
+    if ((zeroIdx >= 0 && far) || hugeIdx >= 0) {
+        Platform::DCLog("MESH_DIAG model=%d mesh=%d vc=%d zero=%d huge=%d center=(%.0f,%.0f,%.0f)",
+                        model, meshIndex, vc, zeroIdx, hugeIdx, cx, cy, cz);
+    }
+#else
+    (void)model; (void)meshIndex; (void)mesh; (void)base;
+#endif
+}
 
 // Additional globals used by this function
 // BoneLightData defined via macro in globals.h (backed by g_BoneLightBuf).
@@ -449,6 +484,8 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
     // Conservar el emisor anterior para mallas que no admitan este camino.
     const bool textureInput=renderMode==MODE_TEXTURE,chromeInput=renderMode==MODE_CHROME;
     const auto attributes=BufferedDraw::CaptureAttributes(!(textureInput&&param_2_b0)&&!chromeInput,!textureInput&&!chromeInput);
+    DiagMeshVerts(model, meshIndex, mesh,
+                  reinterpret_cast<const float*>(&BoneVertBufBase) + meshIndex * kMeshVertStride * 3);
     const MeshDraw::Input meshInput{
         mesh,reinterpret_cast<const unsigned char*>(mesh->Triangles),
         mesh->TriangleCount,mesh->VertexCount,mesh->NormalCount,mesh->TexCoordCount,

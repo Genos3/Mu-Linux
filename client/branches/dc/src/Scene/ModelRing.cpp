@@ -14,6 +14,7 @@
 #include "Model/ModelTypes.h"
 #include "Model/BMDFileTypes.h"
 #include "Physics/ClothTypes.h"
+#include "Render/MeshTopology.h"
 #include <cstring>
 
 extern void __cdecl operator_delete(void* ptr);
@@ -29,6 +30,7 @@ struct Entry {
 
 Entry    s_entries[160];
 bool     s_wasSerialized[160] = {};  // sticky: slot ever serialized into the ring
+bool     s_pinned[160] = {};         // type has live instances; do not evict
 uint8_t* s_buf = nullptr;
 uint32_t s_capacity = 0, s_head = 0;
 int16_t  s_headIdx = -1, s_tailIdx = -1;
@@ -67,6 +69,7 @@ static void ResetModelSlot(int type) {
     m->Textures = nullptr;
     m->IndexTexture = nullptr;
     m->LightMaps = nullptr;
+    MeshTopology::BumpDataEpoch();
 }
 
 // Invalidate any cached entry overlapping [offset, offset+bytes). Called before
@@ -76,14 +79,28 @@ static void InvalidateRange(uint32_t offset, uint32_t bytes) {
     for (int i = 0; i < 160; ++i) {
         Entry& e = s_entries[i];
         if (e.size == 0) continue;
+        if (s_pinned[i]) continue;   // live instances: caller guarantees no overlap
         const uint32_t eEnd = e.offset + e.size;
         if (e.offset < end && offset < eEnd) {
+            ++g_ModelRingEvictions;
             ResetModelSlot(i);
             ListRemove(i);
             e = Entry();
             e.prev = e.next = -1;
         }
     }
+}
+
+// True if [offset, offset+bytes) would overwrite a pinned (still-in-use) model.
+static bool OverlapsPinned(uint32_t offset, uint32_t bytes) {
+    const uint32_t end = offset + bytes;
+    for (int i = 0; i < 160; ++i) {
+        if (!s_pinned[i]) continue;
+        const Entry& e = s_entries[i];
+        if (e.size == 0) continue;
+        if (e.offset < end && offset < e.offset + e.size) return true;
+    }
+    return false;
 }
 
 // Copy src into the ring at cursor, rewrite the caller's pointer, advance.
@@ -97,6 +114,10 @@ uint8_t* Put(uint8_t*& cursor, T*& ptr, uint32_t bytes) {
 }
 }
 
+// Diagnostic counters (global visibility so the debug HUD can read them).
+unsigned g_ModelRingFailures  = 0;
+unsigned g_ModelRingEvictions = 0;
+
 void ModelRing_Init(unsigned capacityBytes) {
     ModelRing_Shutdown();
     s_capacity = Align4(capacityBytes);
@@ -107,6 +128,7 @@ void ModelRing_Init(unsigned capacityBytes) {
     s_headIdx = s_tailIdx = -1;
     std::memset(s_entries, 0, sizeof(s_entries));
     for (int i = 0; i < 160; ++i) s_entries[i].prev = s_entries[i].next = -1;
+    for (int i = 0; i < 160; ++i) s_pinned[i] = false;
     MU_TRACE("MODELRING: %u KB", s_capacity / 1024);
 }
 
@@ -118,6 +140,7 @@ void ModelRing_Shutdown() {
         s_entries[i] = Entry();
         s_entries[i].prev = s_entries[i].next = -1;
         s_wasSerialized[i] = false;
+        s_pinned[i] = false;
     }
 }
 
@@ -239,9 +262,41 @@ bool ModelRing_Take(int type) {
     BMD* m = AsModel(ModelsBase) + type;
     if (m->NumMeshs <= 0) return false;
     const uint32_t need = ModelBytes(m);
-    const uint32_t offset = MakeRoom(need);
+    uint32_t offset = MakeRoom(need);
     if (offset == 0xFFFFFFFFu) {
+        ++g_ModelRingFailures;
         MU_TRACE("MODELRING: OOM full, cannot cache id %d (%u bytes of %u)",
+                 type, need, s_capacity);
+        return false;
+    }
+    // Never overwrite a model that still has live instances: evicting it resets
+    // its slot (NumMeshs=0 / Meshs=null) while it is being drawn, which showed up
+    // as a stray 0,0,0 vertex stretching a triangle to the object origin. Skip
+    // past any pinned block; if the needed room cannot be found, leave this model
+    // in the heap (it still renders) instead of corrupting an active one.
+    for (int attempt = 0; attempt < 160 && OverlapsPinned(offset, need); ++attempt) {
+        uint32_t next = 0xFFFFFFFFu;
+        const uint32_t end = offset + need;
+        for (int i = 0; i < 160; ++i) {
+            if (!s_pinned[i]) continue;
+            Entry& e = s_entries[i];
+            if (!e.size) continue;
+            if (e.offset < end && offset < e.offset + e.size) {
+                const uint32_t n = Align4(e.offset + e.size);
+                if (n < next) next = n;
+            }
+        }
+        if (next == 0xFFFFFFFFu) break;
+        if (next + need > s_capacity) {
+            if (offset == 0) { offset = 0xFFFFFFFFu; break; }
+            offset = 0;
+        } else {
+            offset = next;
+        }
+    }
+    if (offset == 0xFFFFFFFFu || OverlapsPinned(offset, need)) {
+        ++g_ModelRingFailures;
+        MU_TRACE("MODELRING: pinned full, id %d left in heap (%u bytes of %u)",
                  type, need, s_capacity);
         return false;
     }
@@ -255,6 +310,9 @@ bool ModelRing_Take(int type) {
         return false;
     }
     s_wasSerialized[type] = true;
+    // Los buffers de malla del modelo acaban de moverse al ring: cualquier
+    // dirección reutilizada por otro modelo debe invalidar la caché de topología.
+    MeshTopology::BumpDataEpoch();
     static int s_takeLog = 0;
     if (s_takeLog < 8) {
         ++s_takeLog;
@@ -274,4 +332,12 @@ void ModelRing_Release(int type) {
     if (!s_buf || type < 0 || type >= 160) return;
     Entry& e = s_entries[type];
     if (e.type == type && e.enabled) e.enabled = 0;
+}
+
+// Pin/unpin a type that currently has live instances. A pinned model is never
+// overwritten by MakeRoom/InvalidateRange, so streaming cannot reset a model
+// that is still being drawn.
+void ModelRing_Pin(int type, bool pinned) {
+    if (type < 0 || type >= 160) return;
+    s_pinned[type] = pinned;
 }

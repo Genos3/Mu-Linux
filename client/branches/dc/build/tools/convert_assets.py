@@ -56,18 +56,28 @@ def strip_prefixes(src, raw, log):
     ozj_bases = {p.with_suffix("") for p in files if p.suffix.lower() == ".ozj"}
     for path in files:
         ext = path.suffix.lower()
-        if ext == ".ozt" and path.with_suffix("") in ozj_bases:
-            log.write(f"SKIP short-duplicate {path} (OZJ preferred)\n")
-            continue
         skip = 24 if ext == ".ozj" else 4
-        out_ext = ".jpg" if ext == ".ozj" else ".tga"
-        rel = path.relative_to(src).with_suffix(out_ext)
-        dest = raw / rel
-        dest.parent.mkdir(parents=True, exist_ok=True)
         data = path.read_bytes()
         if len(data) <= skip:
             log.write(f"SKIP short {path}\n")
             continue
+        if ext == ".ozt" and path.with_suffix("") in ozj_bases:
+            # El .dt base lo gana el OZJ (más detalle), pero el OZT suele llevar
+            # el alfa que necesitan los billboards (p.ej. el pasto del terreno y
+            # las jarcias de los barcos). Emitirlo como "<base>_t.tga" para que
+            # convert_textures cree "<base>_t.dt" y DC_ResolveDtPath lo use en
+            # las cargas .tga/.ozt en lugar de caer a la textura del suelo.
+            rel = path.relative_to(src).with_suffix("")
+            dest = raw / rel.parent / (rel.name + "_t.tga")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data[skip:])
+            counts["ozt"] += 1
+            log.write(f"OZT alpha-variant {dest}\n")
+            continue
+        out_ext = ".jpg" if ext == ".ozj" else ".tga"
+        rel = path.relative_to(src).with_suffix(out_ext)
+        dest = raw / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data[skip:])
         counts[ext[1:]] += 1
     return counts

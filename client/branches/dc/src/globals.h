@@ -193,6 +193,15 @@ extern DWORD SetTextColor_0;  // guild-prefix text color (0xFFFFFFFF default)
 #endif
 #define LegacySetTextColor0 SetTextColor_0  // DAT_00559c7c
 extern DWORD   SetBackgroundTextColor;   // IDA: DAT_00559c80 (0x00559C80)
+
+// ── Debug mode master switch ───────────────────────────────────────────────
+// Set to 1 to enable the yellow stats overlay in the top-left corner
+// (triangles/frame, live scene objects, RAM and PVR texture memory).
+// Defined in globals.cpp; 0 = disabled (default).
+extern int     g_DebugMode;
+// DC debug view: draw the 3D pass as magenta lines only (no filled faces).
+// Set to 1 to enable; the normal textured rendering is restored at 0.
+extern int     g_DebugWireframe;
 extern char    GmAdminNameFilterStr[];  // GM/admin name substring (Entity_FindNearby filter string)  // DAT_00559b80
 extern DWORD   InputEnable; // IDA: InputEnable (0x00559C84)  // DAT_00559c84
 extern DWORD   InputNumber;   // IDA: DAT_00559c88 (0x00559C88)
@@ -908,6 +917,14 @@ extern char    InGameModeFlag;   // Scene_Intro: normal-path flag  // DAT_083a41
 // Debug test scene: -1 disabled, >=0 = map index to load directly (0 = Lorencia).
 // Set via MU_TEST_SCENE env var. Skips login/char-select.
 extern int     TestSceneMapId;
+// Debug test-scene camera tile (grid coords /100), so the bottom-left HUD
+// readout shows where the free camera is instead of the static hero tile.
+extern int     DcTestCamTileX;
+extern int     DcTestCamTileY;
+// Enable CPU far-plane clipping in the DC PVR rasteriser. Off by default:
+// clipping the far plane removes the distant terrain band that terrain's
+// depth-test bypass relied on. Toggle for inspection.
+extern int     DcFarPlaneClip;
 // MouseRayEndPointStorage — 3-DWORD storage para mouse-ray endpoint (Camera_MouseRay
 // escribe out_ray[0..2]). MouseRayEndPoint es referencia al [0].
 extern DWORD   MouseRayEndPointStorage[3];  // 3-DWORD storage for the mouse-pick ray endpoint (Camera_MouseRay)

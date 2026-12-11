@@ -20,6 +20,9 @@
 #include "Render/Backend/GL/ProfileQueries.h"
 #include "Render/Backend/GL/TerrainRenderer.h"
 #include "Render/DebugViews.h"
+#include "Debug/DCDebugOverlay.h"
+#include "Core/Window.h"
+#include "globals.h"
 #include "Platform/Dreamcast/DCPlatform.h"
 #include "Platform/Dreamcast/DCAssetCache.h"
 #include "Platform/IFileSystem.h"
@@ -217,21 +220,18 @@ struct alignas(8) Batch {
     std::vector<pvr_vertex_t> verts;
 };
 std::vector<Batch> g_opaque, g_translucent;
-bool s_wrapUv = false;   // set per Submit: wrap tile-space terrain UVs only
 void Emit(std::vector<pvr_vertex_t>& out, const float* xyz, const float* uv, uint32_t argb, bool eol)
 {
     pvr_vertex_t v;
     std::memset(&v, 0, sizeof(v));
     v.flags = eol ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
     v.x = xyz[0]; v.y = xyz[1]; v.z = xyz[2];
-    // TexParameter() is a no-op on PVR. Terrain UVs are tile-space (e.g. 58.5)
-    // and need wrapping into [0,1); UI/atlas quads must keep their raw UVs.
-    if (s_wrapUv) {
-        v.u = uv[0] - std::floor(uv[0]);
-        v.v = uv[1] - std::floor(uv[1]);
-    } else {
-        v.u = uv[0]; v.v = uv[1];
-    }
+    // The PVR repeats/tiles UVs in hardware (uv_clamp = PVR_UVCLAMP_NONE), so
+    // terrain tile-space values (e.g. 58.5) wrap on their own. CPU-flooring
+    // every UV distorted any triangle straddling an integer boundary: 0.9 and
+    // 1.1 became 0.9 and 0.1, so interpolation ran backwards across the whole
+    // triangle and smeared statues, bridges, trees and the grass billboards.
+    v.u = uv[0]; v.v = uv[1];
     v.argb = argb; v.oargb = 0;
     out.push_back(v);
 }
@@ -258,6 +258,25 @@ void FlushList(pvr_list_t list, std::vector<Batch>& batches)
     batches.clear();
 }
 } // namespace
+
+// Current PVR texture occupancy. g_textures is private to this translation
+// unit, so the HUD asks through this accessor instead of duplicating the table.
+std::size_t DCPVR_TextureMemoryBytes()
+{
+    std::size_t bytes = 0;
+    for (int i = 0; i < kMaxTextures; ++i) {
+        const Tex& tex = g_textures[i];
+        if (!tex.used || tex.ptr == nullptr) continue;
+        if (tex.dt.fourcc[0] == 'D') {
+            // Native VQ .dt image: payload includes codebook + texture.
+            bytes += static_cast<std::size_t>(tex.dt.chunk_size);
+        } else {
+            // GL-style uploads are always packed to 16 bits per pixel here.
+            bytes += static_cast<std::size_t>(tex.w) * static_cast<std::size_t>(tex.h) * 2u;
+        }
+    }
+    return bytes;
+}
 
 void DCPVR_SceneBegin()
 {
@@ -536,6 +555,23 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
         Platform::DCLog("PVR BADCOUNT: %u vertices dropped", (unsigned)count);
         return;
     }
+    // Debug HUD: count the triangles this batch will produce. GL primitive
+    // numbers are used by the dispatch layer (4=TRIANGLES ... 9=POLYGON).
+    switch (mode) {
+    case 4: DCDebugHud_AddTriangles((unsigned int)(count / 3)); break;
+    case 5: // triangle strip
+    case 6: // triangle fan
+    case 9: // polygon
+        DCDebugHud_AddTriangles(count > 2 ? (unsigned int)(count - 2) : 0u);
+        break;
+    case 7: DCDebugHud_AddTriangles((unsigned int)(count / 4) * 2u); break;
+    case 8: { // quad strip
+        const std::size_t rows = count / 2;
+        DCDebugHud_AddTriangles(rows > 1 ? (unsigned int)((rows - 1) * 2) : 0u);
+        break;
+    }
+    default: break;   // points/lines have no triangles
+    }
     DCPVR_SceneBegin();
 
     // Only the in-game 3D scene: keep the 2D HUD and the login / logo screens
@@ -583,8 +619,13 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     // SRCALPHA blending, otherwise their transparent texels are painted as
     // solid quads and the mesh behind them vanishes. This is the main reason
     // "textures and objects were not visible" in the 3D pass.
-    const bool alphaCutout = g_alphaTest && textured && TexHasAlpha(*tex);
-    bool translucent = g_blend || alphaCutout;
+    // Any texture carrying alpha must go through the translucent list: the
+    // TA has no alpha-test, so drawing it opaque paints transparent texels
+    // as solid quads (the grey/white "flowers" artifact). Blend with the
+    // texture's own alpha so low-alpha foliage/flowers are simply skipped.
+    const bool hasAlpha = textured && TexHasAlpha(*tex);
+    const bool alphaCutout = g_alphaTest && hasAlpha;
+    bool translucent = g_blend || hasAlpha;
     for (std::size_t i = 0; i < count && !translucent; ++i)
         if (vertices[i].color[3] < 0.999f) translucent = true;
     // Glyph quads are solid coverage rectangles - opaque list avoids the
@@ -606,6 +647,9 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
                          PVR_FILTER_NEAREST);
     else
         pvr_poly_cxt_col(&cxt, list);
+    // Terrain UVs are tile-space (e.g. 58.5); force repeat/tile so the hardware
+    // samples the wrapped texel instead of clamping to the edge.
+    if (textured) cxt.txr.uv_clamp = PVR_UVCLAMP_NONE;
     cxt.blend.src_enable = translucent;
     cxt.blend.dst_enable = translucent;
     if (translucent) {
@@ -669,6 +713,28 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     Batch batch;
     batch.hdr = *cachedHeader;
 
+    // Optional magenta wireframe. The textured triangles above are still
+    // submitted; this adds thin opaque edge quads on top so extra/hidden
+    // faces become visible. Restricted to the 3D pass (phase 1) to keep the
+    // HUD readable.
+    const bool wireframe = (g_DebugWireframe != 0) && (g_dcRenderPhase == 1);
+    Batch wire;
+    if (wireframe) {
+        // Same list/blend setup the HUD glyph quads use (proven on PVR).
+        // Alpha is 255, so the magenta lines are fully opaque.
+        pvr_poly_cxt_t wctx;
+        pvr_poly_cxt_col(&wctx, PVR_LIST_TR_POLY);
+        wctx.blend.src_enable = 1;
+        wctx.blend.dst_enable = 1;
+        wctx.blend.src = PVR_BLEND_SRCALPHA;
+        wctx.blend.dst = PVR_BLEND_INVSRCALPHA;
+        wctx.depth.comparison = PVR_DEPTHCMP_ALWAYS;
+        wctx.depth.write = PVR_DEPTHWRITE_DISABLE;
+        wctx.gen.culling = PVR_CULLING_NONE;
+        pvr_poly_compile(&wire.hdr, &wctx);
+    }
+    constexpr uint32_t kWireArgb = 0xFFFF00FFu;   // AARRGGBB: magenta
+
     // The GL backend transforms vertices in its vertex shader; the DC backend
     // must do it here. Producers pass world/object-space positions for 3D and
     // already-ortho screen coordinates for 2D - both go through MVP + viewport
@@ -683,20 +749,41 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     // (shz_invf_fsrra), exactly like the Bruce's Balls example. The final
     // NDC->screen-space + viewport mapping matches the PVR requirement of
     // top-down framebuffer coords and 1/w depth (cleared to 0, GREATER).
+    // Temporary verification counters: how many triangles the near-plane clip
+    // dropped (fully behind) vs rebuilt (straddling). Logged once.
+    static unsigned s_clipDropped = 0, s_clipClipped = 0;
     alignas(8) shz_mat4x4_t shm;
     std::memcpy(shm.elem, RenderState::ModelViewProjection(), 16 * sizeof(float));
     shz_xmtrx_load_4x4(&shm);
-    auto project = [&](const float* in, float* out) {
-        shz_vec4_t clip = shz_xmtrx_transform_vec4(
+    // Homogeneous clip-space transform, kept separate from the perspective
+    // divide. The GL backend leaves clipping to the GPU, but the TA has no
+    // vertex stage: a vertex behind the eye (clip.w <= 0) must be clipped
+    // against the near plane BEFORE dividing, otherwise the old 0.0001 clamp
+    // sent it to +/-billions and its triangle stretched across the whole
+    // screen (the "polygon pulled to the map origin" bug).
+    auto transform = [&](const float* in, float* clip) {
+        shz_vec4_t c = shz_xmtrx_transform_vec4(
             shz_vec3_vec4(shz_vec3_init(in[0], in[1], in[2]), 1.0f));
-        float cw = clip.w;
-        if (cw <= 0.0001f) cw = 0.0001f;   // avoid divide-by-zero behind camera
+        clip[0] = c.x; clip[1] = c.y; clip[2] = c.z; clip[3] = c.w;
+    };
+    // Perspective divide + viewport mapping. Only valid for clip[3] > 0.
+    auto divide = [&](const float* clip, float* out) {
+        float cw = clip[3];
+        // Clipped vertices satisfy |x|,|y| <= w, so a tiny positive w still maps
+        // to a bounded screen coordinate - no explosion.
+        if (cw < 0.000001f) cw = 0.000001f;
         const float invw = shz_invf_fsrra(cw);
-        out[0] = vp[0] + (clip.x * invw + 1.0f) * vp[2] * 0.5f;
+        out[0] = vp[0] + (clip[0] * invw + 1.0f) * vp[2] * 0.5f;
         // GL viewport coords are bottom-up; PVR's framebuffer is top-down.
-        out[1] = vp[1] + vp[3] - (clip.y * invw + 1.0f) * vp[3] * 0.5f;
+        // vp[1] is the GL bottom edge, so the viewport's top-down top row is
+        // (framebufferHeight - vp[1] - vp[3]). The old `vp[1] + vp[3] - ...`
+        // treated vp[1] as a top-down origin and shifted the whole 3D image
+        // down by vp[1] pixels (a 48 px clear-colour band at the top).
+        const float fbH = (float)gWindow.GetHeight();
+        out[1] = (fbH - (float)vp[1] - (float)vp[3]) +
+                 (1.0f - clip[1] * invw) * (float)vp[3] * 0.5f;
         // PVR depth is cleared to 0 and uses GREATER, so near must map to 1.
-        out[2] = 1.0f - (clip.z * invw + 1.0f) * 0.5f;
+        out[2] = 1.0f - (clip[2] * invw + 1.0f) * 0.5f;
         // 2D overlay (HUD): pin to the very front of the depth range so no 3D
         // poly - opaque or translucent - can be drawn in front of it. Overlay
         // polys are all in the translucent list (see `list` above) and sorted
@@ -704,16 +791,145 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
         if (overlay) out[2] = 1.0f;
     };
 
-    // Floor tile-space UVs into [0,1) for large (terrain) batches. The floor is
-    // a no-op for UVs already in range, so misclassifying a large UI batch is
-    // harmless - unlike the old TestSceneMapId gate, this also works in real scenes.
-    s_wrapUv = count > 200;
+    // Screen-space magenta edges for one triangle. Each edge is a thin quad in
+    // the same PVR vertex stream, so no extra primitive format is needed.
+    auto addWire = [&](const float* a, const float* b, const float* c) {
+        const float uv[2] = {0.0f, 0.0f};
+        auto edge = [&](const float* p, const float* q) {
+            const float dx = q[0] - p[0], dy = q[1] - p[1];
+            const float len = sqrtf(dx * dx + dy * dy);
+            if (len < 0.5f) return;
+            const float hw = 1.0f;
+            const float nx = -dy / len * hw, ny = dx / len * hw;
+            // Pin to the very front so the TA's translucent sort cannot bury
+            // the edges behind the textured faces of the same mesh.
+            const float v0[3] = {p[0] + nx, p[1] + ny, 1.0f};
+            const float v1[3] = {q[0] + nx, q[1] + ny, 1.0f};
+            const float v2[3] = {p[0] - nx, p[1] - ny, 1.0f};
+            const float v3[3] = {q[0] - nx, q[1] - ny, 1.0f};
+            Emit(wire.verts, v0, uv, kWireArgb, false);
+            Emit(wire.verts, v1, uv, kWireArgb, false);
+            Emit(wire.verts, v2, uv, kWireArgb, false);
+            Emit(wire.verts, v3, uv, kWireArgb, true);
+        };
+        edge(a, b); edge(b, c); edge(c, a);
+    };
+
+    // One vertex promoted to clip space, carrying the interpolants needed to
+    // rebuild a clipped edge exactly (position for shadows, uv/colour for the
+    // raster).
+    struct ClipVertex { float clip[4], position[3], uv[4], color[4]; };
+    auto toClip = [&](const Vertex& v) {
+        ClipVertex c;
+        transform(v.position, c.clip);
+        std::memcpy(c.position, v.position, sizeof(c.position));
+        std::memcpy(c.uv, v.uv, sizeof(c.uv));
+        std::memcpy(c.color, v.color, sizeof(c.color));
+        return c;
+    };
+    auto lerpClip = [](const ClipVertex& a, const ClipVertex& b, float t) {
+        ClipVertex r;
+        for (int i = 0; i < 4; ++i) r.clip[i] = a.clip[i] + (b.clip[i] - a.clip[i]) * t;
+        for (int i = 0; i < 3; ++i) r.position[i] = a.position[i] + (b.position[i] - a.position[i]) * t;
+        for (int i = 0; i < 4; ++i) {
+            r.uv[i] = a.uv[i] + (b.uv[i] - a.uv[i]) * t;
+            r.color[i] = a.color[i] + (b.color[i] - a.color[i]) * t;
+        }
+        return r;
+    };
+    auto emitClip = [&](const ClipVertex& c, bool eol) {
+        float p[3];
+        divide(c.clip, p);
+        Emit(batch.verts, p, c.uv, depthView ? ZArgb(p[2]) : ToArgb(c.color), eol);
+    };
+
+    // Frustum planes in homogeneous clip space (inside = dot >= 0):
+    // near z>=-w, left x>=-w, right x<=w, bottom y>=-w, top y<=w, far z<=w.
+    // The TA has no vertex stage and does not reliably clip huge projected
+    // coordinates, so every triangle is clipped to the frustum here BEFORE the
+    // perspective divide. A vertex just in front of the eye but far to the side
+    // otherwise projects to +/-300000 and the triangle becomes a long streak
+    // across the whole screen.
+    //
+    // The FAR plane is toggleable (DcFarPlaneClip, default off): terrain ignores
+    // depth testing, so before this CPU clip it kept drawing past the draw
+    // distance (the PVR clamps z and fog hides it). Clipping z <= w erased that
+    // distant terrain and left a hard background band at the top of the screen.
+    // Only x/y matter for screen-space bounding, so the side + near planes do
+    // the real work; far stays available for inspection.
+    static constexpr float kPlanes[6][4] = {
+        {0, 0,  1, 1},
+        {1, 0,  0, 1}, {-1, 0, 0, 1},
+        {0, 1,  0, 1}, {0, -1, 0, 1},
+        {0, 0, -1, 1},
+    };
+    const bool farClip = DcFarPlaneClip != 0;
+    const int planeCount = farClip ? 6 : 5;
+    auto planeDist = [](const float* c, const float* p) {
+        return c[0] * p[0] + c[1] * p[1] + c[2] * p[2] + c[3] * p[3];
+    };
+
+    // Terrain tile-space UVs are wrapped by the PVR itself (UVCLAMP_NONE), so
+    // no per-vertex flooring is needed here; see Emit().
     auto triangle = [&](const Vertex& a, const Vertex& b, const Vertex& c, bool eol) {
-        float pa[3], pb[3], pc[3];
-        project(a.position, pa); project(b.position, pb); project(c.position, pc);
-        Emit(batch.verts, pa, a.uv, depthView ? ZArgb(pa[2]) : ToArgb(a.color), false);
-        Emit(batch.verts, pb, b.uv, depthView ? ZArgb(pb[2]) : ToArgb(b.color), false);
-        Emit(batch.verts, pc, c.uv, depthView ? ZArgb(pc[2]) : ToArgb(c.color), eol);
+        const ClipVertex in[3] = {toClip(a), toClip(b), toClip(c)};
+        // Fast path: the whole triangle is already inside every enabled plane
+        // (the common case for on-screen geometry).
+        bool fast = true;
+        for (int i = 0; i < 3 && fast; ++i) {
+            const float* q = in[i].clip;
+            fast = q[3] > 0.0f && std::fabs(q[0]) <= q[3] && std::fabs(q[1]) <= q[3] &&
+                   planeDist(kPlanes[0], q) >= 0.0f &&
+                   (!farClip || planeDist(kPlanes[5], q) >= 0.0f);
+        }
+        if (fast) {
+            float pa[3], pb[3], pc[3];
+            divide(in[0].clip, pa); divide(in[1].clip, pb); divide(in[2].clip, pc);
+            Emit(batch.verts, pa, a.uv, depthView ? ZArgb(pa[2]) : ToArgb(a.color), false);
+            Emit(batch.verts, pb, b.uv, depthView ? ZArgb(pb[2]) : ToArgb(b.color), false);
+            Emit(batch.verts, pc, c.uv, depthView ? ZArgb(pc[2]) : ToArgb(c.color), eol);
+            if (wireframe) addWire(pa, pb, pc);
+            return;
+        }
+        // Clip the triangle against the side + near planes (Sutherland-Hodgman).
+        // A triangle can gain at most one vertex per plane, so 10 slots suffice.
+        ClipVertex bufA[10], bufB[10];
+        bufA[0] = in[0]; bufA[1] = in[1]; bufA[2] = in[2];
+        ClipVertex* src = bufA;
+        ClipVertex* dst = bufB;
+        int n = 3;
+        for (int pi = 0; pi < planeCount && n >= 3; ++pi) {
+            const float* pl = kPlanes[pi];
+            int m = 0;
+            for (int i = 0; i < n; ++i) {
+                const ClipVertex& cur = src[i];
+                const ClipVertex& nxt = src[(i + 1) % n];
+                const float dc = planeDist(pl, cur.clip);
+                const float dn = planeDist(pl, nxt.clip);
+                const bool ci = dc >= 0.0f, ni = dn >= 0.0f;
+                if (ci) dst[m++] = cur;
+                if (ci != ni) {
+                    const float t = dc / (dc - dn);
+                    dst[m++] = lerpClip(cur, nxt, t);
+                }
+            }
+            n = m;
+            ClipVertex* tmp = src; src = dst; dst = tmp;
+        }
+        if (n < 3) { ++s_clipDropped; return; }
+        ++s_clipClipped;
+        for (int i = 1; i + 1 < n; ++i) {
+            emitClip(src[0], false);
+            emitClip(src[i], false);
+            emitClip(src[i + 1], true);
+            if (wireframe) {
+                float p0[3], p1[3], p2[3];
+                divide(src[0].clip, p0);
+                divide(src[i].clip, p1);
+                divide(src[i + 1].clip, p2);
+                addWire(p0, p1, p2);
+            }
+        }
     };
     switch (mode) {
     case 4: // Triangles - each triangle is an independent PVR strip. Without
@@ -745,12 +961,20 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
         break;
     default: break;   // points/lines: nothing drawable on PVR TA yet
     }
+    static bool s_clipLogged = false;
+    if (!s_clipLogged && (s_clipDropped || s_clipClipped)) {
+        s_clipLogged = true;
+        Platform::DCLog("PVR_CLIP dropped=%u clipped=%u", s_clipDropped, s_clipClipped);
+    }
     // Route by LIST, not by blend mode: overlay polys are compiled for the
     // translucent list (see `list`) so they must be flushed in that list even
     // when they are opaque. Otherwise the header says TR but the batch is
     // submitted into OP, which draws before every 3D translucent poly.
-    if (!batch.verts.empty())
+    // In wireframe mode the filled/textured triangles are suppressed; only
+    // the magenta edges are submitted.
+    if (!batch.verts.empty() && !wireframe)
         ((overlay || translucent) ? g_translucent : g_opaque).push_back(std::move(batch));
+    if (!wire.verts.empty()) g_translucent.push_back(std::move(wire));
 }
 }} // namespace BufferedDraw::GL
 

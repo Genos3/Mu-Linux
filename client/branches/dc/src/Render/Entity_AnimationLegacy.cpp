@@ -198,6 +198,20 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
                         local_58, meshCount, vArr, nArr, vertCount, nCount);
                     DbgLogPublic(_ib);
                 }
+                // The renderer reads every vertex slot unconditionally (see
+                // BMD__RenderMeshTranslate). Leaving this mesh's slots holding
+                // the previous model/pose makes triangles connect to stale
+                // vertices and stretch across the screen. Collapse the whole
+                // mesh to the entity origin instead so it degenerates harmlessly.
+                {
+                    const float* origin = (const float*)((char*)this_ + 0x6c);
+                    float* skipped = (float*)((char*)&BoneVertOutBase + local_64);
+                    for (int v = 0; v < kMeshVertStride; ++v) {
+                        skipped[v * 3 + 0] = origin[0];
+                        skipped[v * 3 + 1] = origin[1];
+                        skipped[v * 3 + 2] = origin[2];
+                    }
+                }
                 local_6c += sizeof(ClothModelMesh);
                 local_68_base += kMeshVertStride;
                 local_64 += kMeshVertStride * 12;
@@ -228,6 +242,17 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
                         (int)*(short*)((char*)this_ + 2), local_58, meshCount,
                         vi, vertCount, boneIdx, nBonesGuard, (void*)param_1);
                     DbgLogPublic(_bb);
+                }
+                // Never leave the slot untouched: BMD__RenderMeshTranslate
+                // consumes it anyway, and a stale vertex from another pose/model
+                // produces a long stretched triangle (often toward map origin).
+                // Collapse it to the entity's world origin so the triangle
+                // degenerates to a point instead.
+                {
+                    const float* origin = (const float*)((char*)this_ + 0x6c);
+                    pfOut[-2] = origin[0];
+                    pfOut[-1] = origin[1];
+                    pfOut[0]  = origin[2];
                 }
                 pfOut += 3;
                 continue;

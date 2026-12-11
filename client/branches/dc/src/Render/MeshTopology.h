@@ -15,6 +15,10 @@ struct Mesh {
     // Origen y muestra de las caras ya verificadas: si coinciden, el modelo
     // no cambió y se evita comparar todas las caras en cada envío.
     const unsigned char* facesSource=nullptr;std::uint32_t facesSample=0;
+    // Época de los datos de modelo (ver DataEpoch): si cambia, la dirección de
+    // las caras pudo reutilizarse para otro modelo y la muestra barata ya no
+    // basta; se hace una comparación completa antes de confiar en la caché.
+    std::uint32_t dataEpoch=0;
     std::vector<Corner> corners;
     std::vector<unsigned> indices;
     Corner minimum{},maximum{};
@@ -33,5 +37,10 @@ struct Mesh {
 Mesh* Get(const MeshDraw::Input& input);
 // Vértices residentes de la malla (Mesh::resident); false si no admite el camino.
 bool Resident(Mesh& mesh,const MeshDraw::Input& input);
+// Época global de los datos de modelo. Se incrementa cada vez que un modelo se
+// carga, se libera o el ModelRing reubica sus buffers: con eso la caché sabe que
+// una dirección reutilizada puede contener otro modelo y no se fía de la muestra.
+std::uint32_t DataEpoch();
+void BumpDataEpoch();
 void Release();
 }

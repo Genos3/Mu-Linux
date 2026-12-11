@@ -115,8 +115,10 @@ void ObjectsStream_Shutdown() {
         Entity_GridUnlink(obj, &g_ObjectBucketGrid[AsObject(obj)->SceneCell]);
         s_inst[i] = nullptr;
         const int type = static_cast<int>(rec(i).type);
-        if (type >= 0 && type < 160 && --s_typeRefs[type] == 0)
+        if (type >= 0 && type < 160 && --s_typeRefs[type] == 0) {
+            ModelRing_Pin(type, false);
             ModelRing_Release(type);
+        }
     }
     s_activeCount = 0;
     delete[] s_cellItems; s_cellItems = nullptr;
@@ -167,13 +169,26 @@ void ObjectsStream_Update(float camX, float camY) {
                 const Rec& r = rec(i);
                 const int type = static_cast<int>(r.type);
                 bool modelReady = true;
-                if (type >= 0 && type < 160 && s_typeRefs[type]++ == 0)
-                    modelReady = ModelRing_Take(type);   // bounded cache: load/enable model
+                if (type >= 0 && type < 160) {
+                    if (s_typeRefs[type] == 0) {
+                        // Only pin/refcount a model that actually loaded. The
+                        // old code incremented first and pinned even on failure,
+                        // so once the ring filled, later records of this type
+                        // skipped ModelRing_Take and created instances against
+                        // an unloaded/reset slot — those rendered stale vertices
+                        // as long stretched triangles.
+                        modelReady = ModelRing_Take(type);
+                        if (modelReady) {
+                            ModelRing_Pin(type, true);
+                            ++s_typeRefs[type];
+                        }
+                    } else {
+                        ++s_typeRefs[type];   // already loaded and pinned
+                    }
+                }
                 if (!modelReady) {
-                    // Ring full / model failed to load: drop this record instead
-                    // of creating an instance that would render stale ring data.
-                    if (type >= 0 && type < 160 && --s_typeRefs[type] == 0)
-                        ModelRing_Release(type);
+                    // Ring full / model failed to load: drop this record. The
+                    // refcount stays 0 so the next record retries the load.
                     continue;
                 }
                 void* obj = CreateObject(type,
@@ -183,6 +198,7 @@ void ObjectsStream_Update(float camX, float camY) {
                     s_inst[i] = obj;
                     s_active[s_activeCount++] = static_cast<uint16_t>(i);
                 } else if (type >= 0 && type < 160 && --s_typeRefs[type] == 0) {
+                    ModelRing_Pin(type, false);
                     ModelRing_Release(type);
                 }
             }
@@ -203,8 +219,10 @@ void ObjectsStream_Update(float camX, float camY) {
             s_inst[i] = nullptr;
         }
         const int type = static_cast<int>(rec(i).type);
-        if (type >= 0 && type < 160 && s_typeRefs[type] && --s_typeRefs[type] == 0)
+        if (type >= 0 && type < 160 && s_typeRefs[type] && --s_typeRefs[type] == 0) {
+            ModelRing_Pin(type, false);
             ModelRing_Release(type);
+        }
         s_active[k] = s_active[--s_activeCount];
     }
 

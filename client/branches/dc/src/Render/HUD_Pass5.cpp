@@ -397,10 +397,16 @@ void __cdecl Render_HudPass_4BD650_(void)
     GL_SetBlendSrcOver(1);
 
     int v53 = *(int*)((BYTE*)(uintptr_t)Hero + EntityOffset(904));
+    int v62 = *(int*)((BYTE*)(uintptr_t)Hero + EntityOffset(908));
+    // In the debug test scene the hero never moves, so show the free camera's
+    // tile instead - this is the coordinate the user reports render bugs with.
+    if (TestSceneMapId >= 0) {
+        v53 = DcTestCamTileX;
+        v62 = DcTestCamTileY;
+    }
     Gfx::Color3f(0.6f, 0.6f, 0.6f);
     RenderNumber2D(24.0f, 462.0f, v53, 8.0f, 9.0f);
 
-    int v62 = *(int*)((BYTE*)(uintptr_t)Hero + EntityOffset(908));
     RenderNumber2D(48.0f, 462.0f, v62, 8.0f, 9.0f);
 
     // ── HP / MP cur values ───────────────────────────────────────────────────

@@ -358,10 +358,23 @@ void __cdecl RenderTerrainFace(float xf, float yf, int xi, int yi, float lodf)
             TER_ALPHA[TER_IDX3] <= 0.0f && TER_ALPHA[TER_IDX4] <= 0.0f &&
             !WaterRenderDisableFlag && (gMapManager.GetCurrentMap() < 11 || gMapManager.GetCurrentMap() > 16))   // CurrentLayer
         {
-            int slot = (int)(unsigned char)TER_L1[TER_IDX1] + 50;
-            BITMAP_t* bmp = &Bitmaps[slot];
+            // El cliente PC elige slot = TER_L1 + 50, pero en World1 sólo
+            // TileGrass01.OZT (slot 50) es un sprite de pasto real: no existe
+            // TileGrass02.OZT (sólo su OZJ de suelo, una textura de tierra/roca)
+            // y TileGrass03.OZT es 100% transparente. Por eso en PC únicamente
+            // el slot 50 llega a verse. Nuestro fallback anterior cargaba el OZJ
+            // de TileGrass02 en el slot 51 y lo dibujaba como billboard: ese era
+            // el artefacto "tierra/roca" sobre teselas L1=1. Limitamos el pase a
+            // suelo grass01 (L1==0), igual que el original.
+            const int grassIdx = (int)(unsigned char)TER_L1[TER_IDX1];
+            int slot = (grassIdx == 0) ? 50 : -1;
+            BITMAP_t* bmp = slot >= 0 ? &Bitmaps[slot] : nullptr;
+            // En Dreamcast DC_LoadTexture deja Buffer=nullptr (los píxeles viven
+            // en VRAM); el handle real es TextureNumber. Comprobar Buffer hacía
+            // que el pasto nunca se emitiera.
+            const bool hasTexture = bmp && (bmp->TextureNumber != 0 || bmp->Buffer != nullptr);
             // DESVIACION: distancia de dibujado; lejos no va el pasto.
-            if (bmp->Buffer && DrawDistance::Detailed((xi + 0.5f) * GridToWorldScale, (yi + 0.5f) * GridToWorldScale)) {
+            if (hasTexture && DrawDistance::Detailed((xi + 0.5f) * GridToWorldScale, (yi + 0.5f) * GridToWorldScale)) {
                 if(!batch.active)GL_BindTextureSlot(slot);     // BindTexture
                 float yfa = bmp->Height + bmp->Height;
                 float u = xf * 0.25f + (TerrainNoiseTable ? TerrainNoiseTable[(unsigned char)yi] : 0.0f); // TerrainGrassTexture[(yi&0xFF)+1]
