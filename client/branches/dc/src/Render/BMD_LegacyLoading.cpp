@@ -452,10 +452,9 @@ void __cdecl OpenTexture(int Model, const char* SubFolder, int Type, char Check)
     short* indexTexture = *(short**)&((BMD*)(uintptr_t)(slot))->IndexTexture;
     if (!texNameTable || !indexTexture) return;
 
-    // Grass01..08 (slots 0x14..0x1b) use tree_08.tga in the BMD, a dark-green
-    // foliage texture with very low alpha. Point them at the opaque copy made
-    // by tools/make_grass_dt.py so DC draws solid green blades like the PC
-    // alpha-cutout path instead of blending them into the ground.
+    // Texture names come straight from the BMD, exactly like the PC client.
+    // Alpha-bearing .tga/.ozt names resolve to their _t.dt variants generated
+    // by tools/make_tga_variants.py.
     for (int i = 0; i < numMeshes; i++) {
         char* Name = texNameTable + i * 0x20;
         char* pSlot = nullptr;
