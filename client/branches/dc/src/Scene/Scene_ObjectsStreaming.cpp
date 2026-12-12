@@ -35,6 +35,9 @@ uint16_t       s_cellStart[257] = {};
 uint16_t*      s_cellItems = nullptr;     // s_count entries, sorted by cell
 void*          s_inst[4096] = {};          // OBJECT* per record (max 4096)
 uint32_t       s_stamp[4096] = {};         // frame stamp for visible records
+bool           s_failed[4096] = {};        // attempted and failed while this record's cell is visible
+bool           s_typeFailed[160] = {};     // suppress duplicate retries for same visible model type
+bool           s_typeFailedSeen[160] = {};
 uint16_t       s_typeRefs[160] = {};       // active instances per object type
 uint16_t       s_active[4096] = {};        // active record indices
 uint16_t       s_activeCount = 0;
@@ -93,6 +96,8 @@ void ObjectsStream_Init(const char* path) {
 
     std::memset(s_inst, 0, sizeof(s_inst));
     std::memset(s_stamp, 0, sizeof(s_stamp));
+    std::memset(s_failed, 0, sizeof(s_failed));
+    std::memset(s_typeFailed, 0, sizeof(s_typeFailed));
     std::memset(s_typeRefs, 0, sizeof(s_typeRefs));
     s_activeCount = 0; s_frame = 0;
     MU_TRACE("OBJSTREAM: %u objects, %u bytes, grid built", s_count, sz);
@@ -121,6 +126,8 @@ void ObjectsStream_Shutdown() {
         }
     }
     s_activeCount = 0;
+    std::memset(s_failed, 0, sizeof(s_failed));
+    std::memset(s_typeFailed, 0, sizeof(s_typeFailed));
     delete[] s_cellItems; s_cellItems = nullptr;
     delete[] s_raw;       s_raw = nullptr;
     s_count = 0;
@@ -146,6 +153,7 @@ void ObjectsStream_SetRoofHidden(bool hide) {
 void ObjectsStream_Update(float camX, float camY) {
     if (!s_raw || !s_cellItems) return;
     ++s_frame;
+    std::memset(s_typeFailedSeen, 0, sizeof(s_typeFailedSeen));
     int ccx = static_cast<int>(camX * 0.000625f);
     int ccy = static_cast<int>(camY * 0.000625f);
     {
@@ -168,6 +176,12 @@ void ObjectsStream_Update(float camX, float camY) {
                 if (s_inst[i]) continue;
                 const Rec& r = rec(i);
                 const int type = static_cast<int>(r.type);
+                if (s_failed[i] || (type >= 0 && type < 160 && s_typeFailed[type])) {
+                    s_failed[i] = true;
+                    if (type >= 0 && type < 160) s_typeFailedSeen[type] = true;
+                    s_active[s_activeCount++] = static_cast<uint16_t>(i);
+                    continue;
+                }
                 bool modelReady = true;
                 if (type >= 0 && type < 160) {
                     if (s_typeRefs[type] == 0) {
@@ -187,8 +201,15 @@ void ObjectsStream_Update(float camX, float camY) {
                     }
                 }
                 if (!modelReady) {
-                    // Ring full / model failed to load: drop this record. The
-                    // refcount stays 0 so the next record retries the load.
+                    // Keep the failed placement active for as long as its cell
+                    // remains visible. This suppresses another load attempt on
+                    // every frame; retirement below clears the flag on cell exit.
+                    s_failed[i] = true;
+                    if (type >= 0 && type < 160) {
+                        s_typeFailed[type] = true;
+                        s_typeFailedSeen[type] = true;
+                    }
+                    s_active[s_activeCount++] = static_cast<uint16_t>(i);
                     continue;
                 }
                 void* obj = CreateObject(type,
@@ -205,6 +226,11 @@ void ObjectsStream_Update(float camX, float camY) {
         }
     }
 
+    // A failed type can be retried after every failed placement of that type
+    // has left the visible cell set.
+    for (int type = 0; type < 160; ++type)
+        if (!s_typeFailedSeen[type]) s_typeFailed[type] = false;
+
     // Retire instances whose cell is no longer visible (swap-remove).
     for (uint16_t k = 0; k < s_activeCount;) {
         uint32_t i = s_active[k];
@@ -218,8 +244,9 @@ void ObjectsStream_Update(float camX, float camY) {
             Entity_GridUnlink(obj, &g_ObjectBucketGrid[AsObject(obj)->SceneCell]);
             s_inst[i] = nullptr;
         }
+        s_failed[i] = false;
         const int type = static_cast<int>(rec(i).type);
-        if (type >= 0 && type < 160 && s_typeRefs[type] && --s_typeRefs[type] == 0) {
+        if (obj && type >= 0 && type < 160 && s_typeRefs[type] && --s_typeRefs[type] == 0) {
             ModelRing_Pin(type, false);
             ModelRing_Release(type);
         }
