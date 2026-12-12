@@ -11,6 +11,8 @@
 
 #include "Platform/Dreamcast/DCPlatform.h"
 #include "Platform/IGLContext.h"
+#include "Platform/ITimer.h"
+#include "Debug/DCDebugOverlay.h"
 
 // Defined in Render/Backend/DC/DCPVR.cpp (same translation unit set).
 void DCPVR_SceneFinish();
@@ -34,8 +36,13 @@ public:
 
     void Present() override
     {
+        const auto finishStart = Platform::GetTimer().Start();
         DCPVR_SceneFinish();
+        g_DcMsSubmit = static_cast<float>(Platform::GetTimer().Wait(finishStart, 0.0));
+
+        const auto waitStart = Platform::GetTimer().Start();
         pvr_wait_ready();
+        g_DcMsPresentWait = static_cast<float>(Platform::GetTimer().Wait(waitStart, 0.0));
     }
 
     bool SetSwapInterval(int interval) override

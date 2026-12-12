@@ -105,48 +105,6 @@ void Draw(const TextEngine::ShapedText& text, float x, float baseline,
     // vuelva a la que espera la caché de estado del juego (FUN_00511480).
     const int previousAlignment = Gfx::UnpackAlignment();
     Gfx::PushAttrib(Gfx::AttribEnable | Gfx::AttribTexture);
-#ifdef __DREAMCAST__
-    // DC draws glyph coverage directly as quads; never build/upload the atlas.
-    Gfx::Disable(Gfx::Cap::Texture2D);
-    const float dOriginX = std::floor(x), dOriginY = std::floor(baseline);
-    const auto dPass = [&](float dx, float dy, unsigned char pr, unsigned char pg, unsigned char pb) {
-        BufferedDraw::Color4ub(pr, pg, pb, a);
-        for (size_t i = 0; i < text.glyphs.size(); ++i) {
-            const auto& sg = text.glyphs[i];
-            if (!sg.font) continue;
-            const auto& g = sg.font->GlyphIndex(sg.glyph);
-            if (g.width <= 0 || g.height <= 0 || g.coverage.empty()) continue;
-            const float gx = dOriginX + dx + sg.x + g.left;
-            const float gy = dOriginY + dy + sg.y + g.top;
-            BufferedDraw::Begin(BufferedDraw::Primitive::Quads);
-            for (int row = 0; row < g.height; ++row) {
-                int col = 0;
-                while (col < g.width) {
-                    if (g.coverage[(size_t)row * g.width + col] < 128) { ++col; continue; }
-                    const int runStart = col;
-                    while (col < g.width && g.coverage[(size_t)row * g.width + col] >= 128) ++col;
-                    const float px0 = gx + runStart, px1 = gx + col;
-                    const float py = gy - row - 1;
-                    BufferedDraw::Vertex2f(px0, py);
-                    BufferedDraw::Vertex2f(px1, py);
-                    BufferedDraw::Vertex2f(px1, py + 1);
-                    BufferedDraw::Vertex2f(px0, py + 1);
-                }
-            }
-            BufferedDraw::End();
-        }
-    };
-    const bool dDark = r * 299 + g * 587 + b * 114 < 80 * 1000;
-    if (!dDark && gUserSettings.GetTextOutline())
-        for (int oy = -1; oy <= 1; ++oy)
-            for (int ox = -1; ox <= 1; ++ox)
-                if (ox || oy) dPass((float)ox, (float)oy, 0, 0, 0);
-    dPass(0.0f, 0.0f, r, g, b);
-    BufferedDraw::Flush();
-    Gfx::PopAttrib();
-    Gfx::SetUnpackAlignment(previousAlignment);
-    return;
-#endif
     // Resolver primero todos los glifos: subir uno nuevo puede descartar las
     // páginas, y entonces las entradas ya calculadas dejarían de valer.
     std::vector<const Entry*> resolved;

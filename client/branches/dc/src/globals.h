@@ -202,6 +202,9 @@ extern int     g_DebugMode;
 // DC debug view: draw the 3D pass as magenta lines only (no filled faces).
 // Set to 1 to enable; the normal textured rendering is restored at 0.
 extern int     g_DebugWireframe;
+// DC test scene: 1 = free D-pad camera (no hero needed), 0 = original
+// hero-following camera. Both use the original 0.97k FOV/pitch/yaw.
+extern int     g_DebugFreeCamera;
 extern char    GmAdminNameFilterStr[];  // GM/admin name substring (Entity_FindNearby filter string)  // DAT_00559b80
 extern DWORD   InputEnable; // IDA: InputEnable (0x00559C84)  // DAT_00559c84
 extern DWORD   InputNumber;   // IDA: DAT_00559c88 (0x00559C88)

@@ -633,42 +633,33 @@ void Render_Scene3D(void)
     // Cámara autoritativa preparada al finalizar el paso de simulación.
     float camPos[3];
     if (TestSceneMapId >= 0) {
-        // Test-display mode: the skipped model loads leave Hero as a garbage
-        // pointer with zeroed position, and Camera_SetupFrustum reads the
-        // CameraPosition[] globals (not camPos). Force both to the Lorencia
-        // spawn so the terrain around grid (125,125) enters the frustum.
-        // D-pad moves the camera so the whole map can be inspected.
-        // Debug spawn: tile 10,55. START (F8) resets here; D-pad pans.
-        static float testCamX = 1050.0f, testCamY = 5550.0f;
-        const float step = 500.0f;   // 5 tiles per frame
-        if (((WORD)Platform::GetInput().KeyState(VK_UP) >> 8) == 0x80)    testCamY += step;
-        if (((WORD)Platform::GetInput().KeyState(VK_DOWN) >> 8) == 0x80)  testCamY -= step;
-        if (((WORD)Platform::GetInput().KeyState(VK_LEFT) >> 8) == 0x80)  testCamX -= step;
-        if (((WORD)Platform::GetInput().KeyState(VK_RIGHT) >> 8) == 0x80) testCamX += step;
-        if (((WORD)Platform::GetInput().KeyState(0x77) >> 8) == 0x80) {
-            testCamX = 1050.0f; testCamY = 5550.0f;
-        }
-        // SPACE toggles far-plane clipping at runtime (debug inspection).
-        {
-            static bool spaceHeld = false;
-            const bool spaceNow = ((WORD)Platform::GetInput().KeyState(VK_SPACE) >> 8) == 0x80;
-            if (spaceNow && !spaceHeld) {
-                DcFarPlaneClip = !DcFarPlaneClip;
-                MU_TRACE("PVR_FARCLIP: %d", DcFarPlaneClip);
+        BYTE* hero = (BYTE*)Hero;
+        if (g_DebugFreeCamera) {
+            // Free debug camera: D-pad pans, START/F8 resets to the hero spawn.
+            static float testCamX = 12550.0f, testCamY = 12550.0f;
+            const float step = 500.0f;   // 5 tiles per step
+            if (((WORD)Platform::GetInput().KeyState(VK_UP) >> 8) == 0x80)    testCamY += step;
+            if (((WORD)Platform::GetInput().KeyState(VK_DOWN) >> 8) == 0x80)  testCamY -= step;
+            if (((WORD)Platform::GetInput().KeyState(VK_LEFT) >> 8) == 0x80)  testCamX -= step;
+            if (((WORD)Platform::GetInput().KeyState(VK_RIGHT) >> 8) == 0x80) testCamX += step;
+            if (((WORD)Platform::GetInput().KeyState(0x77) >> 8) == 0x80) {
+                testCamX = 12550.0f; testCamY = 12550.0f;
             }
-            spaceHeld = spaceNow;
+            camPos[0] = testCamX;
+            camPos[1] = testCamY;
+        } else {
+            // Original hero-following camera.
+            camPos[0] = hero ? *(float*)(hero + 0x10) : 0.0f;
+            camPos[1] = hero ? *(float*)(hero + 0x14) : 0.0f;
         }
-        camPos[0] = testCamX;
-        camPos[1] = testCamY;
-        // Feed the bottom-left HUD readout with the free-camera tile so the
-        // user can report exactly where a render bug appears.
-        DcTestCamTileX = (int)testCamX / 100;
-        DcTestCamTileY = (int)testCamY / 100;
+        camPos[2] = hero ? *(float*)(hero + 0x18) : 0.0f;
+        // Bottom-left readout shows the tile the camera is actually on.
+        DcTestCamTileX = (int)camPos[0] / 100;
+        DcTestCamTileY = (int)camPos[1] / 100;
         // Exact MoveMainCamera() math, matching the PC viewer. Use the hero's
         // real world Z instead of a hardcoded 850, and rotate the eye offset
         // by the -45 deg yaw set on entering the game (same AngleMatrix /
         // VectorIRotate calls as the PC test viewer).
-        camPos[2] = Hero ? *(float*)((BYTE*)Hero + 24) : 0.0f;
         float camAngles[3] = { 0.0f, 0.0f, -45.0f };
         float rot[3][4];
         AngleMatrix(camAngles, rot);
@@ -681,12 +672,16 @@ void Render_Scene3D(void)
         CameraAngle[0] = -48.5f;
         CameraAngle[1] = 0.0f;
         CameraAngle[2] = -45.0f;
+        // Original 0.97k values (MU-0.97d-Full-main ZzzScene.cpp MoveMainCamera):
+        // FOV 35 and far plane 2000. The DLL/Camera3D deviation uses FOV 50.
+        CameraFOV = 35.0f;
+        CameraViewFar = 2000.0f;
         // Normal gameplay derives HeroTile from the terrain layer under the
         // hero; Player_InputTick does not run in the test scene, so set it here
         // (tile 4 = tavern floor hides roof objects 125/126, as on PC).
         if (TerrainMappingLayer1) {
-            int gx = (int)testCamX / 100;
-            int gy = (int)testCamY / 100;
+            int gx = (int)camPos[0] / 100;
+            int gy = (int)camPos[1] / 100;
             int idx = gx + (gy << 8);
             if (idx < 0) idx = 0; if (idx > 0xffff) idx = 0xffff;
             WorldMapType = TerrainMappingLayer1[idx];
@@ -776,13 +771,18 @@ void Render_Scene3D(void)
     // RenderTerrain dibuja la malla de tiles del terreno.
     // El terreno es el fondo: se emite primero y no toca el Z buffer (ni test
     // ni escrituras), así no compite en profundidad con los objetos del mapa.
+    const auto terrainStart = Platform::GetTimer().Start();
     if (worldId != 10) {
         g_DcNoDepthPass = true;
         RenderTerrain('\0');                      // RenderTerrain(EditFlag=0) — tile mesh
         Gfx::Flush();                             // submit with the flag still set
         g_DcNoDepthPass = false;
     }
+    g_DcMsTerrain = static_cast<float>(Platform::GetTimer().Wait(terrainStart, 0.0));
+
+    const auto objectsStart = Platform::GetTimer().Start();
     Terrain_Render_Objects();                              // Terrain_Render_Objects — UNCONDICIONAL en IDA (object walker)
+    g_DcMsObjects = static_cast<float>(Platform::GetTimer().Wait(objectsStart, 0.0));
     // Particle_Render (FUN_0046BE40) — IDA Game_RenderTick:113. Itera el effect
     // pool y renderiza partículas (gate sparks, magic glow, etc).
     #if 0
@@ -824,6 +824,7 @@ void Render_Scene3D(void)
     // Gfx::PostProcess(gUserSettings.GetAntialiasing(), gUserSettings.SharpnessAmount());
 
     // ── 7. 2D HUD ─────────────────────────────────────────────────────────────
+    const auto hudStart = Platform::GetTimer().Start();
     g_dcRenderPhase = 2;
     g_DcNoDepthPass = true;                    // HUD: always on top, no Z test/writes
     GL_Begin2D();                              // BeginBitmap (Ortho2D)
@@ -850,6 +851,7 @@ void Render_Scene3D(void)
         RenderWatchdogCount = 0;
     }
 
+    g_DcMsHud = static_cast<float>(Platform::GetTimer().Wait(hudStart, 0.0));
     GL_End2D();                              // EndBitmap
     g_dcRenderPhase = 0;
     g_DcNoDepthPass = false;

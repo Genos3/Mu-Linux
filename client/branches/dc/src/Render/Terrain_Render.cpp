@@ -29,7 +29,10 @@ extern void __cdecl HashTable_Insert(void *ctx, void *obj, void *key);
 // (ZzzObject.cpp: CollisionRange -300 para estructuras).  Verificado contra IDA:
 // el cull -30 es 1:1 con el 0.97k; esto es una desviación deliberada alineada a
 // la cámara final, NO un fix de bug del port.
-static const float OBJECT_CULL_EXTRA_MARGIN = 270.0f;   // -30 - 270 = Range ≈ -300
+// Reduced from 270 to 30 for playable frame times: the old Range ≈ -300
+// accepted nearly every object in the 16x16 grid (~275 draw calls/frame).
+// The PC client uses -30; keep a small margin for large structures.
+static const float OBJECT_CULL_EXTRA_MARGIN = 30.0f;   // -30 - 30 = Range ≈ -60
 
 static void Terrain_ProcessObjects(bool simulation)
 {

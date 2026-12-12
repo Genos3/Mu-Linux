@@ -194,6 +194,7 @@ DWORD    SetBackgroundTextColor  = 0;
 // Master switch for the top-left debug stats overlay (Debug/DCDebugOverlay.cpp).
 int      g_DebugMode  = 1;
 int      g_DebugWireframe = 0;
+int      g_DebugFreeCamera = 1;
 DWORD    InputEnable  = 0; // IDA: InputEnable (0x00559C84)
 DWORD    InputNumber  = 0;
 DWORD    LegacyInputTextWidth  = 0;

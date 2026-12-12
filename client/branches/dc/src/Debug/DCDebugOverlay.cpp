@@ -14,10 +14,21 @@
 #endif
 
 unsigned int g_DcTrianglesThisFrame = 0;
+unsigned int g_DcSubmitsThisFrame = 0;
+
+float g_DcMsSimulation   = 0.0f;
+float g_DcMsScene        = 0.0f;
+float g_DcMsTerrain      = 0.0f;
+float g_DcMsObjects      = 0.0f;
+float g_DcMsHud          = 0.0f;
+float g_DcMsSubmit       = 0.0f;
+float g_DcMsPresentWait  = 0.0f;
+float g_DcMsTotal        = 0.0f;
 
 void DCDebugHud_BeginFrame()
 {
     g_DcTrianglesThisFrame = 0;
+    g_DcSubmitsThisFrame = 0;
 }
 
 void DCDebugHud_AddTriangles(unsigned int triangles)
@@ -91,6 +102,25 @@ void DCDebugHud_Draw()
 
     Platform::TextFormatSecure(line, "Ring evict=%u fail=%u",
                                g_ModelRingEvictions, g_ModelRingFailures);
+    RenderText(4, y, line, maxWidth, 0, nullptr);
+    y += step;
+
+    Platform::TextFormatSecure(line, "Submits: %u", g_DcSubmitsThisFrame);
+    RenderText(4, y, line, maxWidth, 0, nullptr);
+    y += step;
+
+    Platform::TextFormatSecure(line, "Sim %.1f Scene %.1f ms",
+                               g_DcMsSimulation, g_DcMsScene);
+    RenderText(4, y, line, maxWidth, 0, nullptr);
+    y += step;
+
+    Platform::TextFormatSecure(line, "TA %.1f Wait %.1f Tot %.1f ms",
+                               g_DcMsSubmit, g_DcMsPresentWait, g_DcMsTotal);
+    RenderText(4, y, line, maxWidth, 0, nullptr);
+    y += step;
+
+    Platform::TextFormatSecure(line, "Terr %.1f Obj %.1f HUD %.1f ms",
+                               g_DcMsTerrain, g_DcMsObjects, g_DcMsHud);
     RenderText(4, y, line, maxWidth, 0, nullptr);
 
     m_dwTextColor = savedText;

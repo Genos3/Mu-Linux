@@ -142,26 +142,39 @@ bool g_DcCullEnabled = true;
 // shared pointer would make every aliased batch draw with the last state's
 // texture, which showed up as texture corruption when the camera saw many
 // distinct terrain states at once.
-struct HeaderKey {
-    uint32_t cmd, mode1, mode2, mode3, argb, oargb;
-    bool operator==(const HeaderKey& o) const {
-        return cmd == o.cmd && mode1 == o.mode1 && mode2 == o.mode2 &&
-               mode3 == o.mode3 && argb == o.argb && oargb == o.oargb;
+// Key on the state that feeds pvr_poly_compile(), not on the compiled header:
+// this way a hit avoids the compile entirely (the old CacheHeader only saved a
+// copy of an already-compiled header, which was useless once every Batch got
+// its own header copy in 4ab9b8f0).
+struct HeaderContextKey {
+    uint32_t list = 0, texFmt = 0, texW = 0, texH = 0;
+    uintptr_t texPtr = 0;
+    uint8_t uvClamp = 0;
+    uint8_t blendSrcEnable = 0, blendDstEnable = 0;
+    uint8_t blendSrc = 0, blendDst = 0;
+    uint8_t depthCmp = 0, depthWrite = 0, culling = 0;
+    uint64_t vqAdjusted = 0, vqSizeMode = 0;
+    bool operator==(const HeaderContextKey& o) const {
+        return list == o.list && texFmt == o.texFmt && texW == o.texW && texH == o.texH &&
+               texPtr == o.texPtr && uvClamp == o.uvClamp &&
+               blendSrcEnable == o.blendSrcEnable && blendDstEnable == o.blendDstEnable &&
+               blendSrc == o.blendSrc && blendDst == o.blendDst &&
+               depthCmp == o.depthCmp && depthWrite == o.depthWrite && culling == o.culling &&
+               vqAdjusted == o.vqAdjusted && vqSizeMode == o.vqSizeMode;
     }
 };
 constexpr int kMaxHeaders = 256;
 alignas(32) pvr_poly_hdr_t s_headers[kMaxHeaders];
-HeaderKey s_headerKeys[kMaxHeaders];
+HeaderContextKey s_headerKeys[kMaxHeaders];
 int s_headerCount = 0;
-const pvr_poly_hdr_t* CacheHeader(const pvr_poly_hdr_t& src) {
-    const HeaderKey key{src.cmd, src.mode1, src.mode2, src.mode3, src.argb, src.oargb};
+const pvr_poly_hdr_t& CachedHeader(const HeaderContextKey& key, const pvr_poly_cxt_t& cxt) {
     for (int i = 0; i < s_headerCount; ++i)
-        if (s_headerKeys[i] == key) return &s_headers[i];
+        if (s_headerKeys[i] == key) return s_headers[i];
     const int slot = s_headerCount < kMaxHeaders ? s_headerCount++ : kMaxHeaders - 1;
     shz_dcache_alloc_line(&s_headers[slot]);   // zero + validate the cache line first
-    s_headers[slot] = src;
+    pvr_poly_compile(&s_headers[slot], &cxt);
     s_headerKeys[slot] = key;
-    return &s_headers[slot];
+    return s_headers[slot];
 }
 
 uint32_t ToArgb(const float* c)
@@ -281,6 +294,14 @@ std::size_t DCPVR_TextureMemoryBytes()
 void DCPVR_SceneBegin()
 {
     if (g_sceneOpen) return;
+    // Reserve the outer batch lists once. Only Batch objects (not their
+    // per-frame vertex buffers) are retained, which is safe on the KOS heap.
+    static bool s_listsReserved = false;
+    if (!s_listsReserved) {
+        g_opaque.reserve(256);
+        g_translucent.reserve(256);
+        s_listsReserved = true;
+    }
     pvr_scene_begin();
     g_sceneOpen = true;
 }
@@ -548,25 +569,30 @@ void Release() {}
 void Suspend() {}
 void Activate(unsigned, unsigned, unsigned) {}
 void DrawIndexed(unsigned, unsigned, const Vertex*, std::size_t, std::size_t) {}
-void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
+static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
+                       const unsigned* indices, std::size_t icount)
 {
     if (!vertices || count == 0) return;
     if (count > 200000) {
         Platform::DCLog("PVR BADCOUNT: %u vertices dropped", (unsigned)count);
         return;
     }
+    ++g_DcSubmitsThisFrame;
+    // With an index buffer, icount is the number of indices (== vertices for
+    // GL_TRIANGLES); otherwise count is the vertex count.
+    const std::size_t drawCount = indices ? icount : count;
     // Debug HUD: count the triangles this batch will produce. GL primitive
     // numbers are used by the dispatch layer (4=TRIANGLES ... 9=POLYGON).
     switch (mode) {
-    case 4: DCDebugHud_AddTriangles((unsigned int)(count / 3)); break;
+    case 4: DCDebugHud_AddTriangles((unsigned int)(drawCount / 3)); break;
     case 5: // triangle strip
     case 6: // triangle fan
     case 9: // polygon
-        DCDebugHud_AddTriangles(count > 2 ? (unsigned int)(count - 2) : 0u);
+        DCDebugHud_AddTriangles(drawCount > 2 ? (unsigned int)(drawCount - 2) : 0u);
         break;
-    case 7: DCDebugHud_AddTriangles((unsigned int)(count / 4) * 2u); break;
+    case 7: DCDebugHud_AddTriangles((unsigned int)(drawCount / 4) * 2u); break;
     case 8: { // quad strip
-        const std::size_t rows = count / 2;
+        const std::size_t rows = drawCount / 2;
         DCDebugHud_AddTriangles(rows > 1 ? (unsigned int)((rows - 1) * 2) : 0u);
         break;
     }
@@ -693,25 +719,58 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     // g_DcCullEnabled = true and switch to PVR_CULLING_CCW afterwards.
     cxt.gen.culling = (g_DcCullEnabled && RenderState::Enabled(Gfx::Cap::CullFace)
                        && !translucent) ? PVR_CULLING_CW : PVR_CULLING_NONE;
-    pvr_poly_hdr_t hdr;
-    pvr_poly_compile(&hdr, &cxt);
-    if (textured && tex->dt.fourcc[0] == 'D' && (tex->dt.pvr_type & (1u << 30))) {
-        // VQ texture: codebook occupies the low 2 KB before the texture base.
-        // Small codebooks need the pointer shifted so the 2 KB block aligns.
-        const unsigned codebook = (tex->dt.codebook_size + 1) * 8;
-        const uintptr_t adjusted = reinterpret_cast<uintptr_t>(tex->ptr) - 2048 + codebook;
-        hdr.mode2 = (hdr.mode2 & ~kDtSizeMask) | (tex->dt.pvr_type & kDtSizeMask);
-        hdr.mode3 = (tex->dt.pvr_type & kDtModeMask) |
-                    static_cast<uint32_t>(0x1ffffffu & (adjusted >> 3));
+    // Cache the compiled polygon header like bruces_balls: build a key from the
+    // state BEFORE compiling, so a hit skips pvr_poly_compile entirely.
+    HeaderContextKey hkey;
+    hkey.list = static_cast<uint32_t>(list);
+    if (textured) {
+        hkey.texFmt = static_cast<uint32_t>(TexFormat(*tex));
+        hkey.texW = static_cast<uint32_t>(tex->w);
+        hkey.texH = static_cast<uint32_t>(tex->h);
+        hkey.texPtr = reinterpret_cast<uintptr_t>(tex->ptr);
+        hkey.uvClamp = static_cast<uint8_t>(cxt.txr.uv_clamp);
+        if (tex->dt.fourcc[0] == 'D' && (tex->dt.pvr_type & (1u << 30))) {
+            const unsigned codebook = (tex->dt.codebook_size + 1) * 8;
+            hkey.vqAdjusted = reinterpret_cast<uintptr_t>(tex->ptr) - 2048 + codebook;
+            hkey.vqSizeMode = (tex->dt.pvr_type & kDtSizeMask) | (tex->dt.pvr_type & kDtModeMask);
+        }
     }
+    hkey.blendSrcEnable = cxt.blend.src_enable;
+    hkey.blendDstEnable = cxt.blend.dst_enable;
+    hkey.blendSrc = cxt.blend.src;
+    hkey.blendDst = cxt.blend.dst;
+    hkey.depthCmp = static_cast<uint8_t>(cxt.depth.comparison);
+    hkey.depthWrite = static_cast<uint8_t>(cxt.depth.write);
+    hkey.culling = static_cast<uint8_t>(cxt.gen.culling);
+    const pvr_poly_hdr_t& cachedHdr = CachedHeader(hkey, cxt);
 
-    // Compile once per distinct state and keep the 32-byte header in the data
-    // cache. FlushList() later pushes it through the store queue with the same
-    // SH4ZAM memcpy the bruces_balls example uses for its polygon header.
-    const pvr_poly_hdr_t* cachedHeader = CacheHeader(hdr);
-
+    // Each Batch still owns its header copy (4ab9b8f0) so aliased batches can
+    // never draw with another texture's state.
     Batch batch;
-    batch.hdr = *cachedHeader;
+    batch.hdr = cachedHdr;
+    if (hkey.vqAdjusted != 0) {
+        // VQ: codebook occupies the low 2 KB before the texture base.
+        batch.hdr.mode2 = (batch.hdr.mode2 & ~kDtSizeMask) |
+                          static_cast<uint32_t>(hkey.vqSizeMode & kDtSizeMask);
+        batch.hdr.mode3 = (hkey.vqSizeMode & kDtModeMask) |
+                          static_cast<uint32_t>(0x1ffffffu & (hkey.vqAdjusted >> 3));
+    }
+    // Reserve the expected vertex count once so Emit's push_back never has to
+    // grow/reallocate the buffer. Clipping can add a few vertices, so allow a
+    // small margin. The vector is still freed with the batch each frame (the
+    // old batch pool caused KOS heap corruption).
+    {
+        std::size_t estimated = 0;
+        switch (mode) {
+        case 4: estimated = drawCount; break;                       // GL_TRIANGLES: drawCount is vertices
+        case 5: estimated = count > 2 ? (count - 2) * 3 : 0; break; // strip
+        case 6: case 9: estimated = count > 2 ? (count - 2) * 3 : 0; break;
+        case 7: estimated = (count / 4) * 6; break;                 // quads
+        case 8: estimated = count / 2 > 1 ? ((count / 2) - 1) * 6 : 0; break;
+        default: break;
+        }
+        batch.verts.reserve(estimated + 32);
+    }
 
     // Optional magenta wireframe. The textured triangles above are still
     // submitted; this adds thin opaque edge quads on top so extra/hidden
@@ -827,6 +886,19 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
         std::memcpy(c.color, v.color, sizeof(c.color));
         return c;
     };
+
+    // Project each input vertex ONCE. Indexed meshes reference the same corner
+    // from 2-6 triangles; projecting per triangle was the dominant object cost.
+    // Scratch storage is function-local (never retained in a Batch) so the KOS
+    // heap corruption that killed the old batch pool cannot recur.
+    static std::vector<ClipVertex> s_clips;
+    s_clips.clear();
+    s_clips.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) s_clips.push_back(toClip(vertices[i]));
+    const auto indexAt = [&](std::size_t i) -> std::size_t {
+        return indices ? indices[i] : i;
+    };
+
     auto lerpClip = [](const ClipVertex& a, const ClipVertex& b, float t) {
         ClipVertex r;
         for (int i = 0; i < 4; ++i) r.clip[i] = a.clip[i] + (b.clip[i] - a.clip[i]) * t;
@@ -871,8 +943,11 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
 
     // Terrain tile-space UVs are wrapped by the PVR itself (UVCLAMP_NONE), so
     // no per-vertex flooring is needed here; see Emit().
-    auto triangle = [&](const Vertex& a, const Vertex& b, const Vertex& c, bool eol) {
-        const ClipVertex in[3] = {toClip(a), toClip(b), toClip(c)};
+    auto triangle = [&](std::size_t ia, std::size_t ib, std::size_t ic, bool eol) {
+        const ClipVertex& a = s_clips[ia];
+        const ClipVertex& b = s_clips[ib];
+        const ClipVertex& c = s_clips[ic];
+        const ClipVertex in[3] = {a, b, c};
         // Fast path: the whole triangle is already inside every enabled plane
         // (the common case for on-screen geometry).
         bool fast = true;
@@ -935,28 +1010,28 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     case 4: // Triangles - each triangle is an independent PVR strip. Without
             // EOL per triangle the TA chains them into one strip and fills the
             // gaps between disconnected shapes (e.g. ship rigging ropes).
-        for (std::size_t i = 0; i + 2 < count; i += 3)
-            triangle(vertices[i], vertices[i + 1], vertices[i + 2], true);
+        for (std::size_t i = 0; i + 2 < drawCount; i += 3)
+            triangle(indexAt(i), indexAt(i + 1), indexAt(i + 2), true);
         break;
     case 5: // TriangleStrip - one continuous strip, EOL only at the very end.
-        for (std::size_t i = 0; i + 2 < count; ++i)
-            triangle(vertices[i], vertices[i + 1], vertices[i + 2], i + 3 >= count);
+        for (std::size_t i = 0; i + 2 < drawCount; ++i)
+            triangle(indexAt(i), indexAt(i + 1), indexAt(i + 2), i + 3 >= drawCount);
         break;
     case 6: // TriangleFan
     case 9: // Polygon
-        for (std::size_t i = 1; i + 1 < count; ++i)
-            triangle(vertices[0], vertices[i], vertices[i + 1], true);
+        for (std::size_t i = 1; i + 1 < drawCount; ++i)
+            triangle(indexAt(0), indexAt(i), indexAt(i + 1), true);
         break;
     case 7: // Quads
-        for (std::size_t i = 0; i + 3 < count; i += 4) {
-            triangle(vertices[i], vertices[i + 1], vertices[i + 2], true);
-            triangle(vertices[i], vertices[i + 2], vertices[i + 3], true);
+        for (std::size_t i = 0; i + 3 < drawCount; i += 4) {
+            triangle(indexAt(i), indexAt(i + 1), indexAt(i + 2), true);
+            triangle(indexAt(i), indexAt(i + 2), indexAt(i + 3), true);
         }
         break;
     case 8: // QuadStrip
-        for (std::size_t i = 0; i + 3 < count; i += 2) {
-            triangle(vertices[i], vertices[i + 1], vertices[i + 3], true);
-            triangle(vertices[i], vertices[i + 3], vertices[i + 2], true);
+        for (std::size_t i = 0; i + 3 < drawCount; i += 2) {
+            triangle(indexAt(i), indexAt(i + 1), indexAt(i + 3), true);
+            triangle(indexAt(i), indexAt(i + 3), indexAt(i + 2), true);
         }
         break;
     default: break;   // points/lines: nothing drawable on PVR TA yet
@@ -975,6 +1050,11 @@ void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
     if (!batch.verts.empty() && !wireframe)
         ((overlay || translucent) ? g_translucent : g_opaque).push_back(std::move(batch));
     if (!wire.verts.empty()) g_translucent.push_back(std::move(wire));
+}
+
+void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
+{
+    SubmitCore(mode, vertices, count, nullptr, 0);
 }
 }} // namespace BufferedDraw::GL
 
@@ -1032,12 +1112,13 @@ bool Draw(const Input& input) {
             v.uv[2] = 0.0f; v.uv[3] = 1.0f;
         }
     }
-    std::vector<BufferedDraw::Vertex> triangles;
-    triangles.reserve(mesh->indices.size());
-    for (unsigned index : mesh->indices) triangles.push_back(corners[index]);
+    // Submit the de-duplicated corners with their index stream: SubmitCore
+    // projects each corner once instead of re-transforming the same vertex
+    // 2-6 times after expanding indices into a temporary triangle vector.
     BufferedDraw::Flush();   // keep draw order: submit anything still pending
-    BufferedDraw::GL::Submit(4 /* GL_TRIANGLES */, triangles.data(), triangles.size());
-    const auto& last = triangles.back();
+    BufferedDraw::GL::SubmitCore(4 /* GL_TRIANGLES */, corners.data(), corners.size(),
+                                 mesh->indices.data(), mesh->indices.size());
+    const auto& last = corners[mesh->indices.back()];
     SetCurrent(last.color, last.uv);
     return true;
 }

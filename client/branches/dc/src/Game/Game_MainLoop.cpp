@@ -70,6 +70,7 @@ void ItemNames_TickInput();
 #include "Scene/Scene_Login.h"
 #include "Scene/Scene_CharSelect.h"
 #include "Render/Render.h"
+#include "Debug/DCDebugOverlay.h"
 #include "Net/Net.h"
 #include "Net/MuEmu.h"
 #include <stdlib.h>
@@ -102,6 +103,7 @@ void __cdecl Game_MainLoop(HDC param_1)
     // DESVIACION: el presupuesto de 40 ms incluye SIM, preparación y draw;
     // comenzar sólo al dibujar sumaba ese trabajo a la espera y ralentizaba SIM.
     const CFrameLimiter::StartTime renderStart = gFrameLimiter.Start();
+    const auto frameStart = Platform::GetTimer().Start();
     TimeRemain += gFrameLimiter.Advance(renderStart);
     RenderProfile::Frame profile(SceneFlag==5,gMapManager.GetCurrentMap());
     if(RenderProfile::active)RenderProfile::Configuration(gWindow.GetRealWidth(),gWindow.GetHeight(),gUserSettings.GetFpsLimit(),gUserSettings.GetVSync(),gUserSettings.GetRenderDecoupled(),TerrainDraw::Requested(),TerrainDraw::Composition(),Materials::Enabled(),true);
@@ -130,8 +132,13 @@ void __cdecl Game_MainLoop(HDC param_1)
     // Runs once per accumulated 40ms budget. Processes game logic each tick.
     // DESVIACION: hasta cinco pasos por draw sin descartar deuda lógica;
     // incluso bajo recuperación se dibuja y se vuelve al despacho de eventos.
+    const auto simStart = Platform::GetTimer().Start();
     { RenderProfile::Scope measured(RenderProfile::Pass::Simulation);
     int simulationSteps=0;
+    // At very low FPS the accumulated wall time grows without bound and the
+    // loop always runs all five steps (~245 ms), which keeps FPS low. Cap the
+    // debt to two 40 ms ticks so a slow frame cannot starve rendering.
+    if (TimeRemain > 80) TimeRemain = 80;
     while (TimeRemain > 0x27 && simulationSteps<5) {
         ++simulationSteps;
         // Start of SIM step: drop sprites left over from the previous step.
@@ -263,6 +270,7 @@ void __cdecl Game_MainLoop(HDC param_1)
     }
 
     }
+    g_DcMsSimulation = static_cast<float>(Platform::GetTimer().Wait(simStart, 0.0));
     ML_TRACE("post_sim (AppQuit=%d)", AppQuitFlag);
     // ── ABORT IF SOCKET ERROR ─────────────────────────────────────────────────
     if (AppQuitFlag != '\0') return;
@@ -396,7 +404,9 @@ void __cdecl Game_MainLoop(HDC param_1)
     // ── SCENE RENDER ──────────────────────────────────────────────────────────
     if (SceneFlag == 2) { renderFlag = (char)Scene_Login();      CHK("ML/post_Scene_Login"); }
     if (SceneFlag == 4) { renderFlag = (char)Scene_CharSelect(); CHK("ML/post_Scene_CharSelect"); }
+    const auto sceneStart = Platform::GetTimer().Start();
     if (SceneFlag == 5) { renderFlag = (char)Game_RenderTick();  CHK("ML/post_RenderTick"); }
+    g_DcMsScene = static_cast<float>(Platform::GetTimer().Wait(sceneStart, 0.0));
 
     // (renderFlag=1 forzado para state==2 removido: Scene_Login ya devuelve
     //  bool correctamente ahora que el init-loop no se repite por frame y el
@@ -483,6 +493,7 @@ void __cdecl Game_MainLoop(HDC param_1)
     }
     #endif
 
+    g_DcMsTotal = static_cast<float>(Platform::GetTimer().Wait(frameStart, 0.0));
 }
 
 // DESVIACION: azar y decisiones de audio a 25 Hz, también sin dibujo.

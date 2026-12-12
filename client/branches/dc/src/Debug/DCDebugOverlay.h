@@ -17,6 +17,17 @@
 
 // Per-frame counter. Reset by DCDebugHud_BeginFrame().
 extern unsigned int g_DcTrianglesThisFrame;
+extern unsigned int g_DcSubmitsThisFrame;
+
+// Phase timings in milliseconds (measured with the DC microsecond timer).
+extern float g_DcMsSimulation;    // multi-tick game logic
+extern float g_DcMsScene;         // Render_Scene3D (3D + HUD)
+extern float g_DcMsTerrain;       // terrain tile pass
+extern float g_DcMsObjects;       // streamed map objects (BMD meshes)
+extern float g_DcMsHud;           // 2D HUD pass
+extern float g_DcMsSubmit;        // DCPVR_SceneFinish (TA flush)
+extern float g_DcMsPresentWait;   // pvr_wait_ready
+extern float g_DcMsTotal;         // whole Game_MainLoop
 
 void DCDebugHud_BeginFrame();
 void DCDebugHud_AddTriangles(unsigned int triangles);
