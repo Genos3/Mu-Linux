@@ -1,0 +1,8 @@
+Dreamcast geometry artifact reference
+
+Screenshot: Flycast-2026-12-12 12-12-01.png
+Captured: 2026-12-12 12:12:01 (local)
+Scene: World4 (Lorencia inn test scene), player/map coordinate reported as 120, 235.
+Observed: very long diagonal geometry streaks across the scene, apparently from one vertex toward the world origin. This is the intermittent stretched-geometry bug; inspect model lifetime/ring residency and object streaming first, then skinning/render vertex buffers.
+HUD at capture: 10,579 triangles/frame; 107 objects; RAM 13.62 MB used; VRAM textures 3.18 MB; ring evict=0 fail=0; 79 submits; simulation 43.2 ms; scene 153.3 ms; objects 105.1 ms; terrain 34.8 ms; HUD 9.2 ms.
+Important: ring counters and RAM are only the values at this captured frame; they do not prove the state at a later hang. D3M source audit found valid triangle indices and valid bone indices in skinned models.

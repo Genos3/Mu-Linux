@@ -22,5 +22,12 @@ for dirpath, _, filenames in os.walk(data):
         if mtime > newest:
             newest = mtime
 
-need = not os.path.exists(stamp) or newest > os.path.getmtime(stamp)
+model_count = 0
+for dirpath, _, filenames in os.walk(data):
+    model_count += sum(1 for name in filenames if name.lower().endswith(".d3m"))
+
+# The format migration must run once even when an older asset stamp is newer
+# than all copied files. The source pack currently contains over 1,300 models.
+need = (not os.path.exists(stamp) or newest > os.path.getmtime(stamp)
+        or model_count < 1000)
 print(1 if need else 0)

@@ -135,7 +135,7 @@ uint8_t* Put(uint8_t*& cursor, T*& ptr, uint32_t bytes) {
 }
 }
 
-static uint32_t MakeRoom(uint32_t need);
+static uint32_t MakeRoom(uint32_t need, int type);
 
 // Diagnostic counters (global visibility so the debug HUD can read them).
 unsigned g_ModelRingFailures  = 0;
@@ -195,7 +195,7 @@ bool ModelRing_LoadRequested(int type) {
 
 bool ModelRing_BeginLoad(int type, unsigned bytes) {
     if (type < 0 || type >= 160 || !s_loadRequested[type] || s_loadingType >= 0) return false;
-    const uint32_t offset = MakeRoom(bytes);
+    const uint32_t offset = MakeRoom(bytes, type);
     if (offset == 0xFFFFFFFFu) {
         uint32_t freeBytes = 0, largestBlock = 0;
         unsigned pinned = 0;
@@ -388,11 +388,17 @@ static void CompactResidentModels() {
 
 // First try existing holes. On a miss, discard every inactive cached model,
 // compact the still-pinned/live models, then make one fresh allocation attempt.
-static uint32_t MakeRoom(uint32_t need) {
+static uint32_t MakeRoom(uint32_t need, int type) {
     if (!s_buf || need > s_capacity) return 0xFFFFFFFFu;
     uint32_t offset = FreeTake(need);
     if (offset != 0xFFFFFFFFu) return offset;
 
+    uint32_t freeBefore = 0;
+    for (uint16_t i = 0; i < s_freeCount; ++i) freeBefore += s_free[i].size;
+    MU_TRACE("MODELRING: pressure begin id=%d need=%u used=%u free=%u extents=%u",
+             type, Align32(need), ModelRing_BytesUsed(), freeBefore, s_freeCount);
+
+    unsigned purged = 0;
     for (int victim = 0; victim < 160; ++victim) {
         Entry& old = s_entries[victim];
         if (!old.size || s_pinned[victim]) continue;
@@ -402,11 +408,20 @@ static uint32_t MakeRoom(uint32_t need) {
         ListRemove(victim);
         old = Entry();
         old.prev = old.next = -1;
+        ++purged;
     }
 
+    MU_TRACE("MODELRING: purge done id=%d purged=%u used=%u freeExtents=%u",
+             type, purged, ModelRing_BytesUsed(), s_freeCount);
+
     ++g_ModelRingCompactions;
+    MU_TRACE("MODELRING: compact begin id=%d need=%u", type, Align32(need));
     CompactResidentModels();
+    MU_TRACE("MODELRING: compact done id=%d used=%u", type, ModelRing_BytesUsed());
     offset = FreeTake(need);
+    MU_TRACE("MODELRING: pressure %s id=%d need=%u used=%u",
+             offset == 0xFFFFFFFFu ? "failed" : "recovered", type,
+             Align32(need), ModelRing_BytesUsed());
     return offset;
 }
 
@@ -549,7 +564,7 @@ bool ModelRing_Take(int type) {
     BMD* m = AsModel(ModelsBase) + type;
     if (m->NumMeshs <= 0) return false;
     const uint32_t need = ModelBytes(m);
-    uint32_t offset = MakeRoom(need);
+    uint32_t offset = MakeRoom(need, type);
     if (offset == 0xFFFFFFFFu) {
         ++g_ModelRingFailures;
         MU_TRACE("MODELRING: OOM full, cannot cache id %d (%u bytes of %u)",

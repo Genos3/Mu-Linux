@@ -186,6 +186,9 @@ void __cdecl OpenTerrainLight(const char *path) {
     OpenJpegBuffer((char*)path, TerrainLightAmbientBuf);
     CreateTerrainNormal(); // FUN_004f70b0 (IDA)
     CreateTerrainLight(); // IDA: CreateTerrainLight (0x004F71C0)
+    MU_TRACE("TERRAIN: baked lighting ambient=%.3f normal=%.3f light=%.3f",
+             TerrainLightAmbientBuf[0], TerrainNormalTable[0], TerrainLightData[0]);
+    MU_DC_TERRAIN_HEAP_RELEASE;
 }
 
 // CreateTerrain @ 0x004F7270 — Terrain_LoadHeight(path)

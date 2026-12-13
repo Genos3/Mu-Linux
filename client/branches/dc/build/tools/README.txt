@@ -10,13 +10,19 @@ Scripts (this folder)
                        OZJ (24-byte prefix + JPEG) and OZT (4-byte prefix +
                        32bpp TGA) -> pvrtex .dt. Prefers OZJ when both exist
                        for the same basename (ship sails need the detail).
-                       WAV -> AICA ADPCM via wav2adpcm. Other files copied.
+                       WAV -> AICA ADPCM via wav2adpcm. BMD models become
+                       aligned D3M v1; other files are copied.
                        Usage: python tools/convert_assets.py [--limit N]
                                   [--no-textures] [--no-sounds]
 
-  make_login_player.py Decrypt BMD v12 player.bmd and trim keyframes for all
-                       actions except the login preview set. Writes v10
-                       player_login.bmd (86 KB) so the loader skips decryption.
+  convert_models.py    Decrypt and validate models, split geometry into
+                       32-byte-aligned blocks, and write D3M mesh descriptors
+                       plus the animation/bone tail. Non-model BMD tables stay
+                       in the original format.
+
+  make_login_player.py Decrypt player.bmd and trim keyframes for all actions
+                       except the login preview set. Writes aligned
+                       player_login.d3m in the same model format.
                        Called automatically by prepare-dc-assets.cmd.
 
   make_tga_variants.py Convert ship05/06/07.OZT (32bpp alpha TGA) to

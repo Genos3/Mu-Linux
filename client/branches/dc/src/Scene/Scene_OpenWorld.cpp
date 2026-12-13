@@ -90,8 +90,7 @@ void __cdecl OpenWorld(void) {
     // original .OZJ on the DC disc so both the test viewer and real gameplay
     // use the real baked light instead of a neutral fill.
     crt_sprintf(local_40, "%s/TerrainLight.OZJ",  world_name); OpenTerrainLight(local_40);
-    MU_TRACE("WORLD: TerrainLight done: ambient=%.3f normal=%.3f light=%.3f",
-             TerrainLightAmbientBuf[0], TerrainNormalTable[0], TerrainLightData[0]);
+    MU_TRACE("WORLD: TerrainLight done: light=%.3f", TerrainLightData[0]);
 
     // Tile textures (OZJ: slots 0x23-0x30; OZT alpha overlays: slots 0x32-0x34)
     crt_sprintf(local_40, "%s/TileGrass01.OZJ",  world_name); DC_LoadTexture(local_40, 0x23, 0x2600, 0x2901);

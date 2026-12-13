@@ -15,8 +15,214 @@
 #include "Model/BMDFileTypes.h"
 #include "Render/Texture/Texture.h"
 #include "Render/MeshTopology.h"
+#include "Scene/ModelRing.h"
+#include "Platform/Dreamcast/MUTrace.h"
 
 extern "C" void DbgLogPublic(const char* msg);
+
+static std::uint32_t D3M_Crc32(const unsigned char* data, std::size_t size) {
+    std::uint32_t crc = 0xFFFFFFFFu;
+    for (std::size_t i = 0; i < size; ++i) {
+        crc ^= data[i];
+        for (int bit = 0; bit < 8; ++bit)
+            crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+    }
+    return ~crc;
+}
+static int s_ringAllocType = -1;
+static void* BMD_ModelAlloc(BMD* model, std::size_t bytes) {
+    if (s_ringAllocType >= 0 && model == AsModel(ModelsBase) + s_ringAllocType)
+        return ModelRing_LoadAlloc(static_cast<unsigned>(bytes));
+    return operator_new(bytes);
+}
+
+static bool D3M_ReadAt(FILE* fp, int fileSize, std::uint32_t offset, void* dst, std::size_t bytes) {
+    if (offset > static_cast<std::uint32_t>(fileSize) || bytes > static_cast<std::size_t>(fileSize - offset))
+        return false;
+    return std::fseek(fp, static_cast<long>(offset), SEEK_SET) == 0 &&
+           std::fread(dst, 1, bytes, fp) == bytes;
+}
+
+static std::uint32_t D3M_Crc32Update(std::uint32_t crc, const unsigned char* data, std::size_t size) {
+    for (std::size_t i = 0; i < size; ++i) {
+        crc ^= data[i];
+        for (int bit = 0; bit < 8; ++bit)
+            crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+    }
+    return crc;
+}
+
+// D3M is streamed from disk directly into the model's final storage. For map
+// scenery ModelRing_LoadAlloc supplies a 32-byte-aligned extent, so there is no
+// whole-file heap staging buffer and no second geometry copy.
+static bool BMD_OpenD3M(BMD* model, FILE* fp, int fileSize, const char* path) {
+    BmdFile::D3MHeader h{};
+    if (fileSize < static_cast<int>(sizeof(h)) || !D3M_ReadAt(fp, fileSize, 0, &h, sizeof(h))) return false;
+    const std::uint64_t tableEnd = static_cast<std::uint64_t>(h.MeshTableOffset) +
+                                   static_cast<std::uint64_t>(h.MeshCount) * sizeof(BmdFile::D3MMesh);
+    const std::uint64_t tailEnd = static_cast<std::uint64_t>(h.TailOffset) + h.TailBytes;
+    if (std::memcmp(h.Magic, "D3M\0", 4) != 0 || h.Version != 1 || h.HeaderBytes != sizeof(h) ||
+        h.FileBytes != static_cast<std::uint32_t>(fileSize) || h.RuntimeBytes == 0 || (h.RuntimeBytes & 31u) ||
+        h.MeshCount > 512 || h.BoneCount > 512 || h.ActionCount > 512 ||
+        (h.MeshTableOffset & 31u) || (h.TailOffset & 31u) ||
+        h.MeshTableOffset < sizeof(h) || tableEnd > static_cast<std::uint32_t>(fileSize) ||
+        h.TailOffset < tableEnd || tailEnd > static_cast<std::uint32_t>(fileSize)) return false;
+
+    std::uint32_t crc = 0xFFFFFFFFu;
+    alignas(32) unsigned char scratch[256];
+    std::uint32_t pos = sizeof(h);
+    while (pos < static_cast<std::uint32_t>(fileSize)) {
+        const std::size_t chunk = (fileSize - pos) < static_cast<int>(sizeof(scratch))
+            ? static_cast<std::size_t>(fileSize - pos) : sizeof(scratch);
+        if (!D3M_ReadAt(fp, fileSize, pos, scratch, chunk)) return false;
+        crc = D3M_Crc32Update(crc, scratch, chunk);
+        pos += static_cast<std::uint32_t>(chunk);
+    }
+    if (~crc != h.Crc32) return false;
+
+    const int type = ModelsBase && reinterpret_cast<std::uintptr_t>(model) >= ModelsBase
+        ? static_cast<int>((reinterpret_cast<std::uintptr_t>(model) - ModelsBase) / sizeof(BMD)) : -1;
+    const bool requested = ModelRing_LoadRequested(type);
+    if (requested && !ModelRing_BeginLoad(type, h.RuntimeBytes)) {
+        ++g_ModelRingFailures;
+        return false;
+    }
+    const bool direct = requested;
+    if (direct) s_ringAllocType = type;
+    pos = 0;
+
+    model->Version = 0x0A;
+    model->NumMeshs = static_cast<short>(h.MeshCount);
+    model->NumBones = static_cast<short>(h.BoneCount);
+    model->NumActions = static_cast<short>(h.ActionCount);
+    std::memcpy(model->Name, h.Name, sizeof(model->Name));
+    model->BodyLight[0] = model->BodyLight[1] = model->BodyLight[2] = 1.0f;
+    const int nM = h.MeshCount ? h.MeshCount : 1;
+    const int nB = h.BoneCount ? h.BoneCount : 1;
+    const int nA = h.ActionCount ? h.ActionCount : 1;
+    model->Meshs = static_cast<BYTE*>(BMD_ModelAlloc(model, nM * sizeof(ClothModelMesh)));
+    model->Bones = static_cast<BYTE*>(BMD_ModelAlloc(model, nB * sizeof(ModelAnimationBone)));
+    model->Actions = static_cast<BYTE*>(BMD_ModelAlloc(model, nA * sizeof(ModelAnimationAction)));
+    model->Textures = static_cast<BYTE*>(BMD_ModelAlloc(model, nM * 32));
+    model->IndexTexture = static_cast<short*>(BMD_ModelAlloc(model, nM * sizeof(std::int16_t)));
+    if (!model->Meshs || !model->Bones || !model->Actions || !model->Textures || !model->IndexTexture) goto fail;
+    std::memset(model->Meshs, 0, nM * sizeof(ClothModelMesh));
+    std::memset(model->Bones, 0, nB * sizeof(ModelAnimationBone));
+    std::memset(model->Actions, 0, nA * sizeof(ModelAnimationAction));
+
+    for (int m = 0; m < h.MeshCount; ++m) {
+        BmdFile::D3MMesh d{};
+        if (!D3M_ReadAt(fp, fileSize, h.MeshTableOffset + m * sizeof(d), &d, sizeof(d))) goto fail;
+        if (d.VertexCount < 0 || d.NormalCount < 0 || d.TexCoordCount < 0 || d.TriangleCount < 0 ||
+            (d.VerticesOffset & 31u) || (d.NormalsOffset & 31u) || (d.TexCoordsOffset & 31u) ||
+            (d.TrianglesOffset & 31u) || (d.TextureNameOffset & 31u)) goto fail;
+        const std::uint64_t vEnd = static_cast<std::uint64_t>(d.VerticesOffset) + static_cast<std::uint64_t>(d.VertexCount) * BmdFile::VertexBytes;
+        const std::uint64_t nEnd = static_cast<std::uint64_t>(d.NormalsOffset) + static_cast<std::uint64_t>(d.NormalCount) * BmdFile::NormalBytes;
+        const std::uint64_t uvEnd = static_cast<std::uint64_t>(d.TexCoordsOffset) + static_cast<std::uint64_t>(d.TexCoordCount) * BmdFile::TexCoordBytes;
+        const std::uint64_t triEnd = static_cast<std::uint64_t>(d.TrianglesOffset) + static_cast<std::uint64_t>(d.TriangleCount) * BmdFile::TriangleBytes;
+        if (vEnd > h.TailOffset || nEnd > h.TailOffset || uvEnd > h.TailOffset || triEnd > h.TailOffset ||
+            static_cast<std::uint64_t>(d.TextureNameOffset) + 32 > h.TailOffset) goto fail;
+        auto* mesh = reinterpret_cast<ClothModelMesh*>(model->Meshs) + m;
+        mesh->VertexCount = d.VertexCount; mesh->NormalCount = d.NormalCount;
+        mesh->TexCoordCount = d.TexCoordCount; mesh->TriangleCount = d.TriangleCount;
+        mesh->TextureIndex = d.TextureIndex;
+        mesh->Vertices = static_cast<BYTE*>(BMD_ModelAlloc(model, d.VertexCount * BmdFile::VertexBytes));
+        mesh->Normals = BMD_ModelAlloc(model, d.NormalCount * BmdFile::NormalBytes);
+        mesh->TexCoords = BMD_ModelAlloc(model, d.TexCoordCount * BmdFile::TexCoordBytes);
+        mesh->Triangles = static_cast<BYTE*>(BMD_ModelAlloc(model, d.TriangleCount * sizeof(ModelRuntimeTriangle)));
+        if (!mesh->Vertices || !mesh->Normals || !mesh->TexCoords || !mesh->Triangles ||
+            !D3M_ReadAt(fp, fileSize, d.VerticesOffset, mesh->Vertices, d.VertexCount * BmdFile::VertexBytes) ||
+            !D3M_ReadAt(fp, fileSize, d.NormalsOffset, mesh->Normals, d.NormalCount * BmdFile::NormalBytes) ||
+            !D3M_ReadAt(fp, fileSize, d.TexCoordsOffset, mesh->TexCoords, d.TexCoordCount * BmdFile::TexCoordBytes)) goto fail;
+        alignas(32) unsigned char face[BmdFile::TriangleBytes];
+        for (int f = 0; f < d.TriangleCount; ++f) {
+            if (!D3M_ReadAt(fp, fileSize, d.TrianglesOffset + f * BmdFile::TriangleBytes, face, sizeof(face))) goto fail;
+            std::memcpy(mesh->Triangles + f * sizeof(ModelRuntimeTriangle), face, sizeof(ModelRuntimeTriangle));
+        }
+        char* tex = reinterpret_cast<char*>(model->Textures) + m * 32;
+        if (!D3M_ReadAt(fp, fileSize, d.TextureNameOffset, tex, 32)) goto fail;
+        char nameCopy[33]; std::memcpy(nameCopy, tex, 32); nameCopy[32] = '\0';
+        char* us = std::strchr(nameCopy, '_');
+        if (us) {
+            unsigned char flags[4] = {};
+            bool valid = true; int count = 0;
+            for (int k = 1; k <= 4; ++k) {
+                const char c = us[k]; if (c == '.' || c == '\0') break;
+                if      (c == 'R') flags[0] = 1;
+                else if (c == 'H') flags[1] = 1;
+                else if (c == 'S') flags[2] = 1;
+                else if (c == 'N') flags[3] = 1;
+                else { valid = false; break; }
+                ++count;
+            }
+            if (valid && count) {
+                mesh->TextureFlags = BMD_ModelAlloc(model, 4);
+                if (!mesh->TextureFlags) goto fail;
+                std::memcpy(mesh->TextureFlags, flags, 4);
+            }
+        }
+    }
+
+    pos = h.TailOffset;
+    for (int a = 0; a < h.ActionCount; ++a) {
+        BmdFile::ActionHeader ah{};
+        if (!D3M_ReadAt(fp, fileSize, pos, &ah, sizeof(ah))) goto fail;
+        pos += sizeof(ah);
+        auto& action = reinterpret_cast<ModelAnimationAction*>(model->Actions)[a];
+        action.FrameCount = ah.FrameCount; action.LockPositions = ah.LockPositions;
+        if (ah.FrameCount < 0) goto fail;
+        if (ah.LockPositions) {
+            const std::uint32_t bytes = static_cast<std::uint32_t>(ah.FrameCount) * BmdFile::VectorBytes;
+            action.Positions = static_cast<float*>(BMD_ModelAlloc(model, bytes));
+            if (!action.Positions || !D3M_ReadAt(fp, fileSize, pos, action.Positions, bytes)) goto fail;
+            pos += bytes;
+        }
+    }
+    for (int b = 0; b < h.BoneCount; ++b) {
+        unsigned char dummy = 0;
+        if (!D3M_ReadAt(fp, fileSize, pos++, &dummy, 1)) goto fail;
+        auto& bone = reinterpret_cast<ModelAnimationBone*>(model->Bones)[b];
+        bone.Dummy = dummy;
+        if (dummy != 0) continue;
+        BmdFile::BoneHeader bh{};
+        if (!D3M_ReadAt(fp, fileSize, pos, &bh, sizeof(bh))) goto fail;
+        pos += sizeof(bh);
+        std::memcpy(bone.Name, bh.Name, sizeof(bone.Name)); bone.Parent = bh.Parent;
+        bone.Keys = static_cast<ModelAnimationKeys*>(BMD_ModelAlloc(model, h.ActionCount * sizeof(ModelAnimationKeys)));
+        if (!bone.Keys) goto fail;
+        std::memset(bone.Keys, 0, h.ActionCount * sizeof(ModelAnimationKeys));
+        for (int a = 0; a < h.ActionCount; ++a) {
+            auto& keys = bone.Keys[a];
+            const int frames = reinterpret_cast<ModelAnimationAction*>(model->Actions)[a].FrameCount;
+            const std::uint32_t bytes = static_cast<std::uint32_t>(frames) * BmdFile::VectorBytes;
+            keys.Positions = static_cast<float*>(BMD_ModelAlloc(model, bytes));
+            keys.EulerAngles = static_cast<float*>(BMD_ModelAlloc(model, bytes));
+            keys.Quaternions = static_cast<float*>(BMD_ModelAlloc(model, frames * 4 * sizeof(float)));
+            if (!keys.Positions || !keys.EulerAngles || !keys.Quaternions ||
+                !D3M_ReadAt(fp, fileSize, pos, keys.Positions, bytes) ||
+                !D3M_ReadAt(fp, fileSize, pos + bytes, keys.EulerAngles, bytes)) goto fail;
+            pos += bytes * 2;
+            for (int frame = 0; frame < frames; ++frame)
+                EulerToQuat(keys.EulerAngles + frame * 3, keys.Quaternions + frame * 4, 0, 0);
+        }
+    }
+    if (pos > h.TailOffset + h.TailBytes) goto fail;
+    BMD__FindNearTriangle(model);
+    MeshTopology::BumpDataEpoch();
+    if (direct && !ModelRing_EndLoad(type)) goto fail;
+    if (direct) s_ringAllocType = -1;
+    BMD__Init(model, '\0');
+    (void)path;
+    return true;
+
+fail:
+    if (direct) {
+        ModelRing_AbortLoad(type);
+        s_ringAllocType = -1;
+    }
+    DbgLogPublic("D3M model read/arena failure");
+    return false;
+}
 
 // ── BMD loaders ──────────────────────────────────────────────────────────────
 // BMD::Open @0x004423E0: archivo normalizado con mallas(+36), huesos(+38), acciones(+40).
@@ -59,17 +265,64 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
     int fileSize = (int)ftell(fp);
     fseek(fp, 0, SEEK_SET);
 
-    if (fileSize < 0x2a) {
+    if (fileSize < static_cast<int>(sizeof(BmdFile::Header))) {
         char diag[200];
         Platform::TextFormatTruncated(diag, sizeof(diag), Platform::TruncateText, "BMD::Open too-small: %s size=%d", local_4c, fileSize);
         DbgLogPublic(diag);
         fclose(fp);
         return;
     }
+    unsigned char fileMagic[4] = {};
+    if (fread(fileMagic, 1, sizeof(fileMagic), fp) == sizeof(fileMagic) &&
+        std::memcmp(fileMagic, "D3M\0", sizeof(fileMagic)) == 0) {
+        std::fseek(fp, 0, SEEK_SET);
+        (void)BMD_OpenD3M(model, fp, fileSize, local_4c);
+        fclose(fp);
+        return;
+    }
+    std::fseek(fp, 0, SEEK_SET);
     unsigned char *Buffer = (unsigned char *)operator_new(fileSize);
     if (!Buffer) { fclose(fp); return; }
-    fread(Buffer, 1, fileSize, fp);
+    const std::size_t readBytes = fread(Buffer, 1, fileSize, fp);
     fclose(fp);
+    if (readBytes != static_cast<std::size_t>(fileSize)) {
+        operator_delete(Buffer);
+        return;
+    }
+
+    const bool isD3M = fileSize >= static_cast<int>(sizeof(BmdFile::D3MHeader)) &&
+                       std::memcmp(Buffer, "D3M\0", 4) == 0;
+    BmdFile::D3MHeader d3mHeader{};
+    if (isD3M) {
+        std::memcpy(&d3mHeader, Buffer, sizeof(d3mHeader));
+        const std::uint64_t tableEnd = static_cast<std::uint64_t>(d3mHeader.MeshTableOffset) +
+                                       static_cast<std::uint64_t>(d3mHeader.MeshCount) * sizeof(BmdFile::D3MMesh);
+        const std::uint64_t tailEnd = static_cast<std::uint64_t>(d3mHeader.TailOffset) + d3mHeader.TailBytes;
+        if (d3mHeader.Version != 1 || d3mHeader.HeaderBytes != sizeof(d3mHeader) ||
+            d3mHeader.FileBytes != static_cast<std::uint32_t>(fileSize) ||
+            d3mHeader.MeshCount > 512 || d3mHeader.BoneCount > 512 || d3mHeader.ActionCount > 512 ||
+            d3mHeader.RuntimeBytes == 0 || (d3mHeader.RuntimeBytes & 31u) != 0 ||
+            d3mHeader.MeshTableOffset < sizeof(d3mHeader) || tableEnd > static_cast<std::uint32_t>(fileSize) ||
+            d3mHeader.TailOffset < tableEnd || tailEnd > static_cast<std::uint32_t>(fileSize) ||
+            D3M_Crc32(Buffer + sizeof(d3mHeader), fileSize - sizeof(d3mHeader)) != d3mHeader.Crc32) {
+            DbgLogPublic("D3M invalid header/CRC");
+            operator_delete(Buffer);
+            return;
+        }
+    }
+
+    const int modelType = ModelsBase && reinterpret_cast<std::uintptr_t>(model) >= ModelsBase
+        ? static_cast<int>((reinterpret_cast<std::uintptr_t>(model) - ModelsBase) / sizeof(BMD)) : -1;
+    bool directRingLoad = false;
+    if (isD3M && ModelRing_LoadRequested(modelType)) {
+        if (!ModelRing_BeginLoad(modelType, d3mHeader.RuntimeBytes)) {
+            ++g_ModelRingFailures;
+            operator_delete(Buffer);
+            return;
+        }
+        s_ringAllocType = modelType;
+        directRingLoad = true;
+    }
 
     // --- header ---
     // BMD v10: "BMD\x0A" + plain payload (97k original format)
@@ -80,9 +333,9 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
     //   Buffer reconstruyendo el header "BMD\x0C" + payload descifrado,
     //   de modo que el resto del parser (name en Buffer+4, counts en
     //   Buffer+0x24..) funciona sin cambios.
-    unsigned char verByte = Buffer[3];
-    if (Buffer[0] != 'B' || Buffer[1] != 'M' || Buffer[2] != 'D' ||
-        (verByte != 0x0A && verByte != 0x0C))
+    unsigned char verByte = isD3M ? 0x0A : Buffer[3];
+    if (!isD3M && (Buffer[0] != 'B' || Buffer[1] != 'M' || Buffer[2] != 'D' ||
+        (verByte != 0x0A && verByte != 0x0C)))
     {
         char line[160];
         Platform::TextFormatTruncated(line, sizeof(line), Platform::TruncateText,
@@ -138,8 +391,17 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
         fileSize = encSize + 4;
     }
 
-    BmdFile::Header fileHeader;
-    memcpy(&fileHeader, Buffer, sizeof(fileHeader));
+    BmdFile::Header fileHeader{};
+    if (isD3M) {
+        fileHeader.Signature[0] = 'B'; fileHeader.Signature[1] = 'M'; fileHeader.Signature[2] = 'D';
+        fileHeader.Version = 0x0A;
+        std::memcpy(fileHeader.Name, d3mHeader.Name, sizeof(fileHeader.Name));
+        fileHeader.MeshCount = static_cast<std::int16_t>(d3mHeader.MeshCount);
+        fileHeader.BoneCount = static_cast<std::int16_t>(d3mHeader.BoneCount);
+        fileHeader.ActionCount = static_cast<std::int16_t>(d3mHeader.ActionCount);
+    } else {
+        memcpy(&fileHeader, Buffer, sizeof(fileHeader));
+    }
     model->Version = fileHeader.Version;
     // El nombre se lee de Buffer+4 (Ghidra: puVar7+1 antes del body).
     memcpy(model->Name, fileHeader.Name, sizeof(fileHeader.Name));
@@ -198,18 +460,55 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
     const int nM = numMeshes > 0 ? numMeshes : 1;
     const int nB = numBones > 0 ? numBones : 1;
     const int nA = numActions > 0 ? numActions : 1;
-    model->Meshs = static_cast<BYTE*>(operator_new(nM * sizeof(ClothModelMesh)));
-    model->Bones = static_cast<BYTE*>(operator_new(nB * sizeof(ModelAnimationBone)));
-    model->Actions = static_cast<BYTE*>(operator_new(nA * sizeof(ModelAnimationAction)));
-    model->Textures = static_cast<BYTE*>(operator_new(nM * 32));
-    model->IndexTexture = static_cast<short*>(operator_new(nM * sizeof(std::int16_t)));
+    model->Meshs = static_cast<BYTE*>(BMD_ModelAlloc(model, nM * sizeof(ClothModelMesh)));
+    model->Bones = static_cast<BYTE*>(BMD_ModelAlloc(model, nB * sizeof(ModelAnimationBone)));
+    model->Actions = static_cast<BYTE*>(BMD_ModelAlloc(model, nA * sizeof(ModelAnimationAction)));
+    model->Textures = static_cast<BYTE*>(BMD_ModelAlloc(model, nM * 32));
+    model->IndexTexture = static_cast<short*>(BMD_ModelAlloc(model, nM * sizeof(std::int16_t)));
     int cursor = sizeof(BmdFile::Header);
 
     // Caras de archivo: 64 bytes; vista de ejecución: 36 bytes.
     for (int m = 0; m < numMeshes; ++m) {
         auto* mesh = reinterpret_cast<ClothModelMesh*>(model->Meshs) + m;
         BmdFile::MeshHeader header;
-        memcpy(&header, Buffer + cursor, sizeof(header)); cursor += sizeof(header);
+        const unsigned char* vertexSrc;
+        const unsigned char* normalSrc;
+        const unsigned char* texCoordSrc;
+        const unsigned char* triangleSrc;
+        const unsigned char* textureNameSrc;
+        if (isD3M) {
+            BmdFile::D3MMesh descriptor;
+            std::memcpy(&descriptor, Buffer + d3mHeader.MeshTableOffset + m * sizeof(descriptor), sizeof(descriptor));
+            header = {descriptor.VertexCount, descriptor.NormalCount, descriptor.TexCoordCount,
+                      descriptor.TriangleCount, descriptor.TextureIndex};
+            const std::uint64_t vEnd = static_cast<std::uint64_t>(descriptor.VerticesOffset) +
+                                       static_cast<std::uint64_t>(header.VertexCount) * BmdFile::VertexBytes;
+            const std::uint64_t nEnd = static_cast<std::uint64_t>(descriptor.NormalsOffset) +
+                                       static_cast<std::uint64_t>(header.NormalCount) * BmdFile::NormalBytes;
+            const std::uint64_t uvEnd = static_cast<std::uint64_t>(descriptor.TexCoordsOffset) +
+                                        static_cast<std::uint64_t>(header.TexCoordCount) * BmdFile::TexCoordBytes;
+            const std::uint64_t triEnd = static_cast<std::uint64_t>(descriptor.TrianglesOffset) +
+                                         static_cast<std::uint64_t>(header.TriangleCount) * BmdFile::TriangleBytes;
+            if (header.VertexCount < 0 || header.NormalCount < 0 || header.TexCoordCount < 0 || header.TriangleCount < 0 ||
+                vEnd > static_cast<std::uint32_t>(fileSize) || nEnd > static_cast<std::uint32_t>(fileSize) ||
+                uvEnd > static_cast<std::uint32_t>(fileSize) || triEnd > static_cast<std::uint32_t>(fileSize) ||
+                static_cast<std::uint64_t>(descriptor.TextureNameOffset) + 32 > static_cast<std::uint32_t>(fileSize)) {
+                operator_delete(Buffer);
+                return;
+            }
+            vertexSrc = Buffer + descriptor.VerticesOffset;
+            normalSrc = Buffer + descriptor.NormalsOffset;
+            texCoordSrc = Buffer + descriptor.TexCoordsOffset;
+            triangleSrc = Buffer + descriptor.TrianglesOffset;
+            textureNameSrc = Buffer + descriptor.TextureNameOffset;
+        } else {
+            memcpy(&header, Buffer + cursor, sizeof(header)); cursor += sizeof(header);
+            vertexSrc = Buffer + cursor; cursor += header.VertexCount * BmdFile::VertexBytes;
+            normalSrc = Buffer + cursor; cursor += header.NormalCount * BmdFile::NormalBytes;
+            texCoordSrc = Buffer + cursor; cursor += header.TexCoordCount * BmdFile::TexCoordBytes;
+            triangleSrc = Buffer + cursor; cursor += header.TriangleCount * BmdFile::TriangleBytes;
+            textureNameSrc = Buffer + cursor; cursor += 32;
+        }
         mesh->VertexCount = header.VertexCount;
         mesh->NormalCount = header.NormalCount;
         mesh->TexCoordCount = header.TexCoordCount;
@@ -219,19 +518,18 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
         const int vertexBytes = header.VertexCount * BmdFile::VertexBytes;
         const int normalBytes = header.NormalCount * BmdFile::NormalBytes;
         const int texCoordBytes = header.TexCoordCount * BmdFile::TexCoordBytes;
-        mesh->Vertices = static_cast<BYTE*>(operator_new(vertexBytes));
-        mesh->Normals = operator_new(normalBytes);
-        mesh->TexCoords = operator_new(texCoordBytes);
-        mesh->Triangles = static_cast<BYTE*>(operator_new(header.TriangleCount * sizeof(ModelRuntimeTriangle)));
-        memcpy(mesh->Vertices, Buffer + cursor, vertexBytes); cursor += vertexBytes;
-        memcpy(mesh->Normals, Buffer + cursor, normalBytes); cursor += normalBytes;
-        memcpy(mesh->TexCoords, Buffer + cursor, texCoordBytes); cursor += texCoordBytes;
+        mesh->Vertices = static_cast<BYTE*>(BMD_ModelAlloc(model, vertexBytes));
+        mesh->Normals = BMD_ModelAlloc(model, normalBytes);
+        mesh->TexCoords = BMD_ModelAlloc(model, texCoordBytes);
+        mesh->Triangles = static_cast<BYTE*>(BMD_ModelAlloc(model, header.TriangleCount * sizeof(ModelRuntimeTriangle)));
+        memcpy(mesh->Vertices, vertexSrc, vertexBytes);
+        memcpy(mesh->Normals, normalSrc, normalBytes);
+        memcpy(mesh->TexCoords, texCoordSrc, texCoordBytes);
         for (int f = 0; f < header.TriangleCount; ++f) {
-            memcpy(mesh->Triangles + f * sizeof(ModelRuntimeTriangle), Buffer + cursor, sizeof(ModelRuntimeTriangle));
-            cursor += BmdFile::TriangleBytes;
+            memcpy(mesh->Triangles + f * sizeof(ModelRuntimeTriangle), triangleSrc + f * BmdFile::TriangleBytes, sizeof(ModelRuntimeTriangle));
         }
         char* texSlot = reinterpret_cast<char*>(model->Textures) + m * 32;
-        memcpy(texSlot, Buffer + cursor, 32); cursor += 32;
+        memcpy(texSlot, textureNameSrc, 32);
         // TextureScript parse (BMD::Open + parsingTScript @ 0x40C190, fiel a IDA).
         // El nombre de textura puede llevar un marcador `_XYZ` (tras '_') con chars
         // R/H/S/N que activan flags de render por-mesh:
@@ -260,7 +558,7 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
                 if (valid && count > 0) ts4 = 1;
             }
             if (ts4) {
-                char *strObj = (char *)operator_new(4);
+                char *strObj = (char *)BMD_ModelAlloc(model, 4);
                 if (strObj) { strObj[0] = ts0; strObj[1] = ts1; strObj[2] = ts2; strObj[3] = ts3; }
                 mesh->TextureFlags = strObj;
             } else {
@@ -268,6 +566,8 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
             }
         }
     }
+
+    if (isD3M) cursor = static_cast<int>(d3mHeader.TailOffset);
 
     BMD__FindNearTriangle(thisPtr);
     // Nuevos buffers de malla: la caché de topología debe revalidar cualquier
@@ -284,7 +584,7 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
         actions[action].LockPositions = header.LockPositions;
         if (header.LockPositions != 0) {
             const int bytes = header.FrameCount * BmdFile::VectorBytes;
-            actions[action].Positions = static_cast<float*>(operator_new(bytes));
+            actions[action].Positions = static_cast<float*>(BMD_ModelAlloc(model, bytes));
             memcpy(actions[action].Positions, Buffer + cursor, bytes); cursor += bytes;
         }
     }
@@ -297,14 +597,14 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
             memcpy(&header, Buffer + cursor, sizeof(header)); cursor += sizeof(header);
             memcpy(bones[bone].Name, header.Name, sizeof(header.Name));
             bones[bone].Parent = header.Parent;
-            bones[bone].Keys = static_cast<ModelAnimationKeys*>(operator_new(numActions * sizeof(ModelAnimationKeys)));
+            bones[bone].Keys = static_cast<ModelAnimationKeys*>(BMD_ModelAlloc(model, numActions * sizeof(ModelAnimationKeys)));
             for (int action = 0; action < numActions; ++action) {
                 auto& entry = bones[bone].Keys[action];
                 const int frames = actions[action].FrameCount;
                 const int bytes = frames * BmdFile::VectorBytes;
-                entry.Positions = static_cast<float*>(operator_new(bytes));
-                entry.EulerAngles = static_cast<float*>(operator_new(bytes));
-                entry.Quaternions = static_cast<float*>(operator_new(frames * 4 * sizeof(float)));
+                entry.Positions = static_cast<float*>(BMD_ModelAlloc(model, bytes));
+                entry.EulerAngles = static_cast<float*>(BMD_ModelAlloc(model, bytes));
+                entry.Quaternions = static_cast<float*>(BMD_ModelAlloc(model, frames * 4 * sizeof(float)));
                 memcpy(entry.Positions, Buffer + cursor, bytes); cursor += bytes;
                 memcpy(entry.EulerAngles, Buffer + cursor, bytes); cursor += bytes;
                 for (int frame = 0; frame < frames; ++frame)
@@ -344,6 +644,10 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
     }
 
     operator_delete(Buffer);
+    if (directRingLoad) {
+        if (!ModelRing_EndLoad(modelType)) ModelRing_AbortLoad(modelType);
+        s_ringAllocType = -1;
+    }
     BMD__Init(thisPtr, '\0');
 }
 

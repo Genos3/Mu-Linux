@@ -146,13 +146,18 @@ PART_t* Part(CHARACTER& c, int part) {
     if (part == 9) return &c.Helper;
     return &c.Flag;
 }
-Sample PartSample(int slot, int index) {
-    Sample sample = CharacterSample(slot);
-    CHARACTER* character = Character(slot);
-    if (!character || !sample.live) return sample;
+Sample PartSample(int slot, int index, const Sample& characterSample, CHARACTER* character) {
+    if (!character || !characterSample.live) return characterSample;
     const PART_t& part = *Part(*character, index);
-    sample.live = part.Type != -1;
-    if (!sample.live) return sample;
+    if (part.Type == -1) return characterSample;
+    // Inherit owner identity/teleport state, but don't rebuild the full OBJECT
+    // sample for each of the eleven parts of this character.
+    Sample sample;
+    sample.live = true;
+    sample.owner = characterSample.owner;
+    sample.generation = characterSample.generation;
+    sample.key = characterSample.key;
+    sample.teleport = characterSample.teleport;
     sample.type = part.Type;
     // Cambiar nivel/opción/hueso sustituye la pieza aunque conserve el modelo.
     sample.detail = part.Level | (part.Option1 << 8) | (part.LinkBone << 16);
@@ -199,11 +204,14 @@ void Capture(bool begin) {
         if (!track.continuous || !SamePose(track.previous.pose,track.current.pose)) movingObjects.push_back(node);
     }
     for (int slot = 0; slot < 401; ++slot) {
-        if (begin) Begin(characters[slot], CharacterSample(slot), sameScene);
-        else End(characters[slot], CharacterSample(slot), sameScene);
+        CHARACTER* character = Character(slot);
+        const Sample characterSample = CharacterSample(slot);
+        if (begin) Begin(characters[slot], characterSample, sameScene);
+        else End(characters[slot], characterSample, sameScene);
         for (int part = 0; part < 11; ++part) {
-            if (begin) Begin(parts[slot][part], PartSample(slot, part), sameScene);
-            else End(parts[slot][part], PartSample(slot, part), sameScene);
+            const Sample partSample = PartSample(slot, part, characterSample, character);
+            if (begin) Begin(parts[slot][part], partSample, sameScene);
+            else End(parts[slot][part], partSample, sameScene);
         }
     }
     for (int slot = 0; slot < 1000; ++slot) {
@@ -288,7 +296,8 @@ bool RenderSnapshots_Character(int slot, float maximum, RenderPosePair& out) {
     return true;
 }
 bool RenderSnapshots_Part(int slot, int part, float maximum, RenderPosePair& out) {
-    if (slot < 0 || slot >= 401 || part < 0 || part >= 11 || !Read(parts[slot][part], PartSample(slot, part), out))
+    if (slot < 0 || slot >= 401 || part < 0 || part >= 11 ||
+        !Read(parts[slot][part], PartSample(slot, part, CharacterSample(slot), Character(slot)), out))
         return false;
     RenderPosePair owner;
     if (!RenderSnapshots_Character(slot, maximum, owner)) return false;

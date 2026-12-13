@@ -1,0 +1,14 @@
+Flycast serial.log analysis — 2026-12-12
+
+Source log: C:\Users\usuario\Desktop\my_folder\dev\guide\sources\flycast\bin\serial.log
+Build under test: D3M direct-stream diagnostic build.
+
+Findings:
+- Ring reservation repeatedly fails for object model ID 56, DOBJ record 2236, cell (11,8).
+- ID 56 maps to Data/Object1/MerchantAnimal01.d3m. Its D3M runtime arena request is 184,000 bytes; file size is 137,504 bytes.
+- At the first failure the ring had used 1,205,856/1,228,800 bytes. MakeRoom evicted unpinned entries, dropping usage to 430,080 bytes, but still did not find a suitable contiguous free extent. Retry failures happened with usage 393,056 bytes. This indicates pinned-block fragmentation, not a model larger than the whole ring.
+- The failed path occurs before D3M adjacency generation, so ID 56 is not stalling in the triangle-neighbor pass. All logged D3M adjacency begin/end pairs are complete.
+- No EXCEPTION, malloc/mALLOc error, or crash marker appears. The log ends with OBJSTREAM active=275 and FPS=0; that indicates severe slowdown, but does not by itself prove a hard crash.
+- Failed ring loads are skipped by ObjectsStream_Update, so this failure accounts for a missing object but alone does not explain long stretched triangles.
+
+A resident-block compaction fallback was added to the ring allocator. It packs ring-resident models, rebases model/mesh/action/bone pointers, bumps MeshTopology's data epoch, and retries the allocation without increasing ring capacity. The normal build succeeded; runtime confirmation is pending.

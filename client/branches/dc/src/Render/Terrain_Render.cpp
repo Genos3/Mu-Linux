@@ -18,21 +18,7 @@ extern void __cdecl CErrorReport_Write(void *buf, const char *msg);
 extern void __cdecl HashTable_Insert(void *ctx, void *obj, void *key);
 
 
-// ── Mejora INTENCIONAL del cliente final (cámara mejorada del DLL) — NO es 1:1 ─
-// El 0.97k culea objetos del mundo con CollisionRange (obj[+0xD0] ≈ -30 cross-
-// units), margen pensado para la cámara estrecha original.  La cámara final del
-// proyecto (DLL) muestra más área, lo que expone "popping" de estructuras
-// grandes (paredes, pilares, puente de Lorencia): su anchor sale del trapezoide
-// 2D mientras la parte alta del modelo sigue visible → el objeto entero
-// desaparece.  Ampliamos el margen de cull (Range más negativo = más lenient)
-// a un Range efectivo ≈ -300, mismo criterio que Mu 5.2 usa para objetos grandes
-// (ZzzObject.cpp: CollisionRange -300 para estructuras).  Verificado contra IDA:
-// el cull -30 es 1:1 con el 0.97k; esto es una desviación deliberada alineada a
-// la cámara final, NO un fix de bug del port.
-// Reduced from 270 to 30 for playable frame times: the old Range ≈ -300
-// accepted nearly every object in the 16x16 grid (~275 draw calls/frame).
-// The PC client uses -30; keep a small margin for large structures.
-static const float OBJECT_CULL_EXTRA_MARGIN = 30.0f;   // -30 - 30 = Range ≈ -60
+// Original 0.97k object frustum range: CollisionRange with no extra margin.
 
 static void Terrain_ProcessObjects(bool simulation)
 {
@@ -80,9 +66,7 @@ static void Terrain_ProcessObjects(bool simulation)
 
                         float ex = *(float*)(entity + 0x10) * 0.01f;
                         float ey = *(float*)(entity + 0x14) * 0.01f;
-                        // Range = z_offset + CollisionRange(obj[+0xD0]) - margen ampliado
-                        // (mejora intencional, ver OBJECT_CULL_EXTRA_MARGIN arriba).
-                        float ez = z_offset + *(float*)(entity + 0xd0) - OBJECT_CULL_EXTRA_MARGIN;
+                        float ez = z_offset + *(float*)(entity + 0xd0);
                         vis = TestFrustrum2D(ex, ey, ez);
                         // DESVIACION: distancia de dibujado; lejos, sólo el terreno.
                         if (vis && !DrawDistance::Detailed(*(float*)(entity + 0x10), *(float*)(entity + 0x14))) vis = 0;

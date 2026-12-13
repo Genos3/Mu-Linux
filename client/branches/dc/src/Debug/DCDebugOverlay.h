@@ -17,6 +17,8 @@
 
 // Per-frame counter. Reset by DCDebugHud_BeginFrame().
 extern unsigned int g_DcTrianglesThisFrame;
+extern unsigned int g_DcTransformedVertices;   // bone-skinned vertices this frame
+extern unsigned int g_DcProjectedVertices;     // vertices projected through MVP this frame
 extern unsigned int g_DcSubmitsThisFrame;
 
 // Phase timings in milliseconds (measured with the DC microsecond timer).

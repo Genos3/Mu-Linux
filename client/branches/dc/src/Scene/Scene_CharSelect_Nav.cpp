@@ -678,7 +678,7 @@ int __fastcall CWsctlc_nRecv(void *context)
 }
 
 // CWsctlc_GetReadMsg @ 0x0043E010 — NetContext_AllocSlot
-// Scans 300 packet slots (stride 0x2008) looking for a free slot (flag==1).
+// Scans SocketClientSlots packet slots (stride 0x2008) for a free slot (flag==1).
 // Si tiene éxito lo marca como usado (flag=0) y devuelve el puntero a su región de datos (+0x4024).
 // Returns NULL if no free slot is available.
 // IDA: CWsctlc::GetReadMsg (0x0043E010)
@@ -1449,7 +1449,7 @@ void* __cdecl STRUCT_ENCRYPT(void *ctx, void *chardata) { return nullptr; }
 // IDA live/raw: nullsub_2 (`retn 8`), not a send-queue drain.
 void Net_FlushQueue(void) {}
 
-// CPacketQueue_PushPacket @ 0x0043DF90 (38 lines) — Net_EnqueuePacket: copies packet into 300-slot queue
+// CPacketQueue_PushPacket @ 0x0043DF90 (38 lines) — Net_EnqueuePacket: copies into the bounded queue
 // Cola en this+0x401c, cada slot = 0x2008 bytes (flag de 4 bytes, largo de 4 bytes, 0x2000 de datos).
 // Returns: 0=success, 1=queue full, 2=packet too large.
 // IDA: sub_43DF90; 5.2: CPacketQueue::PushPacket (0x0043DF90)

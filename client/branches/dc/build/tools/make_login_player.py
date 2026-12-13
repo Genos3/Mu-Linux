@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make a small v10 player BMD for the DC login preview characters.
+"""Make a small D3M player asset for the DC login preview characters.
 
 player.bmd is BMD v12 (encrypted) and ~1.68 MB. On the DC's 16 MB heap its
 two parse buffers (encrypted + decrypted) cost ~3.4 MB and OOM. The login
@@ -10,6 +10,7 @@ enough to load during login.
 import struct
 import sys
 from pathlib import Path
+from convert_models import convert
 
 XOR = bytes([
     0xD1, 0x73, 0x52, 0xF6, 0xD2, 0x9A, 0xCB, 0x27,
@@ -34,7 +35,7 @@ def decrypt(data: bytes) -> bytes:
 
 def main() -> None:
     src = Path(sys.argv[1] if len(sys.argv) > 1 else "Data/Player/player.bmd")
-    dst = Path(sys.argv[2] if len(sys.argv) > 2 else "Data/Player/player_login.bmd")
+    dst = Path(sys.argv[2] if len(sys.argv) > 2 else "dc_assets/Data/Player/player_login.d3m")
     raw = src.read_bytes()
     dec = decrypt(raw)
 
@@ -82,10 +83,14 @@ def main() -> None:
                     out += dec[cursor:cursor + size]
                 cursor += frames[a] * 12 * 2
 
-    # Emit as v10 so the loader skips decryption entirely.
+    # Convert the trimmed v10 payload to the aligned DC container.
     out[3] = 0x0A
-    dst.write_bytes(out)
-    print(f"wrote {dst} ({len(out)} bytes, was {len(raw)})")
+    d3m = convert(bytes(out))
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(d3m)
+    # Remove the old generated login model left by the BMD-era asset pipeline.
+    dst.with_suffix(".bmd").unlink(missing_ok=True)
+    print(f"wrote {dst} ({len(d3m)} bytes, was {len(raw)})")
 
 
 if __name__ == "__main__":

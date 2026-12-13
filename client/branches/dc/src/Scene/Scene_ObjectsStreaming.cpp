@@ -209,6 +209,9 @@ void ObjectsStream_Update(float camX, float camY) {
                         s_typeFailed[type] = true;
                         s_typeFailedSeen[type] = true;
                     }
+                    MU_TRACE("OBJSTREAM: model failed record=%u type=%d cell=(%d,%d) ring=%u/%uKB",
+                             i, type, cx, cy, ModelRing_BytesUsed() / 1024,
+                             static_cast<unsigned>(ModelRing_Ready()) / 1024);
                     s_active[s_activeCount++] = static_cast<uint16_t>(i);
                     continue;
                 }

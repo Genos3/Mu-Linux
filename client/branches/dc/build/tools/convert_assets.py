@@ -5,10 +5,10 @@ Runs entirely inside branches/dc/build. Outputs a new Data tree (default:
 Data_dc) that can be fed to mkdcdisc via make-cdi.cmd.
 
 Formats (verified against the reconstruction's loaders):
+  *.BMD  = decrypt + split into 32-byte-aligned D3M mesh blocks on DC
   *.OZJ  = 24-byte Webzen prefix + JPEG      -> strip prefix -> JPEG -> pvrtex
   *.OZT  = 4-byte  Webzen prefix + 32bpp TGA -> strip prefix -> TGA   -> pvrtex
   *.WAV  = PCM                              -> wav2adpcm -t (AICA ADPCM)
-  *.BMD  = obfuscated, NOT compressed       -> copied verbatim (game decrypts it)
   other  (.ini/.txt/...)                    -> copied verbatim
 
 Usage:
@@ -152,6 +152,16 @@ def copy_other(src, out, log):
     return count
 
 
+def convert_models(src, out, log):
+    """Build aligned D3M assets; retain only non-model BMD data tables."""
+    tool = BUILD / "tools" / "convert_models.py"
+    result = subprocess.run([sys.executable, str(tool), str(src), str(out)],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    log.write(result.stdout.decode("utf-8", "replace"))
+    if result.returncode != 0:
+        raise RuntimeError("D3M model conversion failed")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", type=pathlib.Path, default=DEFAULT_SRC)
@@ -175,6 +185,7 @@ def main():
             log.write(f"stripped: {stripped}\n")
             copied = copy_other(args.src, args.out, log)
             log.write(f"copied unchanged: {copied}\n")
+            convert_models(args.src, args.out, log)
         if not args.no_textures and not args.sounds_only:
             ok, total = convert_textures(raw, args.out, args.limit, log)
             log.write(f"pvrtex: {ok}/{total}\n")

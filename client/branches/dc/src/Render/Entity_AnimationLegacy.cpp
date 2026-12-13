@@ -11,6 +11,7 @@
 #include "Entity/ObjectBounds.h"
 #include "Entity/ObjectPose.h"
 #include "Render/Skinning.h"
+#include "Debug/DCDebugOverlay.h"
 
 extern "C" void DbgLogPublic(const char* msg);
 extern void __cdecl operator_delete(void* ptr);
@@ -230,6 +231,7 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
         // causa (que el modelo y el BoneTransform no correspondan) con datos.
         const int nBonesGuard = (int)(short)*(short*)((char*)this_ + 0x22);
         for (intptr_t vi = 0; vi < vertCount; vi++) {
+            ++g_DcTransformedVertices;
             short* vs = (short*)((char*)(vi * 0x10) + (intptr_t)((ClothModelMesh*)(uintptr_t)meshPtr)->Vertices);
             const int boneIdx = (int)*vs;
             if (boneIdx < 0 || (nBonesGuard > 0 && boneIdx >= nBonesGuard) || boneIdx >= 200) {

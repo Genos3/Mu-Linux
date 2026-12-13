@@ -477,15 +477,15 @@ DWORD    LoginTokenBuf  = 0;
 // Layout: +0 vtable/flags, +4 g_bGameServerConnected, +8 SOCKET,
 //         +0xC send_buf[0x2000], +0x200C send_len, +0x2010 recv_buf[0x2000],
 //         +0x4010 recv_index, +0x4014 dispatch_flag, +0x4018 padding,
-//         +0x401C onwards: 300 packet slots × 0x2008 bytes each
+//         +0x401C onwards: SocketClientSlots packet slots × 0x2008 bytes each
 //                          (slot = 4-byte flag + 4-byte len + 0x2000 data)
-//         Total size = 0x401C + 300 * 0x2008 = 0x25BF04, round up to 0x260000.
-// IDA confirms 300 slots / stride 0x2008 in sub_43DF90 + CWsctlc::GetReadMsg.
+//         PC uses 300 slots; the DC build currently uses 32.
+// IDA confirms the 0x2008-byte slot stride in sub_43DF90 + CWsctlc::GetReadMsg.
 // Callers pass the literal 0x55ca160 as pointer — now redirected via macro in globals.h.
 //
-// Tiene que cubrir los 300 slots completos: si queda más chico, cualquier paquete
-// >12 bytes pisa los globals vecinos (p.ej. g_SimpleModulusSC, las claves Dec2) y
-// todo C3 falla con checksum mismatch.
+// Reader/writer loops use SocketClientSlots, so only the queue depth changes.
+// Each slot still holds one packet of up to 8 KB.
+//
 // IDA: SocketClient (0x055CA160)
 char     SocketClient[SocketClientSize] = {};
 
@@ -493,22 +493,34 @@ char     SocketClient[SocketClientSize] = {};
 // Lazy heap init for the terrain tables (256*256 / 256*256*3 floats). Called
 // from Terrain_Clear before any terrain use; no-op on other platforms.
 void DCEnsureTerrainTables() {
-    if (DC_TerrainNormalTable) return;
     // Water-wave offsets: needed for animated water. Streaming freed enough
     // RAM (objects + models) to keep this 256 KB table resident.
-    DC_WaterWaveHeightTable = new float[256 * 256]();
-    DC_TerrainLightAmbientBuf   = new float[256 * 256 * 3]();
-    DC_TerrainNormalTable       = new float[256 * 256 * 3]();
-    DC_BackTerrainHeight        = new float[256 * 256]();
-    DC_PrimaryTerrainLightStorage = new float[256 * 256 * 3]();
-    DC_TerrainLightData         = new float[256 * 256 * 3]();
-    DC_TerrainMappingAlpha      = new float[256 * 256]();
+    if (!DC_WaterWaveHeightTable) DC_WaterWaveHeightTable = new float[256 * 256]();
+    if (!DC_TerrainLightAmbientBuf) DC_TerrainLightAmbientBuf = new float[256 * 256 * 3]();
+    if (!DC_TerrainNormalTable) DC_TerrainNormalTable = new float[256 * 256 * 3]();
+    if (!DC_BackTerrainHeight) DC_BackTerrainHeight = new float[256 * 256]();
+    if (!DC_PrimaryTerrainLightStorage) DC_PrimaryTerrainLightStorage = new float[256 * 256 * 3]();
+    if (!DC_TerrainLightData) DC_TerrainLightData = new float[256 * 256 * 3]();
+    if (!DC_TerrainMappingAlpha) DC_TerrainMappingAlpha = new float[256 * 256]();
     // Noise table (256 KB, grass UV jitter) and grass-wind buffer (512 KB,
     // sway) were skipped in test-display mode to keep the heap free; that also
     // disabled the animated grass layer. Allocate them again, but with calloc
     // so a tight heap degrades to static grass instead of aborting on OOM.
-    DC_TerrainNoiseTable = static_cast<float*>(calloc(256 * 256, sizeof(float)));
-    DC_GrassWindWaveBuffer = static_cast<char*>(calloc(1, 0x80000));
+    if (!DC_TerrainNoiseTable)
+        DC_TerrainNoiseTable = static_cast<float*>(calloc(256 * 256, sizeof(float)));
+    if (!DC_GrassWindWaveBuffer)
+        DC_GrassWindWaveBuffer = static_cast<char*>(calloc(1, 0x80000));
+}
+
+// These two 768 KiB tables are inputs only to CreateTerrainLight(). The
+// computed TerrainLightData remains resident for rendering, so release the
+// source light image and generated normals as soon as map lighting is baked.
+// DCEnsureTerrainTables() recreates them on the next map load.
+void DCReleaseTerrainBuildTables() {
+    delete[] DC_TerrainLightAmbientBuf;
+    DC_TerrainLightAmbientBuf = nullptr;
+    delete[] DC_TerrainNormalTable;
+    DC_TerrainNormalTable = nullptr;
 }
 #endif
 // Static init: socket field must start as INVALID_SOCKET (0xFFFFFFFF)
@@ -2146,9 +2158,9 @@ DWORD   TerrainLodScale = 0;
 // MsToSeconds already defined above (terrain: reuse same address)
 
 // ── Model loader format strings ───────────────────────────────────────────────
-char    Fmt_BmdName[]    = "%s.bmd";
-char    Fmt_BmdNamePadZero[] = "%s0%d.bmd";
-char    Fmt_BmdNameNum[]  = "%s%d.bmd";
+char    Fmt_BmdName[]    = "%s.d3m";
+char    Fmt_BmdNamePadZero[] = "%s0%d.d3m";
+char    Fmt_BmdNameNum[]  = "%s%d.d3m";
 
 // ── Item/Skill/Gate data loader globals ──────────────────────────────────────
 BYTE*   ItemAttributeShadowTable = nullptr;    // Base de la tabla sombra de atributos de items.

@@ -2,7 +2,7 @@
 rem ============================================================================
 rem  prepare-dc-assets.cmd -- leave dc_assets\Data ready to be packed.
 rem
-rem  The DC client only loads pre-converted .dt PVR textures and the
+rem  The DC client loads pre-converted .dt textures, aligned .d3m models, and
 rem  pre-decrypted Terrain*.bin object streams. The PC tree (bin\Client\Data)
 rem  still boots but every texture load fails at runtime ("DTFAIL" in
 rem  serial.log): untextured terrain, blank HUD, no map objects.
@@ -34,8 +34,11 @@ if not "!RUN_FIXUPS!"=="1" (
 )
 
 echo [assets] running DC asset fixups...
-rem Login preview needs a trimmed player.bmd to fit the 16 MB heap.
-python tools/make_login_player.py dc_assets/Data/Player/player.bmd dc_assets/Data/Player/player_login.bmd
+rem Convert every model before generating the login-specific trimmed player.
+python tools/convert_models.py ../../../bin/Client/Data dc_assets/Data
+if errorlevel 1 goto :fail
+rem Login preview needs a trimmed player model to fit the 16 MB heap.
+python tools/make_login_player.py ../../../bin/Client/Data/Player/player.bmd dc_assets/Data/Player/player_login.d3m
 if errorlevel 1 goto :fail
 rem Alpha-preserving .dt variants for the ship rigging (.tga/.OZT sources).
 python tools/make_tga_variants.py

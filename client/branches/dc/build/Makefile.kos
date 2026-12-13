@@ -49,7 +49,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 # --- Flags -----------------------------------------------------------------
 CPPFLAGS += -I $(SRC_DIR) -I ../../../lib -DMU_SDL_FONTS -fno-strict-aliasing -D__DREAMCAST__
 CFLAGS   += -std=gnu17 -D__DREAMCAST__
-CXXFLAGS += -std=gnu++17
+CXXFLAGS += -std=gnu++17 -pipe
 
 KOS_DEPDIR ?= .build
 $(shell mkdir -p "$(KOS_DEPDIR)")

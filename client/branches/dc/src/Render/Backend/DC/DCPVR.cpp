@@ -649,9 +649,8 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
     // TA has no alpha-test, so drawing it opaque paints transparent texels
     // as solid quads (the grey/white "flowers" artifact). Blend with the
     // texture's own alpha so low-alpha foliage/flowers are simply skipped.
-    const bool hasAlpha = textured && TexHasAlpha(*tex);
-    const bool alphaCutout = g_alphaTest && hasAlpha;
-    bool translucent = g_blend || hasAlpha;
+    const bool alphaCutout = g_alphaTest && textured && TexHasAlpha(*tex);
+    bool translucent = g_blend || alphaCutout;
     for (std::size_t i = 0; i < count && !translucent; ++i)
         if (vertices[i].color[3] < 0.999f) translucent = true;
     // Glyph quads are solid coverage rectangles - opaque list avoids the

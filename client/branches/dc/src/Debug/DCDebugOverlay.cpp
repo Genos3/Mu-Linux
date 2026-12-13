@@ -14,6 +14,8 @@
 #endif
 
 unsigned int g_DcTrianglesThisFrame = 0;
+unsigned int g_DcTransformedVertices = 0;
+unsigned int g_DcProjectedVertices = 0;
 unsigned int g_DcSubmitsThisFrame = 0;
 
 float g_DcMsSimulation   = 0.0f;
@@ -29,6 +31,8 @@ void DCDebugHud_BeginFrame()
 {
     g_DcTrianglesThisFrame = 0;
     g_DcSubmitsThisFrame = 0;
+    g_DcTransformedVertices = 0;
+    g_DcProjectedVertices = 0;
 }
 
 void DCDebugHud_AddTriangles(unsigned int triangles)
@@ -82,6 +86,14 @@ void DCDebugHud_Draw()
     const int step = 18;
 
     // p2 must be 0: UI_RenderText turns non-zero into "centered" (style 2).
+    Platform::TextFormatSecure(line, "FPS: %.1f", FPS);
+    RenderText(4, y, line, maxWidth, 0, nullptr);
+    y += step;
+
+    Platform::TextFormatSecure(line, "Skin verts: %u", g_DcTransformedVertices);
+    RenderText(4, y, line, maxWidth, 0, nullptr);
+    y += step;
+
     Platform::TextFormatSecure(line, "Triangles/frame: %u", triangles);
     RenderText(4, y, line, maxWidth, 0, nullptr);
     y += step;

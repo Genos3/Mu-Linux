@@ -1,0 +1,6 @@
+Ring pressure/error capture
+
+Source: guide/workspace/images/bugs/ring_error.png
+Captured: 2026-12-12 12:34:59 local, Flycast diagnostic build.
+HUD: 12,024 triangles/frame; 275 objects; RAM 14.29 MB used; VRAM textures 3.22 MB; ring evictions 58; ring failures 3; ring occupancy 860/1200 KB; 291 submits; simulation 41.7 ms; scene 1216.3 ms; terrain 24.0 ms; objects 197.7 ms; total 1264.9 ms.
+Interpretation: confirms ring allocation failures and heavy streaming pressure. There is 340 KB total free at this snapshot, but the allocator may lack one sufficiently large free extent because live model types are pinned; requested model may also exceed the arena or runtime-size calculation. Failure path skips creating the object, so this alone does not prove it caused the stretched geometry. Need serial lines for OBJSTREAM model load begin/end and D3M adjacency begin/end to identify failing model or stall point.

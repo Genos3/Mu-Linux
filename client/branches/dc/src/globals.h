@@ -29,9 +29,12 @@ extern char*  DC_GrassWindWaveBuffer;
 #  define TerrainMappingAlpha         DC_TerrainMappingAlpha
 #  define GrassWindWaveBuffer         DC_GrassWindWaveBuffer
 void DCEnsureTerrainTables();
+void DCReleaseTerrainBuildTables();
 #  define MU_DC_TERRAIN_HEAP_INIT DCEnsureTerrainTables()
+#  define MU_DC_TERRAIN_HEAP_RELEASE DCReleaseTerrainBuildTables()
 #else
 #  define MU_DC_TERRAIN_HEAP_INIT do { } while (0)
+#  define MU_DC_TERRAIN_HEAP_RELEASE do { } while (0)
 #endif
 // globals.h — extern declarations for all Ghidra DAT_ globals.
 // Los tipos se infieren del contexto; el prefijo _DAT_ = alias float de la misma dirección.
@@ -414,7 +417,7 @@ extern DWORD   LoginTokenBuf;  // DAT_055ca050
 // CWsctlc_Startup/Net_Connect/Net_Disconnect pass the base address directly
 // (originalmente el literal 0x55ca160). Los campos se superponen al buffer:
 #if defined(__DREAMCAST__)
-constexpr int SocketClientSlots = 96;      // 300 -> 96 para caber en RAM (la cola drena cada frame)
+constexpr int SocketClientSlots = 32;      // 300 -> 32; saves about 512 KiB vs. 96
 #else
 constexpr int SocketClientSlots = 300;
 #endif
@@ -2136,9 +2139,9 @@ extern DWORD   TerrainLodScale;  // terrain LOD scale (float bits)  // _DAT_0838
 // MsToSeconds ya declarado arriba (1/1000, de ms a s, misma dirección)
 
 // ── Model loader format strings ───────────────────────────────────────────────
-extern char    Fmt_BmdName[];  // "%s.bmd" -- BMD resource name format  // DAT_0055a7f8
-extern char    Fmt_BmdNamePadZero[];  // "%s0%d.bmd" -- BMD resource name format (zero-padded index)  // DAT_0055a7ec
-extern char    Fmt_BmdNameNum[];  // "%s%d.bmd" -- BMD resource name format (indexed)  // DAT_0055a7e0
+extern char    Fmt_BmdName[];  // "%s.d3m" -- Dreamcast model path
+extern char    Fmt_BmdNamePadZero[];  // "%s0%d.d3m" -- Dreamcast model path
+extern char    Fmt_BmdNameNum[];  // "%s%d.d3m" -- Dreamcast model path
 
 // ── Item/Skill/Gate data loader globals ──────────────────────────────────────
 extern BYTE*   ItemAttributeShadowTable;       // Base de la tabla sombra de atributos de items.  // DAT_07cf1ff0

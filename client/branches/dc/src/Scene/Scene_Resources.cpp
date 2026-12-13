@@ -95,7 +95,7 @@ void Scene_LoadAccountResources(void)
   // Use a trimmed, pre-decrypted copy of player.bmd: the full v12 file needs
   // ~3.4 MB of peak buffers on the 16 MB DC heap and OOMs. The login scene
   // only needs a few animation slots.
-  BMD__Open(AsModel(ModelsBase) + 0x186, "Data\\Player\\", "player_login.bmd", 0);
+  BMD__Open(AsModel(ModelsBase) + 0x186, "Data\\Player\\", "player_login.d3m", 0);
   // player.bmd is skeleton-only (numMesh=0): the visible body is assembled
   // from five equipment BMDs per class, exactly like Model_Items.cpp does for
   // the world loader. Login used to load only ArmorClass, so the previews had
