@@ -60,7 +60,8 @@ struct OBJECT {
     int      AttackPoint;           // 0x0F4  5.2: AttackPoint[0]
     BYTE     _unk0F8[4];
     OBJECT*  Owner;                 // 0x0FC  IDA: CreateEffect (0x00460DC0)
-    BYTE     _unk100[5];
+    BYTE     _unk100[4];
+    BYTE     AI;                    // 0x104  estado de los efectos con IA (Tamachan)
     BYTE     CurrentAction;         // 0x105
     BYTE     PriorAction;           // 0x106
     BYTE     _unk107;
@@ -105,7 +106,7 @@ struct PART_t {
     BYTE     LinkBone;              // 0x04  hueso donde se cuelga
     BYTE     CurrentAction;         // 0x05
     BYTE     PriorAction;           // 0x06
-    BYTE     _unk07;
+    BYTE     Glow;                  // 0x07  color del Glow Crystal
     float    AnimationFrame;        // 0x08
     float    PriorAnimationFrame;   // 0x0C
     float    PlaySpeed;             // 0x10  IDA: RenderCharacter (alas, 1.0 / 0.25)
@@ -118,7 +119,7 @@ struct CHARACTER {
     BYTE     Class;                 // 0x1BC  (Class & 7) = clase, (Class >> 3) = 2da clase
     BYTE     Skin;                  // 0x1BD  IDA: SetCharacterScale (0x0045C050)
     WORD     Level;                 // 0x1BE
-    BYTE     _unk1C0;
+    BYTE     CtlCode;               // 0x1C0  nivel de GM enviado por el servidor
     char     ID[11];                // 0x1C1  nombre
     BYTE     _unk1CC[0x0E];
     short    GuildMarkIndex;        // 0x1DA  -1 = sin guild
@@ -214,6 +215,8 @@ static_assert(EntityOffset(0x195) == offsetof(OBJECT, ActionStart));
 static_assert(EntityOffset(0x198) == offsetof(OBJECT, DownAngle));
 static_assert(EntityOffset(0x2F6) == offsetof(CHARACTER, Damage));
 static_assert(EntityOffset(0x391) == offsetof(CHARACTER, CurrentSkill));
+static_assert(EntityOffset(0x104) == offsetof(OBJECT, AI));
+static_assert(EntityOffset(0x1C0) == offsetof(CHARACTER, CtlCode));
 constexpr int OBJECT_FIELD_SHIFT = (int)sizeof(void*) - 4;   // campos posteriores a Owner
 struct CHARACTER;
 #if UINTPTR_MAX == 0xFFFFFFFFu
@@ -245,6 +248,7 @@ MU_ASSERT_FIELD(OBJECT, Light, 0x0E8);
 MU_ASSERT_FIELD(OBJECT, AttackPoint, 0x0F4);
 MU_ASSERT_FIELD(OBJECT, Owner, 0x0FC);
 MU_ASSERT_FIELD(OBJECT, CurrentAction, 0x105);
+MU_ASSERT_FIELD(OBJECT, AI, 0x104);
 MU_ASSERT_FIELD(OBJECT, AnimationFrame, 0x108);
 MU_ASSERT_FIELD(OBJECT, EnableBoneMatrix, 0x110);
 MU_ASSERT_FIELD(OBJECT, BoneMatrices, 0x114);
@@ -262,10 +266,12 @@ MU_ASSERT_FIELD(OBJECT, SceneCell, 0x1B0);
 MU_ASSERT_FIELD(OBJECT, ScenePrevious, 0x1B4);
 MU_ASSERT_FIELD(OBJECT, SceneNext, 0x1B8);
 MU_ASSERT_FIELD(PART_t, LinkBone, 0x04);
+MU_ASSERT_FIELD(PART_t, Glow, 0x07);
 MU_ASSERT_FIELD(PART_t, AnimationFrame, 0x08);
 MU_ASSERT_FIELD(PART_t, PlaySpeed, 0x10);
 MU_ASSERT_FIELD(PART_t, Cloth, 0x14);
 MU_ASSERT_FIELD(CHARACTER, Class, 0x1BC);
+MU_ASSERT_FIELD(CHARACTER, CtlCode, 0x1C0);
 MU_ASSERT_FIELD(CHARACTER, Level, 0x1BE);
 MU_ASSERT_FIELD(CHARACTER, ID, 0x1C1);
 MU_ASSERT_FIELD(CHARACTER, GuildMarkIndex, 0x1DA);

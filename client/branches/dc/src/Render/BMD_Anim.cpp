@@ -42,18 +42,19 @@ bool __cdecl BMD__PlayAnimation(void *This, float *AnimationFrame, float *PriorA
     // when the frame reaches a terminal/loop boundary.
     bool stillPlaying = true;
     if (!This || !AnimationFrame) return true;
-    BYTE* self = (BYTE*)This;
-    if (AsModel(self)->NumActions == 0) return true;  // model has no animations
-    BYTE action = AsModel(self)->CurrentAction;
-    intptr_t actionsBase = (intptr_t)AsModel(self)->Actions;
-    // Guarda propia: actionsBase puede ser basura si el slot fue parcialmente
+    BMD* model = AsModel(This);
+    if (model->NumActions <= 0 || !model->Actions) return true;  // model has no animations
+    BYTE action = model->CurrentAction;
+    uintptr_t actionsAddress = reinterpret_cast<uintptr_t>(model->Actions);
+    // Guarda propia: la tabla puede ser basura si el slot fue parcialmente
     // inicializado (ej. particle pool con stale data). Sólo se descartan
     // direcciones bajas: en Linux x86 el heap puede estar por encima de 2 GB.
-    if ((uintptr_t)actionsBase < 0x100000u) return true;
+    if (actionsAddress < 0x100000u) return true;
     // DESVIACION: IDA indexa sin acotar; con una accion fuera de la tabla lee memoria ajena.
-    if (action >= AsModel(self)->NumActions) return true;
-    short* pAction = (short*)(actionsBase + action * sizeof(ModelAnimationAction));
-    short frameCount = *(short*)((BYTE*)pAction + 8);
+    if (action >= model->NumActions) return true;
+    const ModelAnimationAction& actionData =
+        reinterpret_cast<const ModelAnimationAction*>(model->Actions)[action];
+    short frameCount = actionData.FrameCount;
     if (frameCount <= 1) return true;
 
     int priorIntFrame = (int)*AnimationFrame;
@@ -66,10 +67,9 @@ bool __cdecl BMD__PlayAnimation(void *This, float *AnimationFrame, float *PriorA
     if (*AnimationFrame <= 0.0f) {
         *AnimationFrame = ((float)frameCount - 1.0f) + *AnimationFrame;
     }
-    char* actFlags = (char*)pAction;
-    if (actFlags[0] == '\0') {
+    if (actionData.Loop == 0) {
         // Looping action
-        int loopLen = (int)frameCount - (actFlags[10] != '\0' ? 1 : 0);
+        int loopLen = (int)frameCount - (actionData.LockPositions != 0 ? 1 : 0);
         if ((float)loopLen <= *AnimationFrame) {
             stillPlaying = false;
             int intF = (int)*AnimationFrame;
@@ -82,8 +82,8 @@ bool __cdecl BMD__PlayAnimation(void *This, float *AnimationFrame, float *PriorA
             *AnimationFrame = (float)frameCount - 0.01f;
         }
     }
-    AsModel(self)->CurrentAnimation = *AnimationFrame;
-    AsModel(self)->CurrentAnimationFrame = (short)(int)*AnimationFrame;
+    model->CurrentAnimation = *AnimationFrame;
+    model->CurrentAnimationFrame = (short)(int)*AnimationFrame;
     return stillPlaying;
 }
 
@@ -98,22 +98,17 @@ bool __cdecl BMD__PlayAnimation(void *This, float *AnimationFrame, float *PriorA
 extern "C" bool __cdecl CharacterAnimation(intptr_t c, intptr_t o)
 {
     short type = AsObject(o)->Type;
-    BYTE* model = (BYTE*)(uintptr_t)ModelsBase + BMD_STRIDE * type;
+    BMD* model = AsModel((uintptr_t)ModelsBase) + type;
     float speed = 0.0f;
 
-    // model+38 = actionCount (short). If the model has actions, look up speed
-    // for the current action (model+160 = active action byte) in the actions
-    // table (model+48 = ptr; stride 0x10; field +4 = speed).
-    // Note: offset semantics here are functional — they match what
-    // OpenMonsterModel writes to (and what works for monsters). Don't change.
-    short actionCount = *(short*)(model + 38);
+    // OpenMonsterModel writes the action table using this runtime layout.
+    short actionCount = model->NumActions;
     BYTE  modelAction = AsObject(o)->CurrentAction;  // entity[+0x105] — current action
-    intptr_t   actionsBase = (actionCount > 0) ? (intptr_t)((BMD*)(uintptr_t)(model))->Actions : 0;
-    if (actionCount > 0) {
-        if (actionsBase) {
-            speed = *(float*)(actionsBase + sizeof(ModelAnimationAction) * modelAction + 4);
-            if (speed < 0.0f) speed = 0.0f;
-        }
+    ModelAnimationAction* actions = reinterpret_cast<ModelAnimationAction*>(model->Actions);
+    if (actionCount > 0 && actions &&
+        reinterpret_cast<uintptr_t>(actions) >= 0x100000u && modelAction < actionCount) {
+        speed = actions[modelAction].Speed;
+        if (speed < 0.0f) speed = 0.0f;
         // c[847] (==entity[+0x34F]): "fast walk" flag → 1.5× for actions 3..4
         if (AsCharacter(c)->Change) {
             BYTE act = AsObject(o)->CurrentAction;
@@ -144,8 +139,9 @@ extern "C" bool __cdecl CharacterAnimation(intptr_t c, intptr_t o)
 
     // BMD__PlayAnimation(model, &frame, &priorFrame, &priorAction, speed) — advances frame.
     // (IDA passes 7 args incl. Pos=o+16, HeadAngle=o+28; our 5-arg variant ignores them.)
-    bool bPlaying = BMD__PlayAnimation((void*)model, (float*)(o + EntityOffset(264)), (float*)(o + EntityOffset(268)),
-                        (void*)(o + EntityOffset(262)), speed);
+    bool bPlaying = BMD__PlayAnimation(
+        model, &AsObject(o)->AnimationFrame, &AsObject(o)->PriorAnimationFrame,
+        &AsObject(o)->PriorAction, speed);
 
     return bPlaying;
 }

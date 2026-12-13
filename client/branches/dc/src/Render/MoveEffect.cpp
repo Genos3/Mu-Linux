@@ -107,10 +107,10 @@ constexpr float EffectTrailAlpha[] = { 0.6f, 0.5f, 0.4f, 0.3f };
 // caller cae a la cola comun (animacion del modelo, avance por +192 y
 // decremento de +96), igual que el `break` / LABEL_524 del 0.98j.
 //
-// Estados (+260): 0 baja hasta 5 sobre el suelo mirando al heroe;
-//                 1 sube hasta 40 mirando al heroe;
-//                 2 camina hacia +368 levantando polvo (particula 103);
-//                 3 se va: se hunde 5 por frame (lo pone el 0x0B de fin).
+// OBJECT::AI (0x104): 0 baja hasta 5 sobre el suelo mirando al heroe;
+//                     1 sube hasta 40 mirando al heroe;
+//                     2 camina hacia +368 levantando polvo (particula 103);
+//                     3 se va: se hunde 5 por frame (lo pone el 0x0B de fin).
 // En Atlans (World 7) se queda vivo; en cualquier otro mapa que no sea
 // Lorencia desaparece.
 //
@@ -118,17 +118,19 @@ constexpr float EffectTrailAlpha[] = { 0.6f, 0.5f, 0.4f, 0.3f };
 // Sound_LoadGameSamples).
 static void Tamachan_FaceHero(char *o)
 {
-    char *hero = (char *)Hero;
+    OBJECT* object = AsObject(o);
+    const OBJECT* hero = AsObject((uintptr_t)Hero);
     if (!hero) return;   // guard del port: el binario asume Hero
-    float target = CreateAngle(*(float *)(o + 16), *(float *)(o + 20),
-                                *(float *)(hero + 16), *(float *)(hero + 20));
-    float diff = target - *(float *)(o + 36);
-    if (diff > 5.0f)       *(float *)(o + 36) = *(float *)(o + 36) + 5.0f;
-    else if (diff < -5.0f) *(float *)(o + 36) = *(float *)(o + 36) - 5.0f;
+    float target = CreateAngle(object->Position[0], object->Position[1],
+                                hero->Position[0], hero->Position[1]);
+    float diff = target - object->Angle[2];
+    if (diff > 5.0f)       object->Angle[2] += 5.0f;
+    else if (diff < -5.0f) object->Angle[2] -= 5.0f;
 }
 
 static void Tamachan_Move(char *o, int life)
 {
+    OBJECT* object = AsObject(o);
     if (gMapManager.GetCurrentMap() == 7) {
         *(int *)(o + 96) = 10;
         return;
@@ -138,14 +140,14 @@ static void Tamachan_Move(char *o, int life)
         *o = 0;
         return;
     }
-    switch ((unsigned char)o[EntityOffset(260)]) {
+    switch ((unsigned char)object->AI) {
     case 0:
         if (life < 10) {
             *(int *)(o + 216) = 0;
             int state = rand() % 2 + 1;
-            o[EntityOffset(260)] = (char)state;
+            object->AI = (char)state;
             SetAction(AsObject(o), state);
-            if (o[EntityOffset(260)] == 2) goto walk;       // LABEL_312
+            if (object->AI == 2) goto walk;       // LABEL_312
             goto newLife;                     // LABEL_313
         }
         *(float *)(o + 24) = *(float *)(o + 60) + *(float *)(o + 216);
@@ -157,9 +159,9 @@ static void Tamachan_Move(char *o, int life)
     case 1:
         if (life < 10) {
             *(float *)(o + 216) = 40.0f;
-            o[EntityOffset(260)] = 0;
+            object->AI = 0;
             SetAction(AsObject(o), 0);
-            if (o[EntityOffset(260)] == 2) goto walk;
+            if (object->AI == 2) goto walk;
             goto newLife;
         }
         *(float *)(o + 24) = *(float *)(o + 60) + *(float *)(o + 216);
@@ -194,9 +196,9 @@ static void Tamachan_Move(char *o, int life)
                 ((float *)(o + EntityOffset(368)))[i] = rotated[i] + ((float *)(o + 52))[i];
             *(int *)(o + 96) = rand() % 100 + 50;
             int state = rand() % 3;
-            o[EntityOffset(260)] = (char)state;
+            object->AI = (char)state;
             SetAction(AsObject(o), state);
-            if (o[EntityOffset(260)] != 2) {
+            if (object->AI != 2) {
                 *(float *)(o + 192) = 0.0f;
                 *(float *)(o + 196) = 0.0f;
                 *(float *)(o + 200) = 0.0f;

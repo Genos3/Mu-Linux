@@ -205,7 +205,7 @@ void Recv_CharList(const BYTE* Msg, int Size)
         // entity+0x1BE = Level (WORD)
         AsCharacter(c)->Level = level;
         // entity+0x1C0 = CtlCode (BYTE)
-        c[EntityOffset(0x1C0)] = ctlCode;
+        AsCharacter(c)->CtlCode = ctlCode;
         char name[EntityName::Capacity];
         NetText::FromServer(name, sizeof(name), rec + 1, NAME);
         EntityName::Set(c, name);
@@ -528,7 +528,7 @@ void Recv_JoinMapServer(const BYTE* Msg, int bEncrypted)
     *(unsigned int *)&AsCharacter(heroPtr)->Object.Light[2] = 0x3e99999a;
     AsCharacter(heroPtr)->Skin = 0;
     AsCharacter(heroPtr)->PK = Msg[44];      // skill bonus / curse-of-equipment slot
-    heroPtr[EntityOffset(448)] = Msg[45];      // magic bonus / second-pwd flag
+    AsCharacter(heroPtr)->CtlCode = Msg[45];
     AsCharacter(heroPtr)->Object.Kind = 1;            // alive flag
     Hero = (char*)heroPtr;   // bind global Hero pointer
 

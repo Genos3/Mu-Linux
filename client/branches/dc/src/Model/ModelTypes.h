@@ -31,7 +31,8 @@ struct ModelAnimationBone {
     float BoundingBox[8][3];
 };
 struct ModelAnimationAction {
-    std::uint8_t Reserved[4];
+    std::uint8_t Loop;
+    std::uint8_t Reserved[3];
     float Speed;
     std::int16_t FrameCount;
     std::uint8_t LockPositions;
@@ -50,6 +51,7 @@ static_assert(offsetof(ModelAnimationBone, Parent) == 32);
 static_assert(offsetof(ModelAnimationBone, Dummy) == 34);
 static_assert(offsetof(ModelAnimationBone, Keys) == 36);
 static_assert(sizeof(ModelAnimationAction) == 12 + sizeof(void*));
+static_assert(offsetof(ModelAnimationAction, Loop) == 0);
 static_assert(offsetof(ModelAnimationAction, Speed) == 4);
 static_assert(offsetof(ModelAnimationAction, FrameCount) == 8);
 static_assert(offsetof(ModelAnimationAction, LockPositions) == 10);
@@ -167,7 +169,7 @@ constexpr std::size_t ModelActionByte(std::size_t x86) {
     return x86 / 16 * sizeof(ModelAnimationAction) + x86 % 16;
 }
 
-// Velocidad de la accion: Unknown0+4 del registro (x86: 16*accion + 4).
+// Velocidad de la acción, dentro del registro nativo.
 inline float& ModelActionSpeed(void* actions, int action) {
-    return reinterpret_cast<ModelAnimationAction*>(static_cast<char*>(actions) + action * sizeof(ModelAnimationAction))->Speed;
+    return static_cast<ModelAnimationAction*>(actions)[action].Speed;
 }
