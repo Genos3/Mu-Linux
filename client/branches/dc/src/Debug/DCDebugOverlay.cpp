@@ -86,7 +86,8 @@ void DCDebugHud_Draw()
     const int step = 18;
 
     // p2 must be 0: UI_RenderText turns non-zero into "centered" (style 2).
-    Platform::TextFormatSecure(line, "FPS: %.1f", FPS);
+    const float exactFps = (g_DcMsTotal > 0.01f) ? (1000.0f / g_DcMsTotal) : FPS;
+    Platform::TextFormatSecure(line, "FPS: %.2f", exactFps);
     RenderText(4, y, line, maxWidth, 0, nullptr);
     y += step;
 

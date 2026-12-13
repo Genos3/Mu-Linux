@@ -230,9 +230,11 @@ pvr_blend_mode_t ToPvrBlend(Gfx::Factor f)
 }
 struct alignas(8) Batch {
     pvr_poly_hdr_t hdr;          // own copy: the shared cache may evict a slot
-    std::vector<pvr_vertex_t> verts;
+    uint32_t offset = 0;
+    uint32_t count = 0;
 };
 std::vector<Batch> g_opaque, g_translucent;
+std::vector<pvr_vertex_t> g_opVerts, g_trVerts;
 void Emit(std::vector<pvr_vertex_t>& out, const float* xyz, const float* uv, uint32_t argb, bool eol)
 {
     pvr_vertex_t v;
@@ -248,27 +250,26 @@ void Emit(std::vector<pvr_vertex_t>& out, const float* xyz, const float* uv, uin
     v.argb = argb; v.oargb = 0;
     out.push_back(v);
 }
-void FlushList(pvr_list_t list, std::vector<Batch>& batches)
+void FlushList(pvr_list_t list, std::vector<Batch>& batches, std::vector<pvr_vertex_t>& verts)
 {
-    if (batches.empty()) return;
+    if (batches.empty()) { verts.clear(); return; }
     pvr_list_begin(list);
     for (const Batch& batch : batches) {
-        if (batch.verts.empty()) continue;
+        if (batch.count == 0) continue;
         // Direct rendering (bruces_balls method): submit the polygon header
         // via the SH4 store queues (shazam) and each vertex via pvr_dr_target/
         // pvr_dr_commit. pvr_prim() is deliberately NOT used (too slow).
         submit_polygon_header(&batch.hdr);
-        for (const pvr_vertex_t& v : batch.verts) {
+        const pvr_vertex_t* vptr = verts.data() + batch.offset;
+        for (uint32_t i = 0; i < batch.count; ++i) {
             pvr_vertex_t* pv = (pvr_vertex_t*)pvr_dr_target();
-            *pv = v;
+            *pv = vptr[i];
             pvr_dr_commit(pv);
         }
     }
     pvr_list_finish();
-    // Free the batch buffers every frame. A reuse pool corrupted the KOS heap
-    // (mutex assertion inside Submit's push_back during camera movement), so
-    // accept the per-frame allocation churn instead.
     batches.clear();
+    verts.clear();
 }
 } // namespace
 
@@ -300,6 +301,8 @@ void DCPVR_SceneBegin()
     if (!s_listsReserved) {
         g_opaque.reserve(256);
         g_translucent.reserve(256);
+        g_opVerts.reserve(16384);
+        g_trVerts.reserve(8192);
         s_listsReserved = true;
     }
     pvr_scene_begin();
@@ -308,8 +311,8 @@ void DCPVR_SceneBegin()
 void DCPVR_SceneFinish()
 {
     if (!g_sceneOpen) return;
-    FlushList(PVR_LIST_OP_POLY, g_opaque);
-    FlushList(PVR_LIST_TR_POLY, g_translucent);
+    FlushList(PVR_LIST_OP_POLY, g_opaque, g_opVerts);
+    FlushList(PVR_LIST_TR_POLY, g_translucent, g_trVerts);
     pvr_scene_finish();
     g_sceneOpen = false;
 }
@@ -758,6 +761,10 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
     // grow/reallocate the buffer. Clipping can add a few vertices, so allow a
     // small margin. The vector is still freed with the batch each frame (the
     // old batch pool caused KOS heap corruption).
+    std::vector<pvr_vertex_t>& batchVerts = (overlay || translucent) ? g_trVerts : g_opVerts;
+    const uint32_t batchStart = static_cast<uint32_t>(batchVerts.size());
+    static std::vector<pvr_vertex_t> wireVerts;
+    wireVerts.clear();
     {
         std::size_t estimated = 0;
         switch (mode) {
@@ -768,7 +775,7 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
         case 8: estimated = count / 2 > 1 ? ((count / 2) - 1) * 6 : 0; break;
         default: break;
         }
-        batch.verts.reserve(estimated + 32);
+        batchVerts.reserve(batchStart + estimated + 32);
     }
 
     // Optional magenta wireframe. The textured triangles above are still
@@ -865,10 +872,10 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
             const float v1[3] = {q[0] + nx, q[1] + ny, 1.0f};
             const float v2[3] = {p[0] - nx, p[1] - ny, 1.0f};
             const float v3[3] = {q[0] - nx, q[1] - ny, 1.0f};
-            Emit(wire.verts, v0, uv, kWireArgb, false);
-            Emit(wire.verts, v1, uv, kWireArgb, false);
-            Emit(wire.verts, v2, uv, kWireArgb, false);
-            Emit(wire.verts, v3, uv, kWireArgb, true);
+            Emit(wireVerts, v0, uv, kWireArgb, false);
+            Emit(wireVerts, v1, uv, kWireArgb, false);
+            Emit(wireVerts, v2, uv, kWireArgb, false);
+            Emit(wireVerts, v3, uv, kWireArgb, true);
         };
         edge(a, b); edge(b, c); edge(c, a);
     };
@@ -876,13 +883,33 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
     // One vertex promoted to clip space, carrying the interpolants needed to
     // rebuild a clipped edge exactly (position for shadows, uv/colour for the
     // raster).
-    struct ClipVertex { float clip[4], position[3], uv[4], color[4]; };
+    struct ClipVertex {
+        float clip[4], position[3], uv[4], color[4];
+        float screen[3];
+        uint32_t argb;
+        uint8_t mask;
+    };
+    const bool farClip = DcFarPlaneClip != 0;
     auto toClip = [&](const Vertex& v) {
         ClipVertex c;
         transform(v.position, c.clip);
         std::memcpy(c.position, v.position, sizeof(c.position));
         std::memcpy(c.uv, v.uv, sizeof(c.uv));
         std::memcpy(c.color, v.color, sizeof(c.color));
+        const float cw = c.clip[3];
+        uint8_t mask = 0;
+        if (cw <= 0.0f) mask |= 64;
+        if (c.clip[2] + cw < 0.0f) mask |= 1;
+        if (c.clip[0] + cw < 0.0f) mask |= 2;
+        if (cw - c.clip[0] < 0.0f) mask |= 4;
+        if (c.clip[1] + cw < 0.0f) mask |= 8;
+        if (cw - c.clip[1] < 0.0f) mask |= 16;
+        if (farClip && cw - c.clip[2] < 0.0f) mask |= 32;
+        c.mask = mask;
+        if (mask == 0) {
+            divide(c.clip, c.screen);
+            c.argb = depthView ? ZArgb(c.screen[2]) : ToArgb(c.color);
+        }
         return c;
     };
 
@@ -911,7 +938,7 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
     auto emitClip = [&](const ClipVertex& c, bool eol) {
         float p[3];
         divide(c.clip, p);
-        Emit(batch.verts, p, c.uv, depthView ? ZArgb(p[2]) : ToArgb(c.color), eol);
+        Emit(batchVerts, p, c.uv, depthView ? ZArgb(p[2]) : ToArgb(c.color), eol);
     };
 
     // Frustum planes in homogeneous clip space (inside = dot >= 0):
@@ -934,7 +961,6 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
         {0, 1,  0, 1}, {0, -1, 0, 1},
         {0, 0, -1, 1},
     };
-    const bool farClip = DcFarPlaneClip != 0;
     const int planeCount = farClip ? 6 : 5;
     auto planeDist = [](const float* c, const float* p) {
         return c[0] * p[0] + c[1] * p[1] + c[2] * p[2] + c[3] * p[3];
@@ -946,29 +972,20 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
         const ClipVertex& a = s_clips[ia];
         const ClipVertex& b = s_clips[ib];
         const ClipVertex& c = s_clips[ic];
-        const ClipVertex in[3] = {a, b, c};
-        // Fast path: the whole triangle is already inside every enabled plane
-        // (the common case for on-screen geometry).
-        bool fast = true;
-        for (int i = 0; i < 3 && fast; ++i) {
-            const float* q = in[i].clip;
-            fast = q[3] > 0.0f && std::fabs(q[0]) <= q[3] && std::fabs(q[1]) <= q[3] &&
-                   planeDist(kPlanes[0], q) >= 0.0f &&
-                   (!farClip || planeDist(kPlanes[5], q) >= 0.0f);
-        }
-        if (fast) {
-            float pa[3], pb[3], pc[3];
-            divide(in[0].clip, pa); divide(in[1].clip, pb); divide(in[2].clip, pc);
-            Emit(batch.verts, pa, a.uv, depthView ? ZArgb(pa[2]) : ToArgb(a.color), false);
-            Emit(batch.verts, pb, b.uv, depthView ? ZArgb(pb[2]) : ToArgb(b.color), false);
-            Emit(batch.verts, pc, c.uv, depthView ? ZArgb(pc[2]) : ToArgb(c.color), eol);
-            if (wireframe) addWire(pa, pb, pc);
+        // Fast path: all 3 vertices inside every enabled plane (already divided + packed).
+        if ((a.mask | b.mask | c.mask) == 0) {
+            Emit(batchVerts, a.screen, a.uv, a.argb, false);
+            Emit(batchVerts, b.screen, b.uv, b.argb, false);
+            Emit(batchVerts, c.screen, c.uv, c.argb, eol);
+            if (wireframe) addWire(a.screen, b.screen, c.screen);
             return;
         }
+        // Trivial reject: all 3 vertices outside the same frustum plane.
+        if ((a.mask & b.mask & c.mask) != 0) return;
         // Clip the triangle against the side + near planes (Sutherland-Hodgman).
         // A triangle can gain at most one vertex per plane, so 10 slots suffice.
         ClipVertex bufA[10], bufB[10];
-        bufA[0] = in[0]; bufA[1] = in[1]; bufA[2] = in[2];
+        bufA[0] = a; bufA[1] = b; bufA[2] = c;
         ClipVertex* src = bufA;
         ClipVertex* dst = bufB;
         int n = 3;
@@ -1046,9 +1063,18 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
     // submitted into OP, which draws before every 3D translucent poly.
     // In wireframe mode the filled/textured triangles are suppressed; only
     // the magenta edges are submitted.
-    if (!batch.verts.empty() && !wireframe)
-        ((overlay || translucent) ? g_translucent : g_opaque).push_back(std::move(batch));
-    if (!wire.verts.empty()) g_translucent.push_back(std::move(wire));
+    batch.offset = batchStart;
+    batch.count = static_cast<uint32_t>(batchVerts.size()) - batchStart;
+    if (batch.count > 0 && !wireframe)
+        ((overlay || translucent) ? g_translucent : g_opaque).push_back(batch);
+    else if (wireframe && batch.count > 0)
+        batchVerts.resize(batchStart);
+    if (!wireVerts.empty()) {
+        wire.offset = static_cast<uint32_t>(g_trVerts.size());
+        wire.count = static_cast<uint32_t>(wireVerts.size());
+        g_trVerts.insert(g_trVerts.end(), wireVerts.begin(), wireVerts.end());
+        g_translucent.push_back(wire);
+    }
 }
 
 void Submit(unsigned mode, const Vertex* vertices, std::size_t count)
@@ -1096,7 +1122,10 @@ bool Draw(const Input& input) {
         color[3] = input.alpha < 1.0f ? input.alpha : 1.0f;
     }
 
-    std::vector<BufferedDraw::Vertex> corners(mesh->corners.size());
+    // Reuse a 32-byte aligned scratch buffer to avoid ~300 heap allocations/frame.
+    static std::vector<BufferedDraw::Vertex> cornersScratch;
+    cornersScratch.resize(mesh->corners.size());
+    BufferedDraw::Vertex* corners = cornersScratch.data();
     for (std::size_t i = 0; i < mesh->corners.size(); ++i) {
         const auto& c = mesh->corners[i];
         auto& v = corners[i];
@@ -1115,7 +1144,7 @@ bool Draw(const Input& input) {
     // projects each corner once instead of re-transforming the same vertex
     // 2-6 times after expanding indices into a temporary triangle vector.
     BufferedDraw::Flush();   // keep draw order: submit anything still pending
-    BufferedDraw::GL::SubmitCore(4 /* GL_TRIANGLES */, corners.data(), corners.size(),
+    BufferedDraw::GL::SubmitCore(4 /* GL_TRIANGLES */, corners, mesh->corners.size(),
                                  mesh->indices.data(), mesh->indices.size());
     const auto& last = corners[mesh->indices.back()];
     SetCurrent(last.color, last.uv);

@@ -2256,7 +2256,7 @@ extern int     LevelThreshArrayUpper;   // level threshold array upper (index by
 // LightTransform pool (see globals.cpp). Backed by g_BoneLightBuf.
 // BoneLightData es un lvalue char en el offset 0 del buffer; &BoneLightData + k avanza
 // k bytes (aritmética de bytes) — lo exigen los accesos de BMD_DrawMesh.cpp.
-extern char    g_BoneLightBuf[kSkinPoolSlots * kMeshVertStride * 12];  // per-vertex light accumulation buffer
+extern char    g_BoneLightBuf[kMeshVertStride * 12];  // per-vertex light accumulation buffer (single active mesh)
 #define BoneLightData  (*(char*)(g_BoneLightBuf + 0))  // DAT_060db65c
 // Chrome UV scratch — backed by g_ChromeUVBuf. &ChromeUvData = &g_ChromeUVBuf[0]
 // (float*). (&ChromeUvData)[i] = g_ChromeUVBuf[i]; +1 float = V slot (old d60).

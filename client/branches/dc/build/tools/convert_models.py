@@ -13,10 +13,12 @@ import struct
 import zlib
 
 MAGIC = b"D3M\0"
-VERSION = 1
+VERSION = 2
 HEADER_BYTES = 96
 HEADER = struct.Struct("<4sHHIHHHHIIIII32s24s")
-MESH = struct.Struct("<hhhhhIIIIIH")
+MESH = struct.Struct("<hhhhhIIIIIIH")
+MESHLET = struct.Struct("<IIHHI")
+MESHLET_VERTICES = 64
 XOR_KEY = bytes((0xD1, 0x73, 0x52, 0xF6, 0xD2, 0x9A, 0xCB, 0x27,
                  0x3E, 0xAF, 0x59, 0x31, 0x37, 0xB3, 0xE7, 0xA2))
 
@@ -85,7 +87,7 @@ def transform_point(p, m):
             m[10] * p[2] + m[9] * p[1] + m[8] * p[0] + m[11])
 
 
-def runtime_arena_bytes(meshes, actions, bone_dummies, mesh_names) -> int:
+def runtime_arena_bytes(meshes, actions, bone_dummies, mesh_names, meshlets) -> int:
     total = 0
     def alloc(size: int) -> None:
         nonlocal total
@@ -93,13 +95,17 @@ def runtime_arena_bytes(meshes, actions, bone_dummies, mesh_names) -> int:
     nm = max(len(meshes), 1)
     na = max(len(actions), 1)
     nb = max(len(bone_dummies), 1)
-    # DC runtime structure sizes: ClothModelMesh=40, ModelAction=16,
-    # ModelBone=140, ModelAnimationKeys=12 (all SH4 pointers are 32-bit).
+    # DC runtime structure sizes: ClothModelMesh=40, ModelAction=16, ModelBone=140,
+    # ModelAnimationKeys=12 (all SH4 pointers are 32-bit). Meshlet=12.
     alloc(nm * 40); alloc(nb * 140); alloc(na * 16)
     alloc(nm * 32); alloc(nm * 2)
-    for (counts, parts), tex_name in zip(meshes, mesh_names):
+    for (counts, parts), tex_name, clusters in zip(meshes, mesh_names, meshlets):
         vc, nc, uvc, tc, _ = counts
         alloc(vc * 16); alloc(nc * 20); alloc(uvc * 8); alloc(tc * 36)
+        alloc(len(clusters) * 12)          # Meshlet descriptors
+        for vertex_map, local_indices in clusters:
+            alloc(len(vertex_map) * 2)
+            alloc(len(local_indices) * 2)
         marker = tex_name.split(b"\0", 1)[0].decode("ascii", "ignore").split("_", 1)
         if len(marker) == 2:
             flags = marker[1].split(".", 1)[0][:4]
@@ -205,18 +211,68 @@ def convert(data: bytes) -> bytes:
             bones.append(None)
     tail = raw[tail_start:cursor]
 
-    runtime_bytes = runtime_arena_bytes(meshes, actions, bone_dummies, mesh_names)
+    # Split each mesh into meshlets of at most MESHLET_VERTICES distinct source
+    # vertices. A meshlet stores a compact source-vertex map and local triangle
+    # indices; bounds are intentionally omitted (no culling).
+    meshlets = []
+    for (counts, parts) in meshes:
+        face_count = counts[3]
+        faces = parts[3]
+        clusters = []          # (vertex_map list, local indices list)
+        cluster_sets = []
+        for face in range(face_count):
+            base = face * 64
+            vertex_count = faces[base]
+            # MeshTopology.cpp:63 - position index is at face+2, not face+10
+            # (that field is the normal index).
+            sources = [struct.unpack_from("<h", faces, base + 2 + i * 2)[0]
+                       for i in range(vertex_count)]
+            slot = None
+            for index, used in enumerate(cluster_sets):
+                if len(used | set(sources)) <= MESHLET_VERTICES:
+                    slot = index
+                    break
+            if slot is None:
+                cluster_sets.append(set())
+                clusters.append(([], []))
+                slot = len(clusters) - 1
+            vertex_map, local_indices = clusters[slot]
+            used = cluster_sets[slot]
+            for source in sources:
+                if source not in used:
+                    used.add(source)
+                    vertex_map.append(source)
+            local_indices.extend(vertex_map.index(source) for source in sources)
+        meshlets.append(clusters)
+
+    runtime_bytes = runtime_arena_bytes(meshes, actions, bone_dummies, mesh_names, meshlets)
 
     table_offset = HEADER_BYTES
     out = bytearray(HEADER_BYTES + mesh_count * MESH.size)
     descriptors = []
-    for counts, parts in meshes:
+    for (counts, parts), clusters in zip(meshes, meshlets):
         offsets = []
         for part in parts:
             out.extend(b"\0" * (align32(len(out)) - len(out)))
             offsets.append(len(out))
             out.extend(part)
-        descriptors.append(MESH.pack(*counts, *offsets, 0))
+        out.extend(b"\0" * (align32(len(out)) - len(out)))
+        meshlet_table = len(out)
+        offsets.append(meshlet_table)
+        out.extend(b"\0" * (len(clusters) * MESHLET.size))
+        records = []
+        for vertex_map, local_indices in clusters:
+            out.extend(b"\0" * (align32(len(out)) - len(out)))
+            vertex_map_offset = len(out)
+            out.extend(struct.pack("<%dH" % len(vertex_map), *vertex_map) if vertex_map else b"")
+            out.extend(b"\0" * (align32(len(out)) - len(out)))
+            indices_offset = len(out)
+            out.extend(struct.pack("<%dH" % len(local_indices), *local_indices) if local_indices else b"")
+            records.append((vertex_map_offset, indices_offset, len(vertex_map), len(local_indices)))
+        for index, (vm, ix, vc, ic) in enumerate(records):
+            struct.pack_into(MESHLET.format, out, meshlet_table + index * MESHLET.size,
+                             vm, ix, vc, ic, 0)
+        descriptors.append(MESH.pack(*counts, *offsets, len(clusters)))
     out.extend(b"\0" * (align32(len(out)) - len(out)))
     tail_offset = len(out)
     out.extend(tail)

@@ -33,7 +33,6 @@ struct ModelAnimationBone {
 struct ModelAnimationAction {
     std::uint8_t Reserved[4];
     float Speed;
-    std::uint8_t Unknown0[3];
     std::int16_t FrameCount;
     std::uint8_t LockPositions;
     std::uint8_t Padding11;

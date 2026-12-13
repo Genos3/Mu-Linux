@@ -4,6 +4,17 @@
 #include <type_traits>
 
 struct OBJECT;
+// D3M v2 meshlet: compact source-vertex map and local triangle indices.
+// Stored in a sidecar table so ClothModelMesh stays 40 bytes (0x28).
+struct Meshlet {
+    const std::uint16_t* VertexMap;
+    const std::uint16_t* Indices;
+    std::uint16_t VertexCount, IndexCount;
+};
+struct ClothModelMesh;
+void BMD_SetMeshlets(const ClothModelMesh* mesh, const Meshlet* meshlets, int count);
+const Meshlet* BMD_GetMeshlets(const ClothModelMesh* mesh, int* outCount);
+void BMD_ClearMeshlets(const ClothModelMesh* meshes, int meshCount);
 // Contratos de ejecución de la tela 0.97k, sin representación en disco/red.
 // IDA: 0x407950, 0x407E50, 0x407FE0, 0x408130, 0x4093E0 y 0x449840.
 #pragma pack(push, 1)

@@ -47,7 +47,14 @@ struct D3MMesh {
     std::int16_t VertexCount, NormalCount, TexCoordCount, TriangleCount, TextureIndex;
     std::uint32_t VerticesOffset, NormalsOffset, TexCoordsOffset;
     std::uint32_t TrianglesOffset, TextureNameOffset;
-    std::uint16_t Reserved;
+    // v2 only: meshlet descriptor table (compact vertex map + local indices).
+    std::uint32_t MeshletsOffset;
+    std::uint16_t MeshletCount;
+};
+struct D3MMeshlet {
+    std::uint32_t VertexMapOffset, IndicesOffset;
+    std::uint16_t VertexCount, IndexCount;
+    std::uint32_t Reserved;
 };
 #pragma pack(pop)
 static_assert(sizeof(Header) == 42 && offsetof(Header, Name) == 4);
@@ -56,7 +63,9 @@ static_assert(sizeof(MeshHeader) == 10 && offsetof(MeshHeader, TextureIndex) == 
 static_assert(sizeof(ActionHeader) == 3 && offsetof(ActionHeader, LockPositions) == 2);
 static_assert(sizeof(BoneHeader) == 34 && offsetof(BoneHeader, Parent) == 32);
 static_assert(sizeof(D3MHeader) == 96 && offsetof(D3MHeader, RuntimeBytes) == 36 && offsetof(D3MHeader, Name) == 40);
-static_assert(sizeof(D3MMesh) == 32 && offsetof(D3MMesh, VerticesOffset) == 10);
+static_assert(sizeof(D3MMesh) == 36 && offsetof(D3MMesh, VerticesOffset) == 10 &&
+              offsetof(D3MMesh, MeshletsOffset) == 30);
+static_assert(sizeof(D3MMeshlet) == 16 && offsetof(D3MMeshlet, IndicesOffset) == 4);
 static_assert(alignof(Header) == 1 && alignof(MeshHeader) == 1 && alignof(ActionHeader) == 1 && alignof(BoneHeader) == 1);
 static_assert(std::is_standard_layout_v<Header> && std::is_trivially_copyable_v<Header>);
 static_assert(std::is_standard_layout_v<MeshHeader> && std::is_trivially_copyable_v<MeshHeader>);

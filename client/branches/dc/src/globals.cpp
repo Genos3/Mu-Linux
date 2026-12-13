@@ -1210,7 +1210,7 @@ DWORD    ServerSelectRenderFlag  = 0;
 // (see globals.h) to DWORD lvalues at the correct offsets within this buffer.
 char     g_BoneVertexBuf[kSkinPoolSlots * kMeshVertStride * 12] = {0};
 char     g_BoneNormalBuf[kSkinPoolSlots * kMeshVertStride * 4] = {0};
-char     g_BoneLightBuf[kSkinPoolSlots * kMeshVertStride * 12] = {0};
+char     g_BoneLightBuf[kMeshVertStride * 12] = {0};
 char     g_BoneChromeNormalBuf[kSkinPoolSlots * kMeshVertStride * 12] = {0};
 float    g_ChromeUVBuf[kMeshVertStride * 2] = {0};
 

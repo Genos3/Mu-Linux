@@ -55,13 +55,75 @@ static std::uint32_t D3M_Crc32Update(std::uint32_t crc, const unsigned char* dat
 // D3M is streamed from disk directly into the model's final storage. For map
 // scenery ModelRing_LoadAlloc supplies a 32-byte-aligned extent, so there is no
 // whole-file heap staging buffer and no second geometry copy.
+// Sidecar meshlet table keyed by ClothModelMesh* so ClothModelMesh stays 40 bytes (0x28).
+namespace {
+constexpr std::size_t kMeshletTableSize = 2048;
+struct MeshletEntry {
+    const ClothModelMesh* key;
+    const Meshlet* meshlets;
+    int count;
+};
+MeshletEntry g_meshletTable[kMeshletTableSize] = {};
+
+std::size_t MeshletHash(const ClothModelMesh* p) {
+    const std::uintptr_t v = reinterpret_cast<std::uintptr_t>(p);
+    return ((v >> 5) * 2654435761u) & (kMeshletTableSize - 1);
+}
+} // namespace
+
+void BMD_SetMeshlets(const ClothModelMesh* mesh, const Meshlet* meshlets, int count) {
+    if (!mesh) return;
+    std::size_t idx = MeshletHash(mesh);
+    for (std::size_t i = 0; i < kMeshletTableSize; ++i) {
+        auto& e = g_meshletTable[(idx + i) & (kMeshletTableSize - 1)];
+        if (!e.key || e.key == mesh) {
+            e.key = mesh;
+            e.meshlets = meshlets;
+            e.count = count;
+            return;
+        }
+    }
+}
+
+const Meshlet* BMD_GetMeshlets(const ClothModelMesh* mesh, int* outCount) {
+    if (outCount) *outCount = 0;
+    if (!mesh) return nullptr;
+    std::size_t idx = MeshletHash(mesh);
+    for (std::size_t i = 0; i < kMeshletTableSize; ++i) {
+        const auto& e = g_meshletTable[(idx + i) & (kMeshletTableSize - 1)];
+        if (!e.key) return nullptr;
+        if (e.key == mesh) {
+            if (outCount) *outCount = e.count;
+            return e.meshlets;
+        }
+    }
+    return nullptr;
+}
+
+void BMD_ClearMeshlets(const ClothModelMesh* meshes, int meshCount) {
+    if (!meshes || meshCount <= 0) return;
+    for (int m = 0; m < meshCount; ++m) {
+        const ClothModelMesh* mesh = meshes + m;
+        std::size_t idx = MeshletHash(mesh);
+        for (std::size_t i = 0; i < kMeshletTableSize; ++i) {
+            auto& e = g_meshletTable[(idx + i) & (kMeshletTableSize - 1)];
+            if (!e.key) break;
+            if (e.key == mesh) {
+                e.meshlets = nullptr;
+                e.count = 0;
+                break;
+            }
+        }
+    }
+}
+
 static bool BMD_OpenD3M(BMD* model, FILE* fp, int fileSize, const char* path) {
     BmdFile::D3MHeader h{};
     if (fileSize < static_cast<int>(sizeof(h)) || !D3M_ReadAt(fp, fileSize, 0, &h, sizeof(h))) return false;
     const std::uint64_t tableEnd = static_cast<std::uint64_t>(h.MeshTableOffset) +
                                    static_cast<std::uint64_t>(h.MeshCount) * sizeof(BmdFile::D3MMesh);
     const std::uint64_t tailEnd = static_cast<std::uint64_t>(h.TailOffset) + h.TailBytes;
-    if (std::memcmp(h.Magic, "D3M\0", 4) != 0 || h.Version != 1 || h.HeaderBytes != sizeof(h) ||
+    if (std::memcmp(h.Magic, "D3M\0", 4) != 0 || (h.Version != 1 && h.Version != 2) || h.HeaderBytes != sizeof(h) ||
         h.FileBytes != static_cast<std::uint32_t>(fileSize) || h.RuntimeBytes == 0 || (h.RuntimeBytes & 31u) ||
         h.MeshCount > 512 || h.BoneCount > 512 || h.ActionCount > 512 ||
         (h.MeshTableOffset & 31u) || (h.TailOffset & 31u) ||
@@ -120,8 +182,12 @@ static bool BMD_OpenD3M(BMD* model, FILE* fp, int fileSize, const char* path) {
         const std::uint64_t nEnd = static_cast<std::uint64_t>(d.NormalsOffset) + static_cast<std::uint64_t>(d.NormalCount) * BmdFile::NormalBytes;
         const std::uint64_t uvEnd = static_cast<std::uint64_t>(d.TexCoordsOffset) + static_cast<std::uint64_t>(d.TexCoordCount) * BmdFile::TexCoordBytes;
         const std::uint64_t triEnd = static_cast<std::uint64_t>(d.TrianglesOffset) + static_cast<std::uint64_t>(d.TriangleCount) * BmdFile::TriangleBytes;
+        const std::uint64_t meshletEnd = static_cast<std::uint64_t>(d.MeshletsOffset) +
+                                         static_cast<std::uint64_t>(d.MeshletCount) * sizeof(BmdFile::D3MMeshlet);
         if (vEnd > h.TailOffset || nEnd > h.TailOffset || uvEnd > h.TailOffset || triEnd > h.TailOffset ||
-            static_cast<std::uint64_t>(d.TextureNameOffset) + 32 > h.TailOffset) goto fail;
+            static_cast<std::uint64_t>(d.TextureNameOffset) + 32 > h.TailOffset ||
+            (h.Version >= 2 && ((d.MeshletsOffset & 31u) || d.MeshletCount > 512 ||
+                                meshletEnd > h.TailOffset))) goto fail;
         auto* mesh = reinterpret_cast<ClothModelMesh*>(model->Meshs) + m;
         mesh->VertexCount = d.VertexCount; mesh->NormalCount = d.NormalCount;
         mesh->TexCoordCount = d.TexCoordCount; mesh->TriangleCount = d.TriangleCount;
@@ -138,6 +204,34 @@ static bool BMD_OpenD3M(BMD* model, FILE* fp, int fileSize, const char* path) {
         for (int f = 0; f < d.TriangleCount; ++f) {
             if (!D3M_ReadAt(fp, fileSize, d.TrianglesOffset + f * BmdFile::TriangleBytes, face, sizeof(face))) goto fail;
             std::memcpy(mesh->Triangles + f * sizeof(ModelRuntimeTriangle), face, sizeof(ModelRuntimeTriangle));
+        }
+        if (h.Version >= 2 && d.MeshletCount > 0) {
+            auto* meshlets = static_cast<Meshlet*>(BMD_ModelAlloc(model, d.MeshletCount * sizeof(Meshlet)));
+            if (!meshlets) goto fail;
+            std::memset(meshlets, 0, d.MeshletCount * sizeof(Meshlet));
+            for (int cluster = 0; cluster < d.MeshletCount; ++cluster) {
+                BmdFile::D3MMeshlet record{};
+                const std::uint32_t offset = d.MeshletsOffset + cluster * sizeof(record);
+                if (!D3M_ReadAt(fp, fileSize, offset, &record, sizeof(record))) goto fail;
+                if ((record.VertexMapOffset & 31u) || (record.IndicesOffset & 31u) ||
+                    record.VertexCount > 64 || record.IndexCount > 384) goto fail;
+                auto& out = meshlets[cluster];
+                out.VertexCount = record.VertexCount;
+                out.IndexCount = record.IndexCount;
+                if (record.VertexCount > 0) {
+                    auto* map = static_cast<std::uint16_t*>(BMD_ModelAlloc(model, record.VertexCount * sizeof(std::uint16_t)));
+                    if (!map || !D3M_ReadAt(fp, fileSize, record.VertexMapOffset, map, record.VertexCount * sizeof(std::uint16_t))) goto fail;
+                    out.VertexMap = map;
+                }
+                if (record.IndexCount > 0) {
+                    auto* idx = static_cast<std::uint16_t*>(BMD_ModelAlloc(model, record.IndexCount * sizeof(std::uint16_t)));
+                    if (!idx || !D3M_ReadAt(fp, fileSize, record.IndicesOffset, idx, record.IndexCount * sizeof(std::uint16_t))) goto fail;
+                    out.Indices = idx;
+                }
+            }
+            BMD_SetMeshlets(mesh, meshlets, d.MeshletCount);
+        } else {
+            BMD_SetMeshlets(mesh, nullptr, 0);
         }
         char* tex = reinterpret_cast<char*>(model->Textures) + m * 32;
         if (!D3M_ReadAt(fp, fileSize, d.TextureNameOffset, tex, 32)) goto fail;
@@ -579,7 +673,7 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
     for (int action = 0; action < numActions; ++action) {
         BmdFile::ActionHeader header;
         memcpy(&header, Buffer + cursor, sizeof(header)); cursor += sizeof(header);
-        actions[action].Unknown0[0] = 0;
+        actions[action].Speed = 0.0f;
         actions[action].FrameCount = header.FrameCount;
         actions[action].LockPositions = header.LockPositions;
         if (header.LockPositions != 0) {

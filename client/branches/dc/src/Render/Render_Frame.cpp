@@ -637,6 +637,7 @@ void Render_Scene3D(void)
         if (g_DebugFreeCamera) {
             // Free debug camera: D-pad pans, START/F8 resets to the hero spawn.
             static float testCamX = 12550.0f, testCamY = 12550.0f;
+            // static float testCamX = 13050.0f, testCamY = 21550.0f;
             const float step = 500.0f;   // 5 tiles per step
             if (((WORD)Platform::GetInput().KeyState(VK_UP) >> 8) == 0x80)    testCamY += step;
             if (((WORD)Platform::GetInput().KeyState(VK_DOWN) >> 8) == 0x80)  testCamY -= step;

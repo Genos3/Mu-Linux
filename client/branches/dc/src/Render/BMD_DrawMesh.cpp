@@ -276,7 +276,7 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
     } else if ((param_2_b0 != '\0') && (iVar12 = 0, 0 < mesh->NormalCount)) {
         // Per-vertex lighting: LightTransform[mesh * kMeshVertStride + normal] * BodyLight * boost
         pfVar8  = (float *)(&IntensityTransformBuf + meshIndex * kMeshVertStride);
-        pfVar10 = (float *)(&BoneLightData + 4 + meshIndex * kMeshVertStride * 12);  // G-component base
+        pfVar10 = (float *)(&BoneLightData + 4);  // G-component base (single active mesh)
         do {
             iVar12++;
             pfVar10[-1] = *pfVar8 * bmd->BodyLight[0];  // R
@@ -490,7 +490,7 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
         mesh,reinterpret_cast<const unsigned char*>(mesh->Triangles),
         mesh->TriangleCount,mesh->VertexCount,mesh->NormalCount,mesh->TexCoordCount,
         reinterpret_cast<const float*>(&BoneVertBufBase)+meshIndex*kMeshVertStride*3,
-        reinterpret_cast<const float*>(&BoneLightData)+meshIndex*kMeshVertStride*3,
+        reinterpret_cast<const float*>(&BoneLightData),
         reinterpret_cast<const float*>(mesh->TexCoords),&ChromeUvData,
         renderMode,param_2_b0!='\0',bVar5!=0,alpha,uvU,uvV,
         bmd->BodyLight,bmd_obj,&attributes,
@@ -565,13 +565,13 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
                             BufferedDraw::TexCoord2f(*pfVar8, pfVar8[1]);
                         }
                         if (param_2_b0 != '\0') {
-                            iVar2 = meshIndex * kMeshVertStride + (int)*psVar14;
+                            const int lightIdx = (int)*psVar14;
                             if (alpha < AlphaChannelThreshold) {
-                                BufferedDraw::Color4f(*(float *)(&BoneLightData + iVar2 * 12),
-                                          *(float *)(&BoneLightData + iVar2 * 12 + 4),
-                                          *(float *)(&BoneLightData + iVar2 * 12 + 8), alpha);
+                                BufferedDraw::Color4f(*(float *)(&BoneLightData + lightIdx * 12),
+                                          *(float *)(&BoneLightData + lightIdx * 12 + 4),
+                                          *(float *)(&BoneLightData + lightIdx * 12 + 8), alpha);
                             } else {
-                                BufferedDraw::Color3fv((const float *)(&BoneLightData + iVar2 * 12));
+                                BufferedDraw::Color3fv((const float *)(&BoneLightData + lightIdx * 12));
                             }
                         }
                     } else if (renderMode == MODE_CHROME) {

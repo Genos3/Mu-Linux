@@ -91,7 +91,7 @@ void __cdecl BMD__RenderMeshTranslate(void *model, char a, int b, float frame, i
     } else if (lightEnable) {
         const int nNormals = mesh->NormalCount;
         const float *src = (const float *)(&IntensityTransformBuf + meshIdx * kMeshVertStride);
-        float *dst = (float *)(&BoneLightData + meshIdx * kMeshVertStride * 12);
+        float *dst = (float *)(&BoneLightData);
         for (int i = 0; i < nNormals; ++i) {
             dst[i * 3 + 0] = src[i] * bodyLight[0];
             dst[i * 3 + 1] = src[i] * bodyLight[1];
@@ -143,7 +143,7 @@ void __cdecl BMD__RenderMeshTranslate(void *model, char a, int b, float frame, i
                 if (uvAnim) BufferedDraw::TexCoord2f(f5 + uv[0], f6 + uv[1]);
                 else        BufferedDraw::TexCoord2f(uv[0], uv[1]);
                 if (lightEnable) {
-                    const float *c = (const float *)(&BoneLightData + ((int)idx[0] + meshIdx * kMeshVertStride) * 12);
+                    const float *c = (const float *)(&BoneLightData + (int)idx[0] * 12);
                     if (f3 < AlphaChannelThreshold) BufferedDraw::Color4f(c[0], c[1], c[2], f3);
                     else                    BufferedDraw::Color3fv(c);
                 }
