@@ -40,8 +40,22 @@ bool           s_typeFailedSeen[160] = {};
 uint16_t       s_typeRefs[160] = {};       // active instances per object type
 uint16_t*      s_active = nullptr;          // active record indices
 uint16_t       s_activeCount = 0;
+bool           s_activeOverflowLogged = false;
 uint32_t       s_frame = 0;
 int            s_radius = 1;               // cells of 1600 units around camera
+
+bool ActiveAppend(uint32_t index) {
+    if (!s_active || s_activeCount >= s_count) {
+        if (!s_activeOverflowLogged) {
+            MU_TRACE("OBJSTREAM: active list capacity exceeded count=%u capacity=%u",
+                     s_activeCount, s_count);
+            s_activeOverflowLogged = true;
+        }
+        return false;
+    }
+    s_active[s_activeCount++] = static_cast<uint16_t>(index);
+    return true;
+}
 
 const Rec& rec(uint32_t i) {
     return reinterpret_cast<const Rec*>(s_raw + kRecordOffset)[i];
@@ -99,7 +113,7 @@ void ObjectsStream_Init(const char* path) {
 
     std::memset(s_typeFailed, 0, sizeof(s_typeFailed));
     std::memset(s_typeRefs, 0, sizeof(s_typeRefs));
-    s_activeCount = 0; s_frame = 0;
+    s_activeCount = 0; s_activeOverflowLogged = false; s_frame = 0;
     MU_TRACE("OBJSTREAM: %u objects, %u bytes, offline grid loaded", s_count, sz);
 
     // No preload: types are loaded into the ring on demand from the visible
@@ -125,6 +139,7 @@ void ObjectsStream_Shutdown() {
         }
     }
     s_activeCount = 0;
+    s_activeOverflowLogged = false;
     std::memset(s_typeFailed, 0, sizeof(s_typeFailed));
     delete[] s_raw;       s_raw = nullptr;
     delete[] s_inst;      s_inst = nullptr;
@@ -179,9 +194,8 @@ void ObjectsStream_Update(float camX, float camY) {
                 const Rec& r = rec(i);
                 const int type = static_cast<int>(r.type);
                 if (s_failed[i] || (type >= 0 && type < 160 && s_typeFailed[type])) {
-                    s_failed[i] = true;
+                    s_failed[i] = ActiveAppend(i);
                     if (type >= 0 && type < 160) s_typeFailedSeen[type] = true;
-                    s_active[s_activeCount++] = static_cast<uint16_t>(i);
                     continue;
                 }
                 bool modelReady = true;
@@ -206,7 +220,7 @@ void ObjectsStream_Update(float camX, float camY) {
                     // Keep the failed placement active for as long as its cell
                     // remains visible. This suppresses another load attempt on
                     // every frame; retirement below clears the flag on cell exit.
-                    s_failed[i] = true;
+                    s_failed[i] = ActiveAppend(i);
                     if (type >= 0 && type < 160) {
                         s_typeFailed[type] = true;
                         s_typeFailedSeen[type] = true;
@@ -214,7 +228,6 @@ void ObjectsStream_Update(float camX, float camY) {
                     MU_TRACE("OBJSTREAM: model failed record=%u type=%d cell=(%d,%d) ring=%u/%uKB",
                              i, type, cx, cy, ModelRing_BytesUsed() / 1024,
                              static_cast<unsigned>(ModelRing_Ready()) / 1024);
-                    s_active[s_activeCount++] = static_cast<uint16_t>(i);
                     continue;
                 }
                 void* obj = CreateObject(type,
@@ -222,7 +235,15 @@ void ObjectsStream_Update(float camX, float camY) {
                                          const_cast<float*>(r.tgt), r.scale);
                 if (obj) {
                     s_inst[i] = obj;
-                    s_active[s_activeCount++] = static_cast<uint16_t>(i);
+                    if (!ActiveAppend(i)) {
+                        Entity_GridUnlink(obj, &g_ObjectBucketGrid[AsObject(obj)->SceneCell]);
+                        s_inst[i] = nullptr;
+                        if (type >= 0 && type < 160 && s_typeRefs[type] &&
+                            --s_typeRefs[type] == 0) {
+                            ModelRing_Pin(type, false);
+                            ModelRing_Release(type);
+                        }
+                    }
                 } else if (type >= 0 && type < 160 && --s_typeRefs[type] == 0) {
                     ModelRing_Pin(type, false);
                     ModelRing_Release(type);
