@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Convert Webzen MU 0.97k Data/ assets into Dreamcast-friendly formats.
 
-Runs entirely inside branches/dc/build. Outputs a new Data tree (default:
-Data_dc) that can be fed to mkdcdisc via make-cdi.cmd.
+Runs entirely inside branches/dc/build. Outputs the complete DC asset tree
+(default: dc_assets/Data), ready for mkdcdisc via make-cdi.cmd.
 
 Formats (verified against the reconstruction's loaders):
   *.BMD  = decrypt + split into 32-byte-aligned D3M mesh blocks on DC
@@ -10,11 +10,14 @@ Formats (verified against the reconstruction's loaders):
   *.OZT  = 4-byte  Webzen prefix + 32bpp TGA -> strip prefix -> TGA   -> pvrtex
   *.WAV  = PCM                              -> wav2adpcm -t (AICA ADPCM)
   other  (.ini/.txt/...)                    -> copied verbatim
+  terrain cells                             -> baked from TerrainHeight/OZJ
 
 Usage:
-  python tools/convert_assets.py [--limit N] [--no-textures] [--no-sounds]
+  python tools/convert_assets.py [--if-needed] [--limit N]
+                                 [--no-textures] [--no-sounds]
 """
 import argparse
+import hashlib
 import pathlib
 import shutil
 import subprocess
@@ -35,6 +38,12 @@ def pick_tool(local, fallback):
 PVRTEX = pick_tool(LOCAL_BIN / "pvrtex.exe", KOS / "pvrtex" / "pvrtex.exe")
 WAV2ADPCM = pick_tool(LOCAL_BIN / "wav2adpcm.exe", KOS / "wav2adpcm" / "wav2adpcm.exe")
 DEFAULT_SRC = BUILD.parents[2] / "bin" / "Client" / "Data"
+BAKER = BUILD / "tools" / "bake_terrain_light.exe"
+BAKER_SOURCES = [
+    BUILD / "tools" / "bake_terrain_light.cpp",
+    BUILD.parent / "src" / "Render" / "Texture" / "ImageCodec.cpp",
+    BUILD.parent / "src" / "Render" / "Texture" / "ImageCodec.h",
+]
 
 
 def run(cmd, log):
@@ -162,15 +171,114 @@ def convert_models(src, out, log):
         raise RuntimeError("D3M model conversion failed")
 
 
+def run_tool(script, args, log):
+    cmd = [sys.executable, str(BUILD / "tools" / script)]
+    cmd.extend(str(arg) for arg in args)
+    if not run(cmd, log):
+        raise RuntimeError(f"{script} failed")
+
+
+def terrain_compiler():
+    compiler = pathlib.Path("C:/games/DreamSDK/mingw64/bin/g++.exe")
+    if not compiler.is_file():
+        compiler = pathlib.Path(shutil.which("g++") or "g++")
+    return compiler
+
+
+def bake_terrain_light(out, log):
+    if not all(path.is_file() for path in BAKER_SOURCES):
+        missing = [str(path) for path in BAKER_SOURCES if not path.is_file()]
+        raise RuntimeError("Missing terrain baker source: " + ", ".join(missing))
+
+    compiler = terrain_compiler()
+    if (not BAKER.is_file()
+            or any(path.stat().st_mtime > BAKER.stat().st_mtime
+                   for path in BAKER_SOURCES)
+            or (compiler.is_file() and compiler.stat().st_mtime > BAKER.stat().st_mtime)):
+        cmd = [
+            str(compiler), "-std=c++17", "-O2",
+            "-I", str(BUILD.parent / "src"),
+            str(BAKER_SOURCES[0]), str(BAKER_SOURCES[1]),
+            "-o", str(BAKER),
+        ]
+        if not run(cmd, log):
+            raise RuntimeError("Terrain light baker compilation failed")
+
+    if not run([str(BAKER), str(out)], log):
+        raise RuntimeError("Terrain light baking failed")
+
+
+def asset_fingerprint(src, out):
+    dependencies = [path for path in src.rglob("*") if path.is_file()]
+    dependencies.extend([
+        BUILD / "tools" / "convert_assets.py",
+        BUILD / "tools" / "convert_models.py",
+        BUILD / "tools" / "make_login_player.py",
+        BUILD / "tools" / "gen_manifest.py",
+        BUILD / "tools" / "make_obj_bin.py",
+        *BAKER_SOURCES,
+        BAKER,
+        terrain_compiler(),
+        PVRTEX,
+        WAV2ADPCM,
+    ])
+    input_rows = []
+    for path in sorted(set(dependencies), key=str):
+        if path.is_file():
+            stat = path.stat()
+            input_rows.append(
+                f"I|{path.resolve()}|{stat.st_size}|{stat.st_mtime_ns}"
+            )
+    output_rows = []
+    for path in sorted(out.rglob("*")):
+        if path.is_file():
+            output_rows.append(
+                f"O|{path.relative_to(out).as_posix()}|{path.stat().st_size}"
+            )
+    rows = "\n".join(input_rows + output_rows).encode("utf-8")
+    return hashlib.sha256(rows).hexdigest()
+
+
+def assets_are_current(src, out):
+    stamp = out.parent / ".assets_ready"
+    required = [
+        out / "World1" / "TileGrass01.dt",
+        out / "Player" / "player_login.d3m",
+        out / "assets.manifest",
+    ]
+    required.extend(out / f"World{world}" / "TerrainLightCells.bin"
+                    for world in range(1, 13))
+    required.extend(out / f"World{world}" / f"Terrain{world}.bin"
+                    for world in range(1, 13))
+    if not stamp.is_file() or any(not path.is_file() for path in required):
+        return False
+    if sum(1 for path in out.rglob("*.d3m") if path.is_file()) < 1000:
+        return False
+    return stamp.read_text(encoding="ascii").strip() == asset_fingerprint(src, out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", type=pathlib.Path, default=DEFAULT_SRC)
     ap.add_argument("--out", type=pathlib.Path, default=BUILD / "dc_assets" / "Data")
+    ap.add_argument("--if-needed", action="store_true",
+                    help="skip the full conversion when inputs and outputs are current")
     ap.add_argument("--limit", type=int, default=0, help="only first N images/sounds (test)")
     ap.add_argument("--no-textures", action="store_true")
     ap.add_argument("--no-sounds", action="store_true")
     ap.add_argument("--sounds-only", action="store_true", help="only redo the ADPCM sounds")
     args = ap.parse_args()
+
+    if args.if_needed:
+        if args.limit or args.no_textures or args.no_sounds or args.sounds_only:
+            ap.error("--if-needed cannot be combined with partial-conversion options")
+        if assets_are_current(args.src, args.out):
+            print("DC assets are current; skipping conversion and terrain bake.")
+            return 0
+
+    stamp = args.out.parent / ".assets_ready"
+    if stamp.exists():
+        stamp.unlink()
 
     raw = BUILD / "raw_assets"
     if raw.exists():
@@ -192,6 +300,29 @@ def main():
         if not args.no_sounds:
             ok, total = convert_sounds(args.src, args.out, args.limit, log)
             log.write(f"wav2adpcm: {ok}/{total}\n")
+
+        if args.sounds_only:
+            print(f"Done. Log: {logfile}")
+            return 0
+
+        run_tool("make_login_player.py", [
+            args.src / "Player" / "player.bmd",
+            args.out / "Player" / "player_login.d3m",
+        ], log)
+        run_tool("gen_manifest.py", [args.out], log)
+        run_tool("make_obj_bin.py", [args.out], log)
+        bake_terrain_light(args.out, log)
+
+        complete_conversion = (args.limit == 0 and not args.no_textures
+                               and not args.no_sounds)
+        if complete_conversion:
+            stamp.parent.mkdir(parents=True, exist_ok=True)
+            stamp.write_text(asset_fingerprint(args.src, args.out) + "\n",
+                             encoding="ascii")
+            if not assets_are_current(args.src, args.out):
+                stamp.unlink()
+                raise RuntimeError("Asset conversion finished without all expected outputs")
+
     print(f"Done. Log: {logfile}")
 
 

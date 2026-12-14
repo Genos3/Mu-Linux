@@ -17,6 +17,7 @@
 #include "Render/Gfx.h"
 #include "Render/BufferedDraw.h"
 #include "Render/Materials.h"
+#include "Platform/Dreamcast/MUTrace.h"
 
 
 // FUN_005123C0 @ 0x005123C0 — GL_Begin2D
@@ -144,6 +145,7 @@ GL_DrawTexture(int param_1,float param_2,float param_3,float param_4,float param
   float10 fVar2;
   float local_40 [16];
 
+  if (param_1 == 0xc) MU_TRACE("INTRO_DRAW: logo enter");
   if (param_11 != '\0') {
     fVar2 = Screen_ToGLX(param_2);
     param_2 = (float)fVar2;
@@ -157,6 +159,7 @@ GL_DrawTexture(int param_1,float param_2,float param_3,float param_4,float param
     param_5 = (float)fVar2;
   }
   GL_BindTextureSlot(param_1);
+  if (param_1 == 0xc) MU_TRACE("INTRO_DRAW: texture bound");
   local_40[10] = param_2;
   local_40[9] = (float)gWindow.GetHeight() - param_3;
   local_40[8] = param_2;
@@ -177,6 +180,7 @@ GL_DrawTexture(int param_1,float param_2,float param_3,float param_4,float param
   // *(unsigned int*), que al pasar a glTexCoord2f/glVertex2f haría conversión
   // int→float (0x3f800000 → 1065353216.0f en vez de 1.0f).
   BufferedDraw::Begin(BufferedDraw::Primitive::TriangleFan);   // GL_TRIANGLE_FAN
+  if (param_1 == 0xc) MU_TRACE("INTRO_DRAW: batch begun");
   iVar1 = 0;
   do {
     float *uv  = (float *)((char *)local_40 + iVar1);
@@ -185,7 +189,9 @@ GL_DrawTexture(int param_1,float param_2,float param_3,float param_4,float param
     BufferedDraw::Vertex2f(pos[0], pos[1]);
     iVar1 = iVar1 + 8;
   } while (iVar1 < 0x20);
+  if (param_1 == 0xc) MU_TRACE("INTRO_DRAW: vertices queued");
   BufferedDraw::End();
+  if (param_1 == 0xc) MU_TRACE("INTRO_DRAW: batch ended");
   return;
 }
 

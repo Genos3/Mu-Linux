@@ -42,7 +42,11 @@ bool residentEnabled=true;
 std::vector<BufferedDraw::Vertex> vertices;
 // Color y UV actuales tras el envío: los de la última esquina, como la ruta CPU.
 void SetCurrent(const float* color,const float* uv) {
-    auto& s=RenderState::Mutable();std::memcpy(s.color,color,sizeof(s.color));std::memcpy(s.uv,uv,sizeof(s.uv));
+    auto& s=RenderState::Mutable();std::memcpy(s.color,color,sizeof(s.color));
+    s.uv[0]=uv[0];s.uv[1]=uv[1];s.uv[2]=0.0f;s.uv[3]=1.0f;
+}
+void SetCurrent(std::uint32_t color,const float* uv) {
+    float rgba[4];BufferedDraw::UnpackRGBA8(color,rgba);SetCurrent(rgba,uv);
 }
 void DeleteResident(Mesh& m) {
     if(m.residentArray) glDeleteVertexArrays(1,&m.residentArray);
@@ -85,8 +89,8 @@ MeshTopology::Mesh* Topology(Mesh& m,const Input& input) {
     glBindVertexArray(m.array);glBindBuffer(GL_ARRAY_BUFFER,m.buffer);
     using Vertex=BufferedDraw::Vertex;
     glEnableVertexAttribArray(0);glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,position));
-    glEnableVertexAttribArray(1);glVertexAttribPointer(1,4,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,color));
-    glEnableVertexAttribArray(2);glVertexAttribPointer(2,4,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,uv));
+    glEnableVertexAttribArray(1);glVertexAttribPointer(1,4,GL_UNSIGNED_BYTE,GL_TRUE,sizeof(Vertex),(void*)offsetof(Vertex,color));
+    glEnableVertexAttribArray(2);glVertexAttribPointer(2,2,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,uv));
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,m.elements);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER,t->indices.size()*sizeof(unsigned),t->indices.data(),GL_STATIC_DRAW);
     glBindVertexArray(array);glBindBuffer(GL_ARRAY_BUFFER,buffer);
@@ -142,7 +146,7 @@ bool Draw(const Input& input) {
     // DESVIACION: BMD 0x00440D50 proporciona todos los atributos en las
     // pasadas iluminadas/texturadas y chrome. Consultar sólo lo heredado.
     const auto captured=input.attributes?*input.attributes:BufferedDraw::CaptureAttributes(!lit&&!chrome,!texture&&!chrome);
-    float color[4],uv[4];std::copy(captured.color,captured.color+4,color);std::copy(captured.uv,captured.uv+4,uv);
+    float color[4],uv[4]{0,0,0,1};BufferedDraw::UnpackRGBA8(captured.color,color);std::copy(captured.uv,captured.uv+2,uv);
     if(chrome) { std::copy(input.bodyLight,input.bodyLight+3,color);color[3]=input.alpha<1.f?input.alpha:1.f; }
     else if(lit) color[3]=input.alpha<1.f?input.alpha:1.f;
     // DESVIACION: sombras proyectadas (opción). La malla con sus posiciones
@@ -181,13 +185,14 @@ bool Draw(const Input& input) {
     for(std::size_t i=0;i<mesh.corners.size();++i) {
         const auto& c=mesh.corners[i];auto& vertex=vertices[i];
         std::memcpy(vertex.position,input.positions+c.position*3,sizeof(vertex.position));
-        std::memcpy(vertex.color,color,sizeof(color));std::memcpy(vertex.uv,uv,sizeof(uv));
-        if(lit) std::memcpy(vertex.color,input.colors+c.normal*3,sizeof(float)*3);
+        float vertexColor[4]{color[0],color[1],color[2],color[3]};
+        if(lit) std::memcpy(vertexColor,input.colors+c.normal*3,sizeof(float)*3);
+        vertex.color=BufferedDraw::PackRGBA8(vertexColor[0],vertexColor[1],vertexColor[2],vertexColor[3]);
+        std::copy(uv,uv+2,vertex.uv);
         if(texture || chrome) {
             const auto* t=chrome?input.chromeUV+c.normal*2:input.uv+c.uv*2;
             vertex.uv[0]=t[0];vertex.uv[1]=t[1];
             if(texture && input.offset) { vertex.uv[0]+=input.u;vertex.uv[1]+=input.v; }
-            vertex.uv[2]=0;vertex.uv[3]=1;
         }
     }
     // DESVIACION: skinning rígido BMD por hueso en el shader, con respaldo

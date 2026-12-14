@@ -453,8 +453,8 @@ void __cdecl OpenTexture(int Model, const char* SubFolder, int Type, char Check)
     if (!texNameTable || !indexTexture) return;
 
     // Texture names come straight from the BMD, exactly like the PC client.
-    // Alpha-bearing .tga/.ozt names resolve to their _t.dt variants generated
-    // by tools/make_tga_variants.py.
+    // Alpha-bearing .tga/.ozt names resolve to _t.dt variants emitted by
+    // tools/convert_assets.py.
     for (int i = 0; i < numMeshes; i++) {
         char* Name = texNameTable + i * 0x20;
         char* pSlot = nullptr;

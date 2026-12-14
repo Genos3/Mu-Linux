@@ -655,7 +655,7 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
     const bool alphaCutout = g_alphaTest && textured && TexHasAlpha(*tex);
     bool translucent = g_blend || alphaCutout;
     for (std::size_t i = 0; i < count && !translucent; ++i)
-        if (vertices[i].color[3] < 0.999f) translucent = true;
+        if (((vertices[i].color >> 24) & 0xffu) < 255u) translucent = true;
     // Glyph quads are solid coverage rectangles - opaque list avoids the
     // translucent-list alpha modulation that was dropping them entirely.
     if (!textured && count > 100 && !g_depthTest) translucent = false;
@@ -894,8 +894,8 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
         ClipVertex c;
         transform(v.position, c.clip);
         std::memcpy(c.position, v.position, sizeof(c.position));
-        std::memcpy(c.uv, v.uv, sizeof(c.uv));
-        std::memcpy(c.color, v.color, sizeof(c.color));
+        c.uv[0]=v.uv[0];c.uv[1]=v.uv[1];c.uv[2]=0.0f;c.uv[3]=1.0f;
+        BufferedDraw::UnpackRGBA8(v.color, c.color);
         const float cw = c.clip[3];
         uint8_t mask = 0;
         if (cw <= 0.0f) mask |= 64;
@@ -1092,7 +1092,15 @@ namespace {
 void SetCurrent(const float* color, const float* uv) {
     auto& s = RenderState::Mutable();
     std::memcpy(s.color, color, 4 * sizeof(float));
-    std::memcpy(s.uv, uv, 4 * sizeof(float));
+    s.uv[0] = uv[0];
+    s.uv[1] = uv[1];
+    s.uv[2] = 0.0f;
+    s.uv[3] = 1.0f;
+}
+void SetCurrent(std::uint32_t color, const float* uv) {
+    float rgba[4];
+    BufferedDraw::UnpackRGBA8(color, rgba);
+    SetCurrent(rgba, uv);
 }
 }
 bool DrawShadow(const void*, const char*, const float*, const float*) { return false; }
@@ -1112,9 +1120,9 @@ bool Draw(const Input& input) {
 
     const auto captured = input.attributes ? *input.attributes
         : BufferedDraw::CaptureAttributes(!lit && !chrome, !textured && !chrome);
-    float color[4], uv[4];
-    std::copy(captured.color, captured.color + 4, color);
-    std::copy(captured.uv, captured.uv + 4, uv);
+    float color[4], uv[4]{0,0,0,1};
+    BufferedDraw::UnpackRGBA8(captured.color, color);
+    std::copy(captured.uv, captured.uv + 2, uv);
     if (chrome) {
         std::copy(input.bodyLight, input.bodyLight + 3, color);
         color[3] = input.alpha < 1.0f ? input.alpha : 1.0f;
@@ -1130,14 +1138,14 @@ bool Draw(const Input& input) {
         const auto& c = mesh->corners[i];
         auto& v = corners[i];
         std::memcpy(v.position, input.positions + c.position * 3, sizeof(v.position));
-        std::memcpy(v.color, color, sizeof(color));
-        std::memcpy(v.uv, uv, sizeof(uv));
-        if (lit) std::memcpy(v.color, input.colors + c.normal * 3, sizeof(float) * 3);
+        float vertexColor[4]{color[0],color[1],color[2],color[3]};
+        if (lit) std::memcpy(vertexColor, input.colors + c.normal * 3, sizeof(float) * 3);
+        v.color = BufferedDraw::PackRGBA8(vertexColor[0],vertexColor[1],vertexColor[2],vertexColor[3]);
+        std::copy(uv, uv + 2, v.uv);
         if (textured || chrome) {
             const float* t = chrome ? input.chromeUV + c.normal * 2 : input.uv + c.uv * 2;
             v.uv[0] = t[0]; v.uv[1] = t[1];
             if (textured && input.offset) { v.uv[0] += input.u; v.uv[1] += input.v; }
-            v.uv[2] = 0.0f; v.uv[3] = 1.0f;
         }
     }
     // Submit the de-duplicated corners with their index stream: SubmitCore

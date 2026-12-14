@@ -23,6 +23,25 @@ void SetCurrent(const float* color,const float* uv) {
 }
 bool Independent(unsigned mode) { return mode==Triangles||mode==Quads||mode==Lines||mode==Points; }
 bool Ready() { return ready || Initialize(); }
+unsigned char ToRGBA8(float value) {
+    if (!(value > 0.0f)) return 0;
+    if (value >= 1.0f) return 255;
+    return static_cast<unsigned char>(value * 255.0f + 0.5f);
+}
+}
+
+std::uint32_t PackRGBA8(float r,float g,float b,float a) {
+    return std::uint32_t(ToRGBA8(r)) |
+           (std::uint32_t(ToRGBA8(g)) << 8) |
+           (std::uint32_t(ToRGBA8(b)) << 16) |
+           (std::uint32_t(ToRGBA8(a)) << 24);
+}
+void UnpackRGBA8(std::uint32_t color,float* rgba) {
+    constexpr float scale=1.0f/255.0f;
+    rgba[0]=float(color&0xffu)*scale;
+    rgba[1]=float((color>>8)&0xffu)*scale;
+    rgba[2]=float((color>>16)&0xffu)*scale;
+    rgba[3]=float((color>>24)&0xffu)*scale;
 }
 
 bool Initialize() {
@@ -41,9 +60,9 @@ void NativeUV(float u,float v) { const float t[4]{u,v,0,1};SetCurrent(nullptr,t)
 // Un vértice fuera de Begin/End no dibuja nada, igual que en OpenGL.
 void NativeVertex(float,float,float) {}
 Vertex CaptureAttributes(bool color,bool uv){
-    Vertex attributes{{},{1,1,1,1},{0,0,0,1}};
+    Vertex attributes{{},PackRGBA8(1,1,1,1),{0,0}};
     const auto& s=RenderState::Get();
-    if(color)std::memcpy(attributes.color,s.color,sizeof(attributes.color));
+    if(color)attributes.color=PackRGBA8(s.color[0],s.color[1],s.color[2],s.color[3]);
     if(uv)std::memcpy(attributes.uv,s.uv,sizeof(attributes.uv));
     return attributes;
 }
@@ -70,7 +89,19 @@ void Quad(const Vertex* corners,bool) {
     if (!Ready()) return;
     if (!pending.empty() && pendingMode!=Quads) Flush();
     pendingMode=Quads;pending.insert(pending.end(),corners,corners+4);
-    SetCurrent(corners[3].color,corners[3].uv);
+    float color[4];
+    UnpackRGBA8(corners[3].color,color);
+    const float uv[4]{corners[3].uv[0],corners[3].uv[1],0,1};
+    SetCurrent(color,uv);
+}
+void Submit(unsigned mode,const Vertex* vertices,std::size_t count) {
+    if(!vertices || count==0 || !Ready())return;
+    Flush();
+    Backend::Submit(mode,vertices,count);
+    float color[4];
+    UnpackRGBA8(vertices[count-1].color,color);
+    const float uv[4]{vertices[count-1].uv[0],vertices[count-1].uv[1],0,1};
+    SetCurrent(color,uv);
 }
 void Flush(const Vertex*) {
     if (pending.empty() || !ready) return;

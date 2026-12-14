@@ -392,9 +392,11 @@
 #include "stdafx.h"
 #include "Render/BufferedDraw.h"
 #include "Render/Texture/ImageCodec.h"
+#include "Platform/Dreamcast/MUTrace.h"
 #include "Platform/IWindow.h"
 #include "Platform/IFileSystem.h"
 #include "Terrain/Terrain.h"
+#include "Terrain/TerrainLightCache.h"
 
 // InitTerrainMappingLayer @ 0x004F6C60 — Terrain_Clear: resets tile/height/noise arrays.
 // Los símbolos son arrays reales en globals.cpp (el decomp accedía por dirección
@@ -498,6 +500,13 @@ void __cdecl CreateTerrainLight(void) {
 // IDA: FUN_004F7290
 uint __cdecl OpenTerrainHeight(char *filename)
 {
+#if defined(__DREAMCAST__)
+    if (!TerrainLightCache::Open(filename)) {
+        MU_TRACE("TERRAIN: failed to configure streamed terrain height cache for %s", filename);
+        return 0;
+    }
+    return 1;
+#else
     char FileName[256];
     char Text[256];
 
@@ -551,6 +560,7 @@ uint __cdecl OpenTerrainHeight(char *filename)
     }
     operator_delete(Buffer);
     return 1;
+#endif
 }
 
 // SaveImage @ 0x00529130 — SaveImage (relabeled audit #10; was mislabeled

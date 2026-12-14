@@ -1,12 +1,16 @@
 #pragma once
 #include <vector>
 #include <cstddef>
+#include <cstdint>
 
 // DESVIACION: captura de atributos y envío por VBO sin cambiar el orden de
 // las primitivas ni el estado de materiales que establecen los callers.
 namespace BufferedDraw {
-struct Vertex { float position[3],color[4],uv[4]; };
+struct Vertex { float position[3]; std::uint32_t color; float uv[2]; };
+static_assert(sizeof(Vertex) == 24, "BufferedDraw::Vertex layout");
 enum class Primitive { Points, Lines, Triangles, Quads, TriangleFan, LineLoop, LineStrip, TriangleStrip, QuadStrip, Polygon };
+std::uint32_t PackRGBA8(float r,float g,float b,float a);
+void UnpackRGBA8(std::uint32_t color,float* rgba);
 // Datos de entrada de un productor aún compatible, nunca atributos implícitos
 // del shader BMD. Sólo se consulta lo que la malla realmente necesita.
 Vertex CaptureAttributes(bool color=true,bool uv=true);
@@ -26,6 +30,7 @@ void Begin(Primitive primitive);
 void End();
 // Cuatro esquinas completas; fan conserva la diagonal 0-2 del terreno.
 void Quad(const Vertex* corners,bool fan=true);
+void Submit(unsigned mode,const Vertex* vertices,std::size_t count);
 // Flush conserva el pipeline del emisor para el siguiente envío. Suspend
 // además restaura los bindings de entrada antes de usar otro camino GL.
 // El caller puede proporcionar los atributos que acaba de fijar en GL.
@@ -53,7 +58,7 @@ inline void TexCoord2f(float u,float v) {
 inline void Vertex3f(float x,float y,float z) {
     if (!stream.active) { NativeVertex(x,y,z); return; }
     const auto* c=stream.color;const auto* t=stream.uv;
-    stream.destination->push_back({{x,y,z},{c[0],c[1],c[2],c[3]},{t[0],t[1],t[2],t[3]}});
+    stream.destination->push_back({{x,y,z},PackRGBA8(c[0],c[1],c[2],c[3]),{t[0],t[1]}});
 }
 inline void Vertex3fv(const float* p) { Vertex3f(p[0],p[1],p[2]); }
 inline void Vertex2f(float x,float y) { Vertex3f(x,y,0); }

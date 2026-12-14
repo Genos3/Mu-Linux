@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 #include "Platform/Dreamcast/MUTrace.h"
+#include "Terrain/TerrainLightCache.h"
 #include "Render/DrawDistance.h"
 #include "globals.h"
 #include "functions.h"
@@ -52,7 +53,14 @@ void __cdecl AddTerrainLightClip(float xf, float yf, float Light[3], int Range, 
                 if (FloatZeroB < falloff) {
                     // Index into 256x256 terrain light buffer
                     int cellIdx = ((unsigned int)(iy) & 0xFF) * 0x100 + ((unsigned int)(ix) & 0xFF);
-                    float* pCell = Buffer + cellIdx * 3;
+                    float* pCell = Buffer == PrimaryTerrainLightStorage
+                        ? TerrainLightCache::GetMutableByGrid(ix, iy)
+                        : Buffer + cellIdx * 3;
+                    if (!pCell) {
+                        ix++;
+                        fX += 1.0f;
+                        continue;
+                    }
 
                     for (int ch = 0; ch < 3; ch++) {
                         float val = falloff * Light[ch] + pCell[ch];

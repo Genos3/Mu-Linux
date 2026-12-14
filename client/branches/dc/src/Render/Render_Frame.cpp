@@ -221,6 +221,7 @@
 #include "Render/Camera.h"
 #include "Render/Player_Render.h"
 #include "Render/Terrain_Render.h"
+#include "Terrain/TerrainLightCache.h"
 #include "Debug/DCDebugOverlay.h"
 
 // Runtime debug flag (menu can toggle this later).
@@ -234,7 +235,7 @@ static float GridFloorHeight(float x, float y)
     int gy = (int)(y * 0.01f);
     if (gx < 0) gx = 0; if (gx > 255) gx = 255;
     if (gy < 0) gy = 0; if (gy > 255) gy = 255;
-    return BackTerrainHeight[gy * 256 + gx];
+    return TerrainLightCache::GetHeightByGrid(gx, gy);
 }
 static void DrawGridOverlay(float centerX, float centerY)
 {
@@ -603,6 +604,11 @@ extern bool g_DcNoDepthPass;   // DC backend: skip depth test/writes for a pass
 
 void Render_Scene3D(void)
 {
+    static int s_traceFrame = 0;
+    const int traceFrame = TestSceneMapId >= 0 && s_traceFrame < 3
+        ? s_traceFrame++ : -1;
+#define RF_TRACE(...) do { if (traceFrame >= 0) MU_TRACE("RF[%d]: " __VA_ARGS__, traceFrame); } while (0)
+    RF_TRACE("enter enable=%d cooldown=%u", EnableMainRender, InputCooldownTicks);
     DCDebugHud_BeginFrame();
     g_dcRenderPhase = 1;
     // ── DIAG: log every frame entry to track in-game render flow
@@ -620,7 +626,10 @@ void Render_Scene3D(void)
     } */
 
     // ── 1. Anti-tamper LoadingWorld counter (skip frame if > 30) ─────────────
-    if (InputCooldownTicks > 0x1e) return;
+    if (InputCooldownTicks > 0x1e) {
+        RF_TRACE("skip cooldown");
+        return;
+    }
 
     // FogEnable = 0;   // FogEnable = false
     // DESVIACION (DLL MapFog, ahora catálogo 0.97.20): con niebla definida por
@@ -716,6 +725,7 @@ void Render_Scene3D(void)
     ObjectsStream_Update(camPos[0], camPos[1]);
     if (TestSceneMapId >= 0)
         ObjectsStream_SetRoofHidden(WorldMapType == 4);
+    RF_TRACE("camera and objects updated");
 
     // ── 3. Top strip viewport for frustum ─────────────────────────────────────
     // DESVIACION (Fase 4, pantalla ancha): el mundo ocupa toda la ventana (los
@@ -724,6 +734,7 @@ void Render_Scene3D(void)
     GL_BeginViewport(0, 0, w, 0x30);
     Camera_SetupFrustum(gWindow.ViewportFraction((int)w), camPos);
     GL_EndOpenGL();
+    RF_TRACE("top viewport ready");
     if (TestSceneMapId >= 0) {
         static int s_camLog = 0;
         if (s_camLog < 3) {
@@ -767,6 +778,7 @@ void Render_Scene3D(void)
     // DESVIACION: sombras proyectadas (opción). Lo que se dibuja hasta
     // EndShadowScene proyecta y recibe sombra; centradas en el héroe.
     Gfx::BeginShadowScene(camPos);
+    RF_TRACE("main viewport ready");
 
     // ── 6. 3D render passes ──────────────────────────────────────────────────
     // RenderTerrain dibuja la malla de tiles del terreno.
@@ -774,16 +786,19 @@ void Render_Scene3D(void)
     // ni escrituras), así no compite en profundidad con los objetos del mapa.
     const auto terrainStart = Platform::GetTimer().Start();
     if (worldId != 10) {
+        RF_TRACE("terrain begin");
         g_DcNoDepthPass = true;
         RenderTerrain('\0');                      // RenderTerrain(EditFlag=0) — tile mesh
         Gfx::Flush();                             // submit with the flag still set
         g_DcNoDepthPass = false;
     }
     g_DcMsTerrain = static_cast<float>(Platform::GetTimer().Wait(terrainStart, 0.0));
+    RF_TRACE("terrain done");
 
     const auto objectsStart = Platform::GetTimer().Start();
     Terrain_Render_Objects();                              // Terrain_Render_Objects — UNCONDICIONAL en IDA (object walker)
     g_DcMsObjects = static_cast<float>(Platform::GetTimer().Wait(objectsStart, 0.0));
+    RF_TRACE("map objects done");
     // Particle_Render (FUN_0046BE40) — IDA Game_RenderTick:113. Itera el effect
     // pool y renderiza partículas (gate sparks, magic glow, etc).
     #if 0
@@ -857,4 +872,6 @@ void Render_Scene3D(void)
     g_dcRenderPhase = 0;
     g_DcNoDepthPass = false;
     GL_EndOpenGL();                              // EndOpengl
+    RF_TRACE("frame render done");
+#undef RF_TRACE
 }

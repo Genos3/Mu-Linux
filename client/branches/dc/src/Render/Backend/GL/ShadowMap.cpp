@@ -370,10 +370,11 @@ void CaptureImmediate(unsigned mode, const BufferedDraw::Vertex* vertices, std::
     triangles.clear();
     auto corner = [&](std::size_t i) {
         const auto& v = vertices[i];
-        triangles.push_back({{v.position[0], v.position[1], v.position[2]}, {v.uv[0] / (v.uv[3] ? v.uv[3] : 1.0f), v.uv[1] / (v.uv[3] ? v.uv[3] : 1.0f)}});
+        triangles.push_back({{v.position[0], v.position[1], v.position[2]}, {v.uv[0], v.uv[1]}});
     };
     // Lo que se dibuja semitransparente por su color no proyecta.
-    for (std::size_t i = 0; i < count; ++i) if (vertices[i].color[3] < 0.99f) return;
+    for (std::size_t i = 0; i < count; ++i)
+        if (float((vertices[i].color >> 24) & 0xffu) / 255.0f < 0.99f) return;
     switch (mode) {
     case 4: for (std::size_t i = 0; i + 2 < count; i += 3) { corner(i); corner(i + 1); corner(i + 2); } break;
     case 5: for (std::size_t i = 0; i + 2 < count; ++i) { corner(i); corner(i + 1); corner(i + 2); } break;

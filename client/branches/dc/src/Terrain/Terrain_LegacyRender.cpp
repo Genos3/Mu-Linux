@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Terrain/TerrainLightCache.h"
 #include "Render/BufferedDraw.h"
 #include "globals.h"
 #include "functions.h"
@@ -55,16 +56,16 @@ void __cdecl Terrain_RenderQuad(float p1, float p2, float p3, int p4, const floa
     float verts[4][3];
     verts[0][0] = p1 * scale;
     verts[0][1] = p2 * scale;
-    verts[0][2] = BackTerrainHeight[idx0]; // IDA: BackTerrainHeight (0x080CB2CC)
+    verts[0][2] = TerrainLightCache::GetHeightByIndex(idx0);
     verts[1][0] = verts[0][0] + p3 * scale;
     verts[1][1] = verts[0][1];
-    verts[1][2] = BackTerrainHeight[idx1];
+    verts[1][2] = TerrainLightCache::GetHeightByIndex(idx1);
     verts[2][0] = verts[1][0];
     verts[2][1] = verts[0][1] + p3 * scale;
-    verts[2][2] = BackTerrainHeight[idx2];
+    verts[2][2] = TerrainLightCache::GetHeightByIndex(idx2);
     verts[3][0] = verts[0][0];
     verts[3][1] = verts[2][1];
-    verts[3][2] = BackTerrainHeight[idx3];
+    verts[3][2] = TerrainLightCache::GetHeightByIndex(idx3);
 
     float light[4][3];
     if (p6 != '\0') {
@@ -72,7 +73,11 @@ void __cdecl Terrain_RenderQuad(float p1, float p2, float p3, int p4, const floa
         for (int v = 0; v < 4; v++) {
             // PrimaryTerrainLight es PrimaryTerrainLightStorage, el mismo buffer que Terrain_Water
             // resetea por frame; Unknown32_07EAB250 es un DWORD muerto.
-            float *src = &PrimaryTerrainLightStorage[indices[v] * 3];
+            const float *src = TerrainLightCache::GetByIndex(indices[v]);
+            if (!src) {
+                light[v][0] = light[v][1] = light[v][2] = 1.0f;
+                continue;
+            }
             light[v][0] = src[0]; light[v][1] = src[1]; light[v][2] = src[2];
         }
     }

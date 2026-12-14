@@ -113,13 +113,13 @@ void DCDebugHud_Draw()
     RenderText(4, y, line, maxWidth, 0, nullptr);
     y += step;
 
-    Platform::TextFormatSecure(line, "Ring evict=%u compact=%u fail=%u",
+    Platform::TextFormatSecure(line, "Arena evict=%u compact=%u fail=%u",
                                g_ModelRingEvictions, g_ModelRingCompactions,
                                g_ModelRingFailures);
     RenderText(4, y, line, maxWidth, 0, nullptr);
     y += step;
 
-    Platform::TextFormatSecure(line, "Ring used: %u/%u KB",
+    Platform::TextFormatSecure(line, "Static arena: %u/%u KB",
                                ModelRing_BytesUsed() / 1024,
                                static_cast<unsigned>(ModelRing_Ready()) / 1024);
     RenderText(4, y, line, maxWidth, 0, nullptr);

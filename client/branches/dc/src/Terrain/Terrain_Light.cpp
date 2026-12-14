@@ -14,6 +14,7 @@
 //   FrustrumBoundMinX_1/94 — current dirty rect corners
 
 #include "stdafx.h"
+#include "Terrain/TerrainLightCache.h"
 
 
 // IDA: RequestTerrainLight (0x004F7960)
@@ -24,6 +25,7 @@
 // On failure (out-of-bounds or wrong mode), writes (0,0,0).
 void __cdecl RequestTerrainLight(float param_1,float param_2,float *param_3)
 {
+  if (!param_3) return;
   if (!WaterWaveHeightTable) {
     if (param_3) { param_3[0]=param_3[1]=param_3[2]=0.0f; }
     return;  // test-display mode: no wave table
@@ -32,12 +34,8 @@ void __cdecl RequestTerrainLight(float param_1,float param_2,float *param_3)
   float fVar2;
   float fVar3;
   int iVar4;
-  float *pfVar5;
   int iVar6;
-  float *pfVar7;
-  float *pfVar8;
   int iVar9;
-  float *pfVar10;
   longlong lVar11;
 
   if ((SceneFlag == 5) && (LightMapEnableFlag != '\0')) {
@@ -52,24 +50,20 @@ void __cdecl RequestTerrainLight(float param_1,float param_2,float *param_3)
       fVar2 = fVar2 - (float)iVar9;
       // PrimaryTerrainLightStorage es DWORD: la aritmética va sobre char* para que el offset sea en
       // bytes (idx*3*4; disasm @ 0x004f7a13-28).
-      pfVar5 = (float *)((char*)PrimaryTerrainLightStorage + ((iVar9 + 1) * 0x100 + iVar4) * 0xc);
-      iVar9 = 3;
-      pfVar7 = (float *)((char*)PrimaryTerrainLightStorage + iVar6 * 0xc);
-      pfVar8 = (float *)((char*)PrimaryTerrainLightStorage + (iVar6 * 3 + 3) * 4);
-      pfVar10 = (float *)((char*)PrimaryTerrainLightStorage + (iVar6 * 3 + 0x303) * 4);
-      do {
-        fVar1 = *pfVar5;
-        pfVar5 = pfVar5 + 1;
-        iVar9 = iVar9 + -1;
-        fVar1 = (fVar1 - *pfVar7) * fVar2 + *pfVar7;
-        *param_3 = (((*pfVar10 - *pfVar8) * fVar2 + *pfVar8) - fVar1) * (fVar3 - (float)iVar4) +
-                   fVar1;
-        pfVar7 = pfVar7 + 1;
-        pfVar8 = pfVar8 + 1;
-        pfVar10 = pfVar10 + 1;
-        param_3 = param_3 + 1;
-      } while (iVar9 != 0);
-      return;
+      const float* current = TerrainLightCache::GetByIndex(iVar6);
+      const float* nextRow = TerrainLightCache::GetByIndex(iVar6 + 0x100);
+      const float* nextColumn = TerrainLightCache::GetByIndex(iVar6 + 1);
+      const float* nextRowColumn = TerrainLightCache::GetByIndex(iVar6 + 0x101);
+      if (current && nextRow && nextColumn && nextRowColumn) {
+        const float fx = fVar3 - (float)iVar4;
+        for (int channel = 0; channel < 3; ++channel) {
+          fVar1 = (nextRow[channel] - current[channel]) * fVar2 + current[channel];
+          param_3[channel] =
+              ((nextRowColumn[channel] - nextColumn[channel]) * fVar2 + nextColumn[channel] - fVar1) * fx +
+              fVar1;
+        }
+        return;
+      }
     }
   }
   *param_3 = 0.0;

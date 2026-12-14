@@ -10,15 +10,15 @@ make-cdi.cmd
 ```
 
 This:
-1. prepares `dc_assets\Data` (`prepare-dc-assets.cmd`): converts the PC assets
-   on the very first run, then runs the small Python fixups (login player trim,
-   `.dt` TGA variants, asset manifest, pre-decrypted object binaries)
+1. prepares `dc_assets\Data` (`convert-assets.cmd --if-needed`): converts the PC
+   assets to `.dt` textures and aligned `.d3m` models, trims the login player,
+   bakes terrain light cells, and creates the manifest/object binaries
 2. compiles `mu.elf` (KOS/DreamSDK toolchain)
 3. packs `mu_full.cdi` from `dc_assets\Data`
 
-For source-only edits this one command is enough. The conversion and the four
-fixups are skipped when `dc_assets` is unchanged; only the CDI repack runs every
-time (~712 MB).
+For source-only edits this one command is enough. Asset conversion and terrain
+baking are skipped while the source assets and conversion tools are unchanged;
+only the CDI repack runs every time (~712 MB).
 
 ## Why always `dc_assets`
 
@@ -42,8 +42,8 @@ no "PC data" mode and refuses to pack a tree without `World1\TileGrass01.dt`.
 | Command | Purpose |
 |---|---|
 | `build-dc.cmd` | prepare assets + compile `mu.elf` (no CDI) |
-| `prepare-dc-assets.cmd` | convert (if missing) + run the Python fixups |
-| `convert-assets.cmd` | force a full re-conversion of `dc_assets\Data` (~2000 files, slow) |
+| `convert-assets.cmd --if-needed` | prepare assets incrementally for builds |
+| `convert-assets.cmd` | force a full conversion, including models and terrain baking |
 | `rebuild.cmd` | clean full `-j4` rebuild of `mu.elf`; needed after editing shared headers |
 | `run-flycast.cmd` | launch `mu_full.cdi` in the current Flycast |
 | `snapshot-src-dc.cmd` | commit a local git backup of `..\src` before risky edits |
@@ -57,7 +57,7 @@ The same flow works from shell scripts:
 ```
 export KOS_BASE=/path/to/KallistiOS       # default: $HOME/dreamsdk/kos
 export KOS_PORTS=/path/to/kos-ports       # default: $HOME/dreamsdk/kos-ports
-./convert_assets.sh                       # first time only
+./convert_assets.sh --if-needed           # incremental asset prep
 ./build_dc.sh                             # ELF + fixups + mu_full.cdi
 ```
 

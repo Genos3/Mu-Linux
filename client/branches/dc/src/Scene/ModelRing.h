@@ -1,7 +1,7 @@
 #pragma once
 
-// Bounded model-data cache: resident models live in one fixed-size ring
-// buffer. Entries carry the user's 32x-style enabled/offset/prev/next state.
+// Model data cache. Set MU_STATIC_MAP_MODEL_ARENA_ENABLED to 1 in ModelRing.cpp
+// to select the fixed, non-evicting fallback instead of the bounded ring.
 void ModelRing_Init(unsigned capacityBytes);
 void ModelRing_Shutdown();
 bool ModelRing_Take(int type);     // ensure model data resident + enabled

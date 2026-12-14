@@ -18,6 +18,7 @@
 #include "Platform/ISocket.h"
 #include "Platform/IInput.h"
 #include "Platform/IFileSystem.h"
+#include "Terrain/TerrainLightCache.h"
 #include "Config/UserSettings.h"
 #include "UI/HealthBar.h"
 #include "UI/MoveList.h"
@@ -520,7 +521,10 @@ void __cdecl AddTerrainLight(float xf, float yf, float *Light, int Range, float 
             float fDx  = cx - (float)col;
             float fVal = ((float)Range - sqrtf(fDx * fDx + fDy * fDy)) / (float)Range;
             if (FloatZeroB >= fVal) continue;
-            float *dst = Buffer + ((uRow & 0xff) * 0x100 + ((unsigned int)col & 0xff)) * 3;
+            float *dst = Buffer == PrimaryTerrainLightStorage
+                ? TerrainLightCache::GetMutableByGrid(col, row)
+                : Buffer + ((uRow & 0xff) * 0x100 + ((unsigned int)col & 0xff)) * 3;
+            if (!dst) continue;
             for (int k = 0; k < 3; k++) {
                 float fv = fVal * Light[k] + dst[k];
                 dst[k] = (fv < FloatZeroB) ? 0.0f : fv;

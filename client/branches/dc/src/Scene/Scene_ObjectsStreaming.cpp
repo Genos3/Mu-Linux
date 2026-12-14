@@ -1,13 +1,10 @@
 // Scene_ObjectsStreaming.cpp
 //
-// Phase 1 of map-object streaming (based on the user's 32x grid + r_buffer
-// design). Keeps the pre-decrypted Terrain<N>.bin resident (92 KB for
-// Lorencia), builds a 16x16 linear grid of object-record indices, and only
+// Keeps the pre-decrypted, offline-indexed Terrain<N>.bin resident and only
 // instantiates OBJECT structs for records in cells near the camera. Out-of-view
 // instances are unlinked from the scene grid and freed.
 //
-// Model data is still loaded eagerly by the existing paths; streaming the
-// model payload through a ring buffer is phase 2.
+// Model data is loaded on demand into the bounded ring as visible types appear.
 
 #include "stdafx.h"
 #include "Platform/IFileSystem.h"
@@ -17,6 +14,7 @@
 #include "Scene/ObjectRegistry.h"
 #include "Scene/ModelRing.h"
 #include <cstring>
+#include <new>
 
 namespace {
 struct Rec {
@@ -27,43 +25,38 @@ struct Rec {
     float    scale;
 };
 static_assert(sizeof(Rec) == 32, "DOBJ record layout");
+constexpr unsigned kCellCount = 256;
+constexpr uint32_t kMaxObjectRecords = 20000;
+constexpr long kRecordOffset = 12 + 257 * sizeof(uint16_t) + sizeof(uint16_t);
 
 unsigned char* s_raw = nullptr;
 uint32_t       s_count = 0;
-uint16_t       s_cellCount[256] = {};
 uint16_t       s_cellStart[257] = {};
-uint16_t*      s_cellItems = nullptr;     // s_count entries, sorted by cell
-void*          s_inst[4096] = {};          // OBJECT* per record (max 4096)
-uint32_t       s_stamp[4096] = {};         // frame stamp for visible records
-bool           s_failed[4096] = {};        // attempted and failed while this record's cell is visible
+void**         s_inst = nullptr;            // OBJECT* per record
+uint32_t*      s_stamp = nullptr;           // frame stamp for visible records
+bool*          s_failed = nullptr;          // failed while this record's cell is visible
 bool           s_typeFailed[160] = {};     // suppress duplicate retries for same visible model type
 bool           s_typeFailedSeen[160] = {};
 uint16_t       s_typeRefs[160] = {};       // active instances per object type
-uint16_t       s_active[4096] = {};        // active record indices
+uint16_t*      s_active = nullptr;          // active record indices
 uint16_t       s_activeCount = 0;
 uint32_t       s_frame = 0;
 int            s_radius = 1;               // cells of 1600 units around camera
 
-const Rec& rec(uint32_t i) { return reinterpret_cast<const Rec*>(s_raw + 12)[i]; }
-
-int cellOf(float x, float y) {
-    int cx = static_cast<int>(x * 0.000625f);   // 1/1600
-    int cy = static_cast<int>(y * 0.000625f);
-    if (cx < 0) cx = 0; if (cx > 15) cx = 15;
-    if (cy < 0) cy = 0; if (cy > 15) cy = 15;
-    return cy * 16 + cx;
+const Rec& rec(uint32_t i) {
+    return reinterpret_cast<const Rec*>(s_raw + kRecordOffset)[i];
 }
 }
 
 void ObjectsStream_Init(const char* path) {
     ObjectsStream_Shutdown();
-    ModelRing_Init(1200 * 1024);   // bounded model cache for visible types
+    ModelRing_Init(1200 * 1024);   // bounded reclaiming cache for model data
     FILE* f = Platform::GetFileSystem().Open(path, "rb");
     if (!f) { MU_TRACE("OBJSTREAM: open failed %s", path); return; }
     std::fseek(f, 0, SEEK_END);
     long sz = std::ftell(f);
     std::fseek(f, 0, SEEK_SET);
-    if (sz < 12 || sz > 4 * 1024 * 1024) { std::fclose(f); return; }
+    if (sz < kRecordOffset || sz > 4 * 1024 * 1024) { std::fclose(f); return; }
     s_raw = new unsigned char[sz];
     if (!s_raw || std::fread(s_raw, 1, sz, f) != static_cast<size_t>(sz)) {
         delete[] s_raw; s_raw = nullptr; std::fclose(f); return;
@@ -75,32 +68,39 @@ void ObjectsStream_Init(const char* path) {
     uint32_t version = 0;
     std::memcpy(&version, s_raw + 4, 4);
     std::memcpy(&s_count, s_raw + 8, 4);
-    if (version != 1 || s_count == 0 || s_count > 4096 ||
-        static_cast<long>(12 + s_count * sizeof(Rec)) > sz) {
+    if (version != 2 || s_count == 0 || s_count > kMaxObjectRecords ||
+        kRecordOffset + static_cast<long>(s_count * sizeof(Rec)) > sz) {
         delete[] s_raw; s_raw = nullptr; s_count = 0; return;
     }
 
-    std::memset(s_cellCount, 0, sizeof(s_cellCount));
-    for (uint32_t i = 0; i < s_count; ++i) {
-        const Rec& r = rec(i);
-        ++s_cellCount[cellOf(r.pos[0], r.pos[1])];
+    std::memcpy(s_cellStart, s_raw + 12, sizeof(s_cellStart));
+    bool validIndex = s_cellStart[0] == 0 && s_cellStart[kCellCount] == s_count;
+    for (unsigned cell = 0; validIndex && cell < kCellCount; ++cell)
+        validIndex = s_cellStart[cell] <= s_cellStart[cell + 1] &&
+                     s_cellStart[cell + 1] <= s_count;
+    if (!validIndex) {
+        delete[] s_raw; s_raw = nullptr; s_count = 0; return;
     }
-    s_cellStart[0] = 0;
-    for (int c = 0; c < 256; ++c)
-        s_cellStart[c + 1] = static_cast<uint16_t>(s_cellStart[c] + s_cellCount[c]);
-    s_cellItems = new uint16_t[s_count];
-    uint16_t cursor[256];
-    for (int c = 0; c < 256; ++c) cursor[c] = s_cellStart[c];
-    for (uint32_t i = 0; i < s_count; ++i)
-        s_cellItems[cursor[cellOf(rec(i).pos[0], rec(i).pos[1])]++] = static_cast<uint16_t>(i);
 
-    std::memset(s_inst, 0, sizeof(s_inst));
-    std::memset(s_stamp, 0, sizeof(s_stamp));
-    std::memset(s_failed, 0, sizeof(s_failed));
+    s_inst = new (std::nothrow) void*[s_count]();
+    s_stamp = new (std::nothrow) uint32_t[s_count]();
+    s_failed = new (std::nothrow) bool[s_count]();
+    s_active = new (std::nothrow) uint16_t[s_count]();
+    if (!s_inst || !s_stamp || !s_failed || !s_active) {
+        delete[] s_inst; s_inst = nullptr;
+        delete[] s_stamp; s_stamp = nullptr;
+        delete[] s_failed; s_failed = nullptr;
+        delete[] s_active; s_active = nullptr;
+        delete[] s_raw; s_raw = nullptr; s_count = 0;
+        ModelRing_Shutdown();
+        MU_TRACE("OBJSTREAM: unable to allocate object index state");
+        return;
+    }
+
     std::memset(s_typeFailed, 0, sizeof(s_typeFailed));
     std::memset(s_typeRefs, 0, sizeof(s_typeRefs));
     s_activeCount = 0; s_frame = 0;
-    MU_TRACE("OBJSTREAM: %u objects, %u bytes, grid built", s_count, sz);
+    MU_TRACE("OBJSTREAM: %u objects, %u bytes, offline grid loaded", s_count, sz);
 
     // No preload: types are loaded into the ring on demand from the visible
     // cell walker (ObjectsStream_Update -> ModelRing_Take).
@@ -114,9 +114,8 @@ void ObjectsStream_Shutdown() {
         if (!obj) continue;
         // Entity_GridUnlink() already unregisters and frees the node. Freeing it
         // again here was a double free that corrupted the KOS heap whenever
-        // objects were retired while the camera moved. Unlink from the cell that
-        // CreateObject() actually linked into (SceneCell = x*16+y), not the
-        // DOBJ grid cell returned by cellOf() (y*16+x).
+        // objects were retired while the camera moved. Unlink through the
+        // CreateObject() SceneCell; the offline DOBJ index uses a different order.
         Entity_GridUnlink(obj, &g_ObjectBucketGrid[AsObject(obj)->SceneCell]);
         s_inst[i] = nullptr;
         const int type = static_cast<int>(rec(i).type);
@@ -126,14 +125,17 @@ void ObjectsStream_Shutdown() {
         }
     }
     s_activeCount = 0;
-    std::memset(s_failed, 0, sizeof(s_failed));
     std::memset(s_typeFailed, 0, sizeof(s_typeFailed));
-    delete[] s_cellItems; s_cellItems = nullptr;
     delete[] s_raw;       s_raw = nullptr;
+    delete[] s_inst;      s_inst = nullptr;
+    delete[] s_stamp;     s_stamp = nullptr;
+    delete[] s_failed;    s_failed = nullptr;
+    delete[] s_active;    s_active = nullptr;
     s_count = 0;
+    std::memset(s_cellStart, 0, sizeof(s_cellStart));
 }
 
-int ObjectsStream_Ready() { return s_raw && s_cellItems ? static_cast<int>(s_count) : 0; }
+int ObjectsStream_Ready() { return s_raw && s_count ? static_cast<int>(s_count) : 0; }
 
 // The normal Object_TickUpdate only fades roof objects when their bucket is
 // marked visible; the test scene's buckets are static, so apply the tavern
@@ -151,7 +153,7 @@ void ObjectsStream_SetRoofHidden(bool hide) {
 }
 
 void ObjectsStream_Update(float camX, float camY) {
-    if (!s_raw || !s_cellItems) return;
+    if (!s_raw || !s_count) return;
     ++s_frame;
     std::memset(s_typeFailedSeen, 0, sizeof(s_typeFailedSeen));
     int ccx = static_cast<int>(camX * 0.000625f);
@@ -170,8 +172,8 @@ void ObjectsStream_Update(float camX, float camY) {
         for (int dx = -s_radius; dx <= s_radius; ++dx) {
             int cx = ccx + dx; if (cx < 0 || cx > 15) continue;
             const int cell = cy * 16 + cx;
-            for (int p = s_cellStart[cell]; p < s_cellStart[cell + 1]; ++p) {
-                uint32_t i = s_cellItems[p];
+            for (uint32_t p = s_cellStart[cell]; p < s_cellStart[cell + 1]; ++p) {
+                uint32_t i = p;
                 s_stamp[i] = s_frame;
                 if (s_inst[i]) continue;
                 const Rec& r = rec(i);
@@ -243,7 +245,7 @@ void ObjectsStream_Update(float camX, float camY) {
             // Entity_GridUnlink() unregisters and frees the node itself. Calling
             // operator_delete()/Unregister() again was the double free behind
             // the mALLOc hang during camera movement. SceneCell is the slot
-            // CreateObject() linked into (x*16+y, unlike cellOf()).
+            // CreateObject() linked into, not the offline DOBJ grid cell.
             Entity_GridUnlink(obj, &g_ObjectBucketGrid[AsObject(obj)->SceneCell]);
             s_inst[i] = nullptr;
         }

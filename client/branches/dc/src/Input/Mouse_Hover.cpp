@@ -36,6 +36,7 @@
 //   calls FUN_004afb00() to process the pending click action.
 
 #include "stdafx.h"
+#include "Terrain/TerrainLightCache.h"
 #include "Party/Party.h"
 #include "Entity/EntityName.h"
 #include "Render/BufferedDraw.h"
@@ -240,14 +241,14 @@ int __cdecl RenderTerrainTile(int iparam_1, int iparam_2, int param_3, int param
     *(float*)&TilePickMinY = param_2 * GridToWorldScale;
     TerrainTileIdxTL = param_4 * 0x100 + param_3;
     TerrainTileIdxTR = TerrainTileIdxTL + param_6;
-    *(float*)&TilePickBufZ = (float)BackTerrainHeight[TerrainTileIdxTL];
+    *(float*)&TilePickBufZ = TerrainLightCache::GetHeightByIndex(TerrainTileIdxTL);
     TilePickCornerBX = *(float*)&TilePickMinX + GridToWorldScale;
     TerrainTileIdxBR = (param_4 + param_6) * 0x100 + param_3;
     TerrainTileIdxBL = param_6 + TerrainTileIdxBR;
-    TilePickCornerBZ = (float)BackTerrainHeight[TerrainTileIdxTR];
+    TilePickCornerBZ = TerrainLightCache::GetHeightByIndex(TerrainTileIdxTR);
     TilePickCornerCY = *(float*)&TilePickMinY + GridToWorldScale;
-    TilePickCornerCZ = (float)BackTerrainHeight[TerrainTileIdxBL];
-    TilePickCornerDZ = (float)BackTerrainHeight[TerrainTileIdxBR];
+    TilePickCornerCZ = TerrainLightCache::GetHeightByIndex(TerrainTileIdxBL);
+    TilePickCornerDZ = TerrainLightCache::GetHeightByIndex(TerrainTileIdxBR);
     TilePickCornerBY = *(float*)&TilePickMinY;
     TilePickCornerCX = TilePickCornerBX;
     TilePickCornerDX = *(float*)&TilePickMinX;

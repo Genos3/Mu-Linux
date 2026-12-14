@@ -46,6 +46,12 @@ Top static arrays (from `sh-elf-nm -S --size-sort -C mu.elf`):
 
 Those ~15 arrays account for nearly all of `.bss`.
 
+The DC terrain streaming cache is a separate fixed 3×3-cell window: 49×49
+height samples, packed baked RGB light, and live RGB light total 45,619 B.
+Cardinal window shifts retain the overlapping six cells and read three new
+cell chunks; a diagonal shift reads five. Terrain vertices are reconstructed
+from cached heights when rendered rather than stored as full vertices.
+
 `kMeshVertStride` is already DC-reduced from 15000 to 2048 (largest shipped
 BMD has 1116 vertices). `SocketClientSlots` is 96 (PC: 300), `kJointPoolSize`
 500 (PC: 2000), `kSpritePoolSize` 1002 (PC: 3000).

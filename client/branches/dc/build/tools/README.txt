@@ -12,8 +12,11 @@ Scripts (this folder)
                        for the same basename (ship sails need the detail).
                        WAV -> AICA ADPCM via wav2adpcm. BMD models become
                        aligned D3M v1; other files are copied.
-                       Usage: python tools/convert_assets.py [--limit N]
+                       Usage: python tools/convert_assets.py [--if-needed]
+                                  [--limit N]
                                   [--no-textures] [--no-sounds]
+                       Also trims the login player, generates the asset
+                       manifest and object streams, and bakes terrain light.
 
   convert_models.py    Decrypt and validate models, split geometry into
                        32-byte-aligned blocks, and write D3M mesh descriptors
@@ -23,17 +26,15 @@ Scripts (this folder)
   make_login_player.py Decrypt player.bmd and trim keyframes for all actions
                        except the login preview set. Writes aligned
                        player_login.d3m in the same model format.
-                       Called automatically by prepare-dc-assets.cmd.
+                       Called automatically by convert_assets.py.
 
-  make_tga_variants.py Convert ship05/06/07.OZT (32bpp alpha TGA) to
-                       shipNN_t.dt (ARGB4444). The BMD references both
-                       shipNN.jpg and shipNN.tga; the JPG owns the plain .dt,
-                       so the alpha rigging meshes need their own files.
-                       Called by prepare-dc-assets.cmd.
+  make_obj_bin.py      Decrypt EncTerrain*.obj and write DOBJ v2 files with
+                       records grouped by the offline 16x16 object grid.
+                       Called automatically by convert_assets.py.
 
   gen_manifest.py      Scan dc_assets/Data for .dt files and write
                        Data/assets.manifest (offline asset index for the
-                       streaming cache). Called by prepare-dc-assets.cmd.
+                       streaming cache). Called automatically by convert_assets.py.
 
   mkdcdisc.exe         Sega Dreamcast disc image generator v0.0.4.
                        Packs dc_assets/Data into mu_full.cdi.
@@ -75,10 +76,10 @@ Other files
 Typical workflow (from branches\dc\build)
 -----------------------------------------
   1. make-cdi.cmd
-       - converts dc_assets/Data on the first run
+       - runs the complete asset conversion only when inputs/outputs are stale
        - rebuilds mu.elf
-       - regenerates player_login.bmd / ship rigging .dt / assets.manifest /
-         the Terrain*.bin object streams (only when dc_assets changed)
+       - generates player_login.d3m / alpha .dt variants / assets.manifest /
+         the Terrain*.bin object streams (when inputs/tools change)
        - packs mu_full.cdi from dc_assets/Data
   2. Open mu_full.cdi in Flycast (close Flycast when done).
 

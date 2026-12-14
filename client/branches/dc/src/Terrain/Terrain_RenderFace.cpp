@@ -29,9 +29,10 @@
 #include "Render/TerrainDraw.h"
 #include "Render/Materials.h"
 #include "Render/DrawDistance.h"
-#include <map>
+#include "Terrain/TerrainLightCache.h"
+#include <algorithm>
+#include <array>
 #include <optional>
-#include <vector>
 
 
 // ── Aliases locales que mapean los nombres IDA a nuestros globals ────────────
@@ -47,7 +48,6 @@
 #define TER_WIND(idx) (WaterWaveHeightTable ? WaterWaveHeightTable[idx] : 0.0f)
 #define TER_VERT    ((float(*)[3])&g_TilePickBuf[0])       // TerrainVertex[4][3]
 #define TER_TEX     ((float(*)[2])&g_TerrainTexCoord[0])   // TerrainTextureCoord[4][2]
-#define TER_LIGHT   ((float(*)[3])&PrimaryTerrainLightStorage[0])        // PrimaryTerrainLight[N][3]
 #define TER_NODRAW  TerrainNoDrawFlag                           // 0x0839BC86 (skip-draw flag)
 
 // The baked lightmap can contain strong per-channel differences (e.g. G=0 with
@@ -62,7 +62,12 @@ static void TerrainVertexLight(int index, float* out)
         out[0] = out[1] = out[2] = 1.0f;
         return;
     }
-    float r = TER_LIGHT[index][0], g = TER_LIGHT[index][1], b = TER_LIGHT[index][2];
+    const float* light = TerrainLightCache::GetByIndex(index);
+    if (!light) {
+        out[0] = out[1] = out[2] = 0.85f;
+        return;
+    }
+    float r = light[0], g = light[1], b = light[2];
     int zeros = (r == 0.0f) + (g == 0.0f) + (b == 0.0f);
     if (zeros >= 2) { out[0] = out[1] = out[2] = 0.85f; return; }
     if (zeros == 1) {
@@ -128,71 +133,88 @@ static void SelectTerrainMaterial(Materials::Preset preset,int slot) {
     else GL_SetBlendAdditive();
     GL_BindTextureSlot(slot);
 }
-// DESVIACION: agrupar los quads del terreno por capa y textura. El 0.97k
-// cambia de textura en casi cada tile y cada cambio corta el lote: con la
-// distancia de dibujado ampliada eran ~19.000 envíos por cuadro. Las capas son
-// coplanares (depth LEQUAL), así que dibujar todas las bases, después todas
-// las capas con alfa y después el agua da la misma imagen. Modo 3: el pasto
-// (sólo liga la textura; la mezcla la fija el caller).
+// Group terrain quads by pass and texture within each contiguous cell strip.
+// Fixed chunks avoid per-frame heap growth while retaining texture batching.
 namespace {
+constexpr unsigned kGLQuads = 7;
+struct TerrainQuad {
+    int mode;
+    int slot;
+    BufferedDraw::Vertex corners[4];
+};
+constexpr std::size_t kMaxBatchQuads = 128; // 16 tiles x 4 rows x 2 terrain passes
 struct TerrainBatch {
     bool active=false;
-    std::size_t vertices=0;   // verts acumulados en este cuadro (tope de memoria)
-    bool overflow=false;
-    std::map<std::pair<int,int>,std::vector<BufferedDraw::Vertex>> buckets;   // (modo, slot)
+    bool hasCell=false;
+    int cell=-1;
+    std::size_t count=0;
+    std::size_t totalQuads=0;
+    std::size_t chunks=0;
+    std::array<TerrainQuad,kMaxBatchQuads> quads{};
+    std::array<BufferedDraw::Vertex,kMaxBatchQuads*4> output{};
 } batch;
-// DESVIACION (16 MB): tope duro defensivo. Con el recorte de tiles de
-// RenderTerrainFrustrum no se alcanza; si algo empeora, descartar el excedente
-// es preferible a que un vector pida un tamano imposible y cuelgue malloc.
-constexpr std::size_t kMaxBatchVertices = 200000;
+
+void FlushBatchChunk() {
+    if(batch.count==0)return;
+    std::sort(batch.quads.begin(),batch.quads.begin()+batch.count,
+        [](const TerrainQuad& a,const TerrainQuad& b) {
+            return a.mode!=b.mode?a.mode<b.mode:a.slot<b.slot;
+        });
+    for(std::size_t first=0;first<batch.count;) {
+        std::size_t last=first+1;
+        const int mode=batch.quads[first].mode,slot=batch.quads[first].slot;
+        while(last<batch.count && batch.quads[last].mode==mode && batch.quads[last].slot==slot)++last;
+        if(mode==3)GL_BindTextureSlot(slot);
+        else SelectTerrainMaterial(mode==0?Materials::Preset::Opaque:mode==1?Materials::Preset::Alpha:Materials::Preset::Add,slot);
+        if(TestSceneMapId>=0) {
+            Gfx::Enable(Gfx::Cap::DepthTest);DepthTestEnableCache=1;
+            Gfx::Disable(Gfx::Cap::CullFace);CullFaceEnableCache=0;
+        }
+        std::size_t out=0;
+        for(std::size_t q=first;q<last;++q)
+            for(const auto& corner:batch.quads[q].corners)batch.output[out++]=corner;
+        BufferedDraw::Submit(kGLQuads,batch.output.data(),out);
+        first=last;
+    }
+    ++batch.chunks;
+    batch.count=0;
+}
+
 bool Batched(int mode,int slot,const BufferedDraw::Vertex* corners) {
     if(!batch.active)return false;
-    if(batch.vertices + 4 > kMaxBatchVertices) {
-        if(!batch.overflow) {
-            batch.overflow=true;
-            MU_TRACE("TERRAIN_BATCH_OVERFLOW: >%u verts, quads descartados",
-                     (unsigned)kMaxBatchVertices);
-        }
-        return true;
-    }
-    auto& quads=batch.buckets[{mode,slot}];
-    quads.insert(quads.end(),corners,corners+4);
-    batch.vertices += 4;
+    const int tile=TER_IDX1;
+    const int cell=((tile>>8)&0xff)/16*16+(tile&0xff)/16;
+    if(batch.hasCell && batch.cell!=cell)FlushBatchChunk();
+    batch.cell=cell;
+    batch.hasCell=true;
+    if(batch.count==kMaxBatchQuads)FlushBatchChunk();
+    TerrainQuad& quad=batch.quads[batch.count++];
+    quad.mode=mode;
+    quad.slot=slot;
+    std::copy(corners,corners+4,quad.corners);
+    ++batch.totalQuads;
     return true;
 }
 }
 void Terrain_BeginBatch() {
     batch.active=true;
-    batch.vertices=0;
-    batch.overflow=false;
-    for(auto& entry:batch.buckets)entry.second.clear();
+    batch.hasCell=false;
+    batch.cell=-1;
+    batch.count=0;
+    batch.totalQuads=0;
+    batch.chunks=0;
 }
 void Terrain_EndBatch() {
     if(!batch.active)return;
+    FlushBatchChunk();
     batch.active=false;
     if (TerrainDebugFlat()) {
         static int s_batchLog = 0;
         if (s_batchLog < 3) {
             ++s_batchLog;
-            int total = 0;
-            for (auto& e : batch.buckets) total += (int)e.second.size() / 4;
-            MU_TRACE("TERRAIN_BATCH[%d]: buckets=%u quads=%d", s_batchLog,
-                     (unsigned)batch.buckets.size(), total);
+            MU_TRACE("TERRAIN_BATCH[%d]: chunks=%u quads=%u", s_batchLog,
+                     (unsigned)batch.chunks,(unsigned)batch.totalQuads);
         }
-    }
-    for(auto& [key,quads]:batch.buckets) {
-        if(quads.empty())continue;
-        const int mode=key.first,slot=key.second;
-        if(mode==3)GL_BindTextureSlot(slot);
-        else SelectTerrainMaterial(mode==0?Materials::Preset::Opaque:mode==1?Materials::Preset::Alpha:Materials::Preset::Add,slot);
-        if (TestSceneMapId >= 0) {
-            // Terrain quads use the opposite winding to ship meshes, so keep
-            // culling off - but depth test must stay on or objects draw over
-            // the roof.
-            Gfx::Enable(Gfx::Cap::DepthTest);  DepthTestEnableCache  = 1;
-            Gfx::Disable(Gfx::Cap::CullFace);  CullFaceEnableCache   = 0;
-        }
-        for(std::size_t i=0;i+3<quads.size();i+=4)BufferedDraw::Quad(&quads[i],mode!=3);
     }
 }
 static void ReplayTerrain(const TerrainDraw::Tile& tile,const TerrainDraw::FrameData& f,bool draw) {
@@ -201,13 +223,19 @@ static void ReplayTerrain(const TerrainDraw::Tile& tile,const TerrainDraw::Frame
             mode==0?tile.base.slot:tile.upper.slot);
         BufferedDraw::Vertex corners[4];
         for(int c=0;c<4;++c) {
-            const int i=tile.indices[c];const float a=f.alpha[i];const float* l=f.light+i*3;
+            const int i=tile.indices[c];const float a=f.alpha[i];
+            const float* l=TerrainLightCache::GetByIndex(i);
+            const float neutral[3]={1.0f,1.0f,1.0f};
+            if(!l)l=neutral;
             corners[c]={{tile.positions[c][0],tile.positions[c][1],tile.positions[c][2]},
-                {mode==2?a:l[0],mode==2?a:l[1],mode==2?a:l[2],mode==1?a:1},
-                {tile.uv[c][mode?2:0],tile.uv[c][mode?3:1],0,1}};
+                BufferedDraw::PackRGBA8(mode==2?a:l[0],mode==2?a:l[1],mode==2?a:l[2],mode==1?a:1),
+                {tile.uv[c][mode?2:0],tile.uv[c][mode?3:1]}};
         }
         if(draw)BufferedDraw::Quad(corners,true);
-        else { const auto& v=corners[3];BufferedDraw::NativeColor(v.color[0],v.color[1],v.color[2],v.color[3]);BufferedDraw::NativeUV(v.uv[0],v.uv[1]); }
+        else {
+            const auto& v=corners[3];float color[4];BufferedDraw::UnpackRGBA8(v.color,color);
+            BufferedDraw::NativeColor(color[0],color[1],color[2],color[3]);BufferedDraw::NativeUV(v.uv[0],v.uv[1]);
+        }
     };
     if(draw||tile.layer==TerrainDraw::Layer::None)pass(0);
     if(tile.layer!=TerrainDraw::Layer::None)pass(tile.layer==TerrainDraw::Layer::Water?2:1);
@@ -215,7 +243,7 @@ static void ReplayTerrain(const TerrainDraw::Tile& tile,const TerrainDraw::Frame
 void Terrain_BeginBufferedPass() {
     TerrainDraw::FrameData f;
     f.map=gMapManager.GetCurrentMap();f.scale=GridToWorldScale;
-    f.heights=(const float*)&BackTerrainHeight[0];f.light=(const float*)&PrimaryTerrainLightStorage[0];
+    f.heights=TerrainLightCache::LegacyHeightPointer();f.light=TerrainLightCache::LegacyMapPointer();
     f.alpha=TerrainMappingAlpha;f.fogPolicy=FogEnable!=0;
     TerrainDraw::Begin(f,ReplayTerrain);
 }
@@ -270,10 +298,13 @@ void __cdecl RenderFace(int Texture)
         static int s_faceLog = 0;
         ++s_faceLog;
         if (s_faceLog == 1 || s_faceLog == 300 || s_faceLog == 900) {
+            const float* traceLight = TerrainLightCache::GetByIndex(TER_IDX1);
             MU_TRACE("RENDER_FACE[%d]: tex=%d slot=%d handle=%u idx=%d xy=(%d,%d) light=(%.2f,%.2f,%.2f) uv=(%.2f,%.2f)",
                      s_faceLog, Texture, Texture+35, Bitmaps[Texture+35].TextureNumber,
                      TER_IDX1, (int)TerrainTileIdxTL & 0xff, (int)TerrainTileIdxTL >> 8,
-                     TER_LIGHT[TER_IDX1][0], TER_LIGHT[TER_IDX1][1], TER_LIGHT[TER_IDX1][2],
+                     traceLight ? traceLight[0] : 0.0f,
+                     traceLight ? traceLight[1] : 0.0f,
+                     traceLight ? traceLight[2] : 0.0f,
                      TER_TEX[0][0], TER_TEX[0][1]);
         }
     }
@@ -281,7 +312,6 @@ void __cdecl RenderFace(int Texture)
     if (TER_NODRAW) return;
     float (*v)[3]  = TER_VERT;
     float (*tc)[2] = TER_TEX;
-    float (*L)[3]  = TER_LIGHT;
     // DESVIACION: envío directo con los mismos atributos y orden de esquinas.
     const int indices[4]{TER_IDX1,TER_IDX2,TER_IDX3,TER_IDX4};
     float dr,dg,db;
@@ -293,8 +323,8 @@ void __cdecl RenderFace(int Texture)
         if (TerrainDebugFlat()) { lit[0]=dr; lit[1]=dg; lit[2]=db; }
         else TerrainVertexLight(index, lit);
         corners[i]={{v[i][0],v[i][1],v[i][2]},
-            {lit[0],lit[1],lit[2],1},
-            {tc[i][0],tc[i][1],0,1}};
+            BufferedDraw::PackRGBA8(lit[0],lit[1],lit[2],1),
+            {tc[i][0],tc[i][1]}};
     }
     if(!Batched(0,TSlot(Texture + 35),corners))BufferedDraw::Quad(corners,true);
 }
@@ -306,7 +336,6 @@ void __cdecl RenderFaceAlpha(int Texture)
     if (TER_NODRAW) return;
     float (*v)[3]  = TER_VERT;
     float (*tc)[2] = TER_TEX;
-    float (*L)[3]  = TER_LIGHT;
     // DESVIACION: envío directo con los mismos atributos y orden de esquinas.
     const int indices[4]{TER_IDX1,TER_IDX2,TER_IDX3,TER_IDX4};
     float dr,dg,db;
@@ -318,8 +347,8 @@ void __cdecl RenderFaceAlpha(int Texture)
         if (TerrainDebugFlat()) { lit[0]=dr; lit[1]=dg; lit[2]=db; }
         else TerrainVertexLight(index, lit);
         corners[i]={{v[i][0],v[i][1],v[i][2]},
-            {lit[0],lit[1],lit[2],TER_ALPHA[index]},
-            {tc[i][0],tc[i][1],0,1}};
+            BufferedDraw::PackRGBA8(lit[0],lit[1],lit[2],TER_ALPHA[index]),
+            {tc[i][0],tc[i][1]}};
     }
     if(!Batched(1,TSlot(Texture + 35),corners))BufferedDraw::Quad(corners,true);
 }
@@ -340,7 +369,8 @@ void __cdecl RenderFaceBlend(int Texture)
         const int index=indices[i];
         const float a=TER_ALPHA[index];
         corners[i]={{v[i][0],v[i][1],v[i][2]},
-            {TerrainDebugFlat()?dr:a,TerrainDebugFlat()?dg:a,TerrainDebugFlat()?db:a,1},{tc[i][0],tc[i][1],0,1}};
+            BufferedDraw::PackRGBA8(TerrainDebugFlat()?dr:a,TerrainDebugFlat()?dg:a,TerrainDebugFlat()?db:a,1),
+            {tc[i][0],tc[i][1]}};
     }
     if(!Batched(2,TSlot(Texture + 35),corners))BufferedDraw::Quad(corners,true);
 }
@@ -393,14 +423,16 @@ void __cdecl RenderTerrainFace(float xf, float yf, int xi, int yi, float lodf)
                 v[1][0] = v[2][0] - 50.0f;
                 v[0][1] = v[0][1] + TER_WIND(TER_IDX1);
                 v[1][1] = v[2][1] + TER_WIND(TER_IDX2);
-                float (*L)[3] = TER_LIGHT;
                 // DESVIACION: envío directo con los mismos atributos y orden de esquinas.
                 const int indices[4]{TER_IDX1,TER_IDX2,TER_IDX3,TER_IDX4};
                 BufferedDraw::Vertex corners[4];
                 for (int i=0;i<4;++i) {
                     const int index=indices[i];
+                    float lit[3];
+                    TerrainVertexLight(index, lit);
                     corners[i]={{v[i][0],v[i][1],v[i][2]},
-                        {L[index][0],L[index][1],L[index][2],1},{tc[i][0],tc[i][1],0,1}};
+                        BufferedDraw::PackRGBA8(lit[0],lit[1],lit[2],1),
+                        {tc[i][0],tc[i][1]}};
                 }
                 if(!Batched(3,slot,corners))BufferedDraw::Quad(corners,false);
             }

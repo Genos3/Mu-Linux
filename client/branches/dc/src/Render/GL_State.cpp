@@ -37,6 +37,7 @@
 #include "Render/ResourceTables.h"
 #include "Platform/ITimer.h"
 #include "Platform/Dreamcast/DCPlatform.h"
+#include "Platform/Dreamcast/MUTrace.h"
 
 void GL_SetBlendAdditive(void)
 
@@ -96,6 +97,7 @@ void GL_SetBlendSrcAlpha(void)
 // Caches last-bound slot in BoundTextureSlotCache to avoid redundant rebinds.
 void __cdecl GL_BindTextureSlot(int param_1)
 {
+  if (param_1 == 0xc) MU_TRACE("INTRO_BIND: begin");
   if (param_1 >= 0x300) {
       static int s_hi = 0;
       if (s_hi < 6) {
@@ -104,11 +106,16 @@ void __cdecl GL_BindTextureSlot(int param_1)
                           (&BitmapsGlHandle)[param_1 * TEXTURE_STRIDE_DWORDS], BoundTextureSlotCache);
       }
   }
-  if(Materials::BindTexture({param_1}))return;
+  if(Materials::BindTexture({param_1})) {
+    if (param_1 == 0xc) MU_TRACE("INTRO_BIND: handled by material");
+    return;
+  }
+  if (param_1 == 0xc) MU_TRACE("INTRO_BIND: material path skipped");
   if (BoundTextureSlotCache != param_1) {
     BoundTextureSlotCache = param_1;
     if (-1 < param_1) {
       ResourceTables::EnsureTextures(std::size_t(param_1)+1);
+      if (param_1 == 0xc) MU_TRACE("INTRO_BIND: texture table ready");
       DWORD texture = (&BitmapsGlHandle)[param_1 * TEXTURE_STRIDE_DWORDS];
 
       // Diagnóstico sin efectos laterales: la instancia puede existir y aun
@@ -133,10 +140,12 @@ void __cdecl GL_BindTextureSlot(int param_1)
           }
       }
       Gfx::BindTexture(texture);
+      if (param_1 == 0xc) MU_TRACE("INTRO_BIND: gfx texture bound");
       return;
     }
     Gfx::BindTexture(-param_1);
   }
+  if (param_1 == 0xc) MU_TRACE("INTRO_BIND: cache path complete");
   return;
 }
 

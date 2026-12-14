@@ -20,6 +20,7 @@
 //   FloatZeroB — float constant 0.0
 
 #include "stdafx.h"
+#include "Terrain/TerrainLightCache.h"
 
 int __cdecl Terrain_GetTileIndex(uint param_1,uint param_2)
 
@@ -49,10 +50,10 @@ float __cdecl RequestTerrainHeight(float xf, float yf)
     float fy = gy - (float)iy;
 
     // Bilinear: lerp(lerp(h00, h01, fy), lerp(h10, h11, fy), fx)
-    float h00 = BackTerrainHeight[iy0 * 0x100 + ix0];
-    float h10 = BackTerrainHeight[iy0 * 0x100 + ix1];
-    float h01 = BackTerrainHeight[iy1 * 0x100 + ix0];
-    float h11 = BackTerrainHeight[iy1 * 0x100 + ix1];
+    float h00 = TerrainLightCache::GetHeightByGrid(ix0, iy0);
+    float h10 = TerrainLightCache::GetHeightByGrid(ix1, iy0);
+    float h01 = TerrainLightCache::GetHeightByGrid(ix0, iy1);
+    float h11 = TerrainLightCache::GetHeightByGrid(ix1, iy1);
 
     float a = (h01 - h00) * fy + h00;
     float b = (h11 - h10) * fy + h10;

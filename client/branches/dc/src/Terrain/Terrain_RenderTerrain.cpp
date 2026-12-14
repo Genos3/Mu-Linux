@@ -15,6 +15,7 @@ void Terrain_BeginBufferedPass();
 void Terrain_BeginBatch();
 void Terrain_EndBatch();
 #include "Render/BufferedDraw.h"
+#include "Terrain/TerrainLightCache.h"
 #include "Game/RenderFxSnapshots.h"
 #include "Entity/ObjectBounds.h"
 #include "Platform/Text.h"
@@ -236,10 +237,10 @@ static void RenderTerrain_FallbackUnused(char EditFlag) {
             int idx3 = (yi + 1) * 256 + xi;
             float wx0 = xf * 100.0f, wy0 = yf * 100.0f;
             float wx1 = wx0 + 100.0f, wy1 = wy0 + 100.0f;
-            float h0 = BackTerrainHeight[idx0];
-            float h1 = BackTerrainHeight[idx1];
-            float h2 = BackTerrainHeight[idx2];
-            float h3 = BackTerrainHeight[idx3];
+            float h0 = TerrainLightCache::GetHeightByIndex(idx0);
+            float h1 = TerrainLightCache::GetHeightByIndex(idx1);
+            float h2 = TerrainLightCache::GetHeightByIndex(idx2);
+            float h3 = TerrainLightCache::GetHeightByIndex(idx3);
 
             // BUG-FIX 2026-05-01: el .map almacena tile-type INDICES (0-13)
             // por celda (TileGrass01=0, TileGrass02=1, TileGround01=2, ...,
@@ -288,10 +289,14 @@ static void RenderTerrain_FallbackUnused(char EditFlag) {
                 out[0] = r; out[1] = g; out[2] = b;
             };
             float c0[3], c1[3], c2[3], c3[3];
-            sanitize(TerrainLightData[idx0*3+0], TerrainLightData[idx0*3+1], TerrainLightData[idx0*3+2], c0);
-            sanitize(TerrainLightData[idx1*3+0], TerrainLightData[idx1*3+1], TerrainLightData[idx1*3+2], c1);
-            sanitize(TerrainLightData[idx2*3+0], TerrainLightData[idx2*3+1], TerrainLightData[idx2*3+2], c2);
-            sanitize(TerrainLightData[idx3*3+0], TerrainLightData[idx3*3+1], TerrainLightData[idx3*3+2], c3);
+            const float* l0 = TerrainLightCache::GetByIndex(idx0);
+            const float* l1 = TerrainLightCache::GetByIndex(idx1);
+            const float* l2 = TerrainLightCache::GetByIndex(idx2);
+            const float* l3 = TerrainLightCache::GetByIndex(idx3);
+            sanitize(l0 ? l0[0] : 1.0f, l0 ? l0[1] : 1.0f, l0 ? l0[2] : 1.0f, c0);
+            sanitize(l1 ? l1[0] : 1.0f, l1 ? l1[1] : 1.0f, l1 ? l1[2] : 1.0f, c1);
+            sanitize(l2 ? l2[0] : 1.0f, l2 ? l2[1] : 1.0f, l2 ? l2[2] : 1.0f, c2);
+            sanitize(l3 ? l3[0] : 1.0f, l3 ? l3[1] : 1.0f, l3 ? l3[2] : 1.0f, c3);
 
             BufferedDraw::Begin(BufferedDraw::Primitive::Quads);
             BufferedDraw::Color3fv(c0);

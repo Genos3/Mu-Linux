@@ -10,6 +10,7 @@ void __cdecl    ClothNode_ScalarDtor(void *_this, char flags);
 #include "globals.h"
 #include "functions.h"
 #include "Platform/Dreamcast/MUTrace.h"
+#include "Terrain/TerrainLightCache.h"
 
 void __fastcall Cloth_Integrate(int*, float);
 int  __cdecl    Cloth_Solve(DWORD *a1);
@@ -155,9 +156,10 @@ int __cdecl OpenTerrainAttribute(const char *FileName) {
 }
 
 // DC-friendly object format produced by tools/make_obj_bin.py:
-//   header: "DOBJ" + u32 version(1) + u32 count
-//   count x { u32 type; float pos[3]; float target[3]; float scale } (32 bytes)
-// No decryption, one fread, naturally aligned floats.
+//   v1: header + records
+//   v2: header + 257 u16 cell offsets + 2-byte pad + cell-sorted records
+//   record: u32 type; float pos[3]; float target[3]; float scale (32 bytes)
+// No decryption, naturally aligned floats.
 void __cdecl OpenObjectsBin(const char *path) {
     FILE *f = Platform::GetFileSystem().Open(path, "rb");
     if (!f) return;
@@ -169,7 +171,13 @@ void __cdecl OpenObjectsBin(const char *path) {
     std::memcpy(&count, hdr + 8, 4);
     struct DObj { uint32_t type; float pos[3], tgt[3], scale; };
     static_assert(sizeof(DObj) == 32, "DOBJ entry layout");
-    if (version != 1 || count == 0 || count > 20000) { std::fclose(f); return; }
+    if ((version != 1 && version != 2) ||
+        count == 0 || count > 20000) { std::fclose(f); return; }
+    if (version == 2 && std::fseek(f, 12 + 257 * sizeof(uint16_t) +
+                                   sizeof(uint16_t), SEEK_SET) != 0) {
+        std::fclose(f);
+        return;
+    }
     DObj *objs = new DObj[count];
     if (!objs) { std::fclose(f); return; }
     const std::size_t read = std::fread(objs, sizeof(DObj), count, f);
@@ -183,12 +191,20 @@ void __cdecl OpenObjectsBin(const char *path) {
 // Loads TerrainLight.jpg into TerrainLightAmbientBuf (RGB float buffer, 256x256x3),
 // then processes via FUN_004f70b0 / FUN_004f71c0.
 void __cdecl OpenTerrainLight(const char *path) {
+#if defined(__DREAMCAST__)
+    if (!TerrainLightCache::Open(path)) {
+        MU_TRACE("TERRAIN: failed to configure offline light cache for %s", path);
+        return;
+    }
+    MU_TRACE("TERRAIN: offline light cache configured for %s", path);
+#else
     OpenJpegBuffer((char*)path, TerrainLightAmbientBuf);
     CreateTerrainNormal(); // FUN_004f70b0 (IDA)
     CreateTerrainLight(); // IDA: CreateTerrainLight (0x004F71C0)
     MU_TRACE("TERRAIN: baked lighting ambient=%.3f normal=%.3f light=%.3f",
              TerrainLightAmbientBuf[0], TerrainNormalTable[0], TerrainLightData[0]);
     MU_DC_TERRAIN_HEAP_RELEASE;
+#endif
 }
 
 // CreateTerrain @ 0x004F7270 — Terrain_LoadHeight(path)

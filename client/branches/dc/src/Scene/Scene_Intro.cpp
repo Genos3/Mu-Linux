@@ -171,10 +171,13 @@ void __cdecl Scene_Intro(HDC param_1)
     // Nota: el iTitle.wav (id 4) lo dispara el original con PlayBuffer(4,...)
     // en Game_SceneUpdate al entrar a Login — ruteado via PlayBuffer +
     // kUISounds mapping en Sound_DS3D.cpp. NO tocar aquí (sonaría 2x).
+    MU_TRACE("INTRO: begin viewport");
     GL_BeginViewport(0, 0, 0x280, 0x1e0);   // Viewport_Set(0,0,640,480)
+    MU_TRACE("INTRO: viewport ready");
     Gfx::Clear(Gfx::ClearColorBuffer | Gfx::ClearDepthBuffer);
     GL_Begin2D();                       // GL_SetupOrtho2D
     Gfx::Color3f(1.0f, 1.0f, 1.0f);
+    MU_TRACE("INTRO: 2D ready");
 
     // DESVIACION: IDA 0x005137A0 deduce la altura desde el ancho (4:3).
     // Centrar con la altura real conserva 4:3 y corrige pantallas wide.
@@ -184,12 +187,14 @@ void __cdecl Scene_Intro(HDC param_1)
         (float)gWindow.GetWidth() * HalfScale - 128.0f,
         (float)gWindow.GetHeight() * HalfScale - IntroLogoOffsetY,
         256.0f, 195.0f, 0.0f, 0.0f, 1.0f, 0.76171875f, '\0', '\0');
+    MU_TRACE("INTRO: logo drawn");
 
     // ESRB "Everyone" badge — top right
     uStack_4 = 0;
     GL_DrawTexture(0xd,
         (float)gWindow.GetWidth() - 120.0f,
         0.0f, 120.0f, 60.0f, 0.0f, 0.0f, 0.9375f, 0.9375f, '\0', '\0');
+    MU_TRACE("INTRO: badge drawn");
 
     // Debug overlay (only in bypass mode)
     if (InGameModeFlag != '\0') {
@@ -199,7 +204,9 @@ void __cdecl Scene_Intro(HDC param_1)
 
     GL_End2D();           // GL_End2D
     GL_PopMatrixAll();
+    MU_TRACE("INTRO: before flush");
     Gfx::Flush();
+    MU_TRACE("INTRO: before present");
     gWindow.Present();
     MU_TRACE("INTRO: splash presented");
 

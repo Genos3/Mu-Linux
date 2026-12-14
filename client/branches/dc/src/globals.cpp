@@ -9,6 +9,7 @@
 #include "Render/ResourceTables.h"
 #include "Platform/ISocket.h"
 #include "Platform/ITimer.h"
+#include "Terrain/TerrainLightCache.h"
 
 // ── Named globals: defined in WinMain.cpp, only extern-declared here ─────────
 // int SceneFlag — ver WinMain.cpp. g_hWnd, g_hInst y g_hDC viven en CWindow (Core/Window.h).
@@ -496,11 +497,8 @@ void DCEnsureTerrainTables() {
     // Water-wave offsets: needed for animated water. Streaming freed enough
     // RAM (objects + models) to keep this 256 KB table resident.
     if (!DC_WaterWaveHeightTable) DC_WaterWaveHeightTable = new float[256 * 256]();
-    if (!DC_TerrainLightAmbientBuf) DC_TerrainLightAmbientBuf = new float[256 * 256 * 3]();
-    if (!DC_TerrainNormalTable) DC_TerrainNormalTable = new float[256 * 256 * 3]();
-    if (!DC_BackTerrainHeight) DC_BackTerrainHeight = new float[256 * 256]();
-    if (!DC_PrimaryTerrainLightStorage) DC_PrimaryTerrainLightStorage = new float[256 * 256 * 3]();
-    if (!DC_TerrainLightData) DC_TerrainLightData = new float[256 * 256 * 3]();
+    DC_BackTerrainHeight = TerrainLightCache::HeightData();
+    DC_PrimaryTerrainLightStorage = TerrainLightCache::LiveData();
     if (!DC_TerrainMappingAlpha) DC_TerrainMappingAlpha = new float[256 * 256]();
     // Noise table (256 KB, grass UV jitter) and grass-wind buffer (512 KB,
     // sway) were skipped in test-display mode to keep the heap free; that also

@@ -259,18 +259,22 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
                 pfOut += 3;
                 continue;
             }
+            const float* vIn = reinterpret_cast<const float*>(vs + 2);
+            const float* m = reinterpret_cast<const float*>(param_1) + (*vs * 12);
             float* pfDst = pfOut - 2;
+            const float vx = vIn[0], vy = vIn[1], vz = vIn[2];
             if (EntityLodScale == 1.0f) {
-                Vector_Transform((float*)(vs + 2), (float*)(*vs * 0x30 + param_1), pfDst);
+                pfDst[0]  = vx * m[0] + vy * m[1] + vz * m[2]  + m[3];
+                pfOut[-1] = vx * m[4] + vy * m[5] + vz * m[6]  + m[7];
+                *pfOut    = vx * m[8] + vy * m[9] + vz * m[10] + m[11];
                 if (param_5 != '\0') {
                     float sc = *(float*)&((BMD*)(uintptr_t)(this_))->BodyScale;
                     pfDst[0] *= sc; pfOut[-1] *= sc; *pfOut *= sc;
                 }
             } else {
-                Vector_Rotate((float*)(vs + 2), (float*)(*vs * 0x30 + param_1), pfDst);
-                pfDst[0]  = EntityLodScale * pfDst[0]  + *(float*)(*vs * 0x30 + 0x0c + param_1);
-                pfOut[-1] = EntityLodScale * pfOut[-1] + *(float*)(*vs * 0x30 + 0x1c + param_1);
-                *pfOut    = EntityLodScale * *pfOut    + *(float*)(*vs * 0x30 + 0x2c + param_1);
+                pfDst[0]  = EntityLodScale * (vx * m[0] + vy * m[1] + vz * m[2])  + m[3];
+                pfOut[-1] = EntityLodScale * (vx * m[4] + vy * m[5] + vz * m[6])  + m[7];
+                *pfOut    = EntityLodScale * (vx * m[8] + vy * m[9] + vz * m[10]) + m[11];
                 if (param_5 != '\0') {
                     float sc = *(float*)&((BMD*)(uintptr_t)(this_))->BodyScale;
                     pfDst[0] *= sc; pfOut[-1] *= sc; *pfOut *= sc;
@@ -303,15 +307,20 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
         local_68 = local_68_base;   // v35 — light buffer (1 float/vertex)
         float* pfNrmBase = (float*)((char*)&TransformedNormalBuf + local_64);  // v20 — normal buffer (3 floats/normal)
         int normCount = (int)(short)*(short*)(meshPtr + 6);
+        const bool lightOn = *(char*)&((BMD*)(uintptr_t)(this_))->LightEnable != '\0';
         for (intptr_t ni = 0; ni < normCount; ni++) {
             short* ns = (short*)(ni * 0x14 + (intptr_t)((ClothModelMesh*)(uintptr_t)meshPtr)->Normals);
-            // VectorRotate(normal_src, boneMatrix, dst=normal buffer)
-            Vector_Rotate((float*)(ns + 2), (float*)(*ns * 0x30 + param_1), pfNrmBase);
-            if (*(char*)&((BMD*)(uintptr_t)(this_))->LightEnable != '\0') {
-                // dot(transformed_light_dir, transformed_normal):
-                // Ghidra local_38 == local_54[7] (Y), local_34 == local_54[8] (Z).
-                float lit = (local_54[7] * pfNrmBase[1] + local_54[6] * pfNrmBase[0] + local_54[8] * pfNrmBase[2])
-                            * 0.8f + 0.4f;
+            const float* nIn = reinterpret_cast<const float*>(ns + 2);
+            const float* m = reinterpret_cast<const float*>(param_1) + (*ns * 12);
+            const float nx = nIn[0], ny = nIn[1], nz = nIn[2];
+            const float rx = nx * m[0] + ny * m[1] + nz * m[2];
+            const float ry = nx * m[4] + ny * m[5] + nz * m[6];
+            const float rz = nx * m[8] + ny * m[9] + nz * m[10];
+            pfNrmBase[0] = rx;
+            pfNrmBase[1] = ry;
+            pfNrmBase[2] = rz;
+            if (lightOn) {
+                float lit = (local_54[7] * ry + local_54[6] * rx + local_54[8] * rz) * 0.8f + 0.4f;
                 if (lit < 0.2f) lit = 0.2f;
                 *local_68 = lit;
             }

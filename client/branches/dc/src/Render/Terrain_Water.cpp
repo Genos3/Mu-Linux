@@ -31,6 +31,7 @@
 
 #include "stdafx.h"
 #include "Platform/Dreamcast/MUTrace.h"
+#include "Terrain/TerrainLightCache.h"
 #include <vector>
 #include <cstring>
 
@@ -50,6 +51,15 @@ int __cdecl Terrain_Water(void)
     // ── 1) Copy lighting data into live buffer for viewport rect ──────────────
     int rowMax = FrustrumBoundMaxY_1 + 3;
     uVar8 = FrustrumBoundMinY_1;  // viewport start row
+#if defined(__DREAMCAST__)
+    if (!TerrainLightCache::BeginFrame(
+            FrustrumBoundMinX_1, FrustrumBoundMaxX_1 + 3,
+            FrustrumBoundMinY_1, FrustrumBoundMaxY_1 + 3)) {
+        static int s_cacheErrorLog = 0;
+        if (s_cacheErrorLog++ < 4)
+            MU_TRACE("WATER: offline terrain light window unavailable");
+    }
+#else
     if ((int)FrustrumBoundMinY_1 <= rowMax) {
         int colMax = FrustrumBoundMaxX_1 + 3;
         uVar7 = FrustrumBoundMinY_1;
@@ -75,6 +85,7 @@ int __cdecl Terrain_Water(void)
             uVar7++;
         } while ((int)uVar7 <= rowMax);
     }
+#endif
 
     // IDA: Terrain_Water (0x004F95E0): la fase usa WorldTime, no otra lectura del reloj.
     // DESVIACION: mantener 64 bits hasta el módulo evita truncar el uptime a 32 bits.
@@ -96,10 +107,12 @@ int __cdecl Terrain_Water(void)
         static int s_wLog = 0;
         ++s_wLog;
         if (s_wLog == 1 || s_wLog == 50 || s_wLog == 100) {
+            const float* sample = TerrainLightCache::GetByIndex(32125);
             MU_TRACE("WATER[%d]: bounds=(%d..%d,%d..%d) src0=%.2f dst32125=%.2f wave=%p",
                      s_wLog, FrustrumBoundMinX_1, FrustrumBoundMaxX_1,
                      FrustrumBoundMinY_1, FrustrumBoundMaxY_1,
-                     TerrainLightData[32125*3], PrimaryTerrainLightStorage[32125*3],
+                     sample ? sample[0] : 0.0f,
+                     sample ? PrimaryTerrainLightStorage[32125*3] : 0.0f,
                      (void*)WaterWaveHeightTable);
         }
     }

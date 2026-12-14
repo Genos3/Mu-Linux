@@ -1,10 +1,15 @@
-// ModelRing.cpp - bounded, evicting model-data cache (user's r_buffer design).
+// ModelRing.cpp - bounded model-data cache (user's r_buffer design).
 //
 // A loaded BMD consists of many separately allocated buffers. To make it
 // cacheable in one contiguous ring, we serialize them into a single blob and
 // rewrite every pointer in the BMD/mesh structures to point into that blob.
 // The original allocations are freed. Entries track enabled/offset/prev/next;
 // disabled entries at the ring tail are overwritten first.
+
+#define MU_STATIC_MAP_MODEL_ARENA_ENABLED 0
+#if MU_STATIC_MAP_MODEL_ARENA_ENABLED
+#define MU_STATIC_MAP_MODEL_ARENA
+#endif
 
 #include "stdafx.h"
 #include "Scene/ModelRing.h"
@@ -16,6 +21,7 @@
 #include "Physics/ClothTypes.h"
 #include "Render/MeshTopology.h"
 #include <cstring>
+#include <new>
 
 extern void __cdecl operator_delete(void* ptr);
 
@@ -31,8 +37,15 @@ struct Entry {
 Entry    s_entries[160];
 bool     s_wasSerialized[160] = {};  // sticky: slot ever serialized into the ring
 bool     s_pinned[160] = {};         // type has live instances; do not evict
+#if defined(MU_STATIC_MAP_MODEL_ARENA)
+constexpr uint32_t kStaticModelArenaBytes = 2u * 1024u * 1024u;
+alignas(32) uint8_t s_staticArena[kStaticModelArenaBytes];
+uint32_t s_staticUsed = 0;
+#endif
 uint8_t* s_buf = nullptr;
+#if !defined(MU_STATIC_MAP_MODEL_ARENA)
 uint8_t* s_allocation = nullptr;
+#endif
 uint32_t s_capacity = 0;
 int16_t  s_headIdx = -1, s_tailIdx = -1;
 struct FreeBlock { uint32_t offset, size; };
@@ -51,7 +64,7 @@ uint32_t Align32(uint32_t v) { return (v + 31u) & ~31u; }
 
 // Sorted fixed-size extent list. With at most 160 live models, 161 holes are
 // sufficient; adjacent extents are merged as soon as a model is evicted.
-void FreeInsert(uint32_t offset, uint32_t size) {
+[[maybe_unused]] void FreeInsert(uint32_t offset, uint32_t size) {
     if (!size || s_freeCount >= 161) return;
     size = Align32(size);
     uint16_t at = 0;
@@ -72,7 +85,7 @@ void FreeInsert(uint32_t offset, uint32_t size) {
     }
 }
 
-uint32_t FreeTake(uint32_t bytes) {
+[[maybe_unused]] uint32_t FreeTake(uint32_t bytes) {
     bytes = Align32(bytes);
     for (uint16_t i = 0; i < s_freeCount; ++i) {
         if (s_free[i].size < bytes) continue;
@@ -144,24 +157,43 @@ unsigned g_ModelRingCompactions = 0;
 
 void ModelRing_Init(unsigned capacityBytes) {
     ModelRing_Shutdown();
+#if defined(MU_STATIC_MAP_MODEL_ARENA)
+    (void)capacityBytes;
+    s_capacity = kStaticModelArenaBytes;
+    s_buf = s_staticArena;
+    s_staticUsed = 0;
+    s_freeCount = 0;
+#else
     s_capacity = Align32(capacityBytes);
     if (s_capacity < 64 * 1024) s_capacity = 64 * 1024;
-    s_allocation = new uint8_t[s_capacity + 31];
+    s_allocation = new (std::nothrow) uint8_t[s_capacity + 31];
     if (!s_allocation) { MU_TRACE("MODELRING: OOM allocating %u bytes", s_capacity); s_capacity = 0; return; }
     s_buf = reinterpret_cast<uint8_t*>((reinterpret_cast<uintptr_t>(s_allocation) + 31u) & ~uintptr_t(31u));
     s_freeCount = 1;
     s_free[0] = {0, s_capacity};
+#endif
     s_headIdx = s_tailIdx = -1;
-    std::memset(s_entries, 0, sizeof(s_entries));
-    for (int i = 0; i < 160; ++i) s_entries[i].prev = s_entries[i].next = -1;
-    for (int i = 0; i < 160; ++i) s_pinned[i] = false;
+    for (int i = 0; i < 160; ++i) {
+        s_entries[i] = Entry();
+        s_entries[i].prev = s_entries[i].next = -1;
+        s_pinned[i] = false;
+    }
+#if defined(MU_STATIC_MAP_MODEL_ARENA)
+    MU_TRACE("MODELRING: static model arena %u KB", s_capacity / 1024);
+#else
     MU_TRACE("MODELRING: %u KB", s_capacity / 1024);
+#endif
 }
 
 void ModelRing_Shutdown() {
     for (int i = 0; i < 160; ++i)
         if (s_entries[i].size) ResetModelSlot(i);
+#if defined(MU_STATIC_MAP_MODEL_ARENA)
+    s_buf = nullptr;
+    s_staticUsed = 0;
+#else
     delete[] s_allocation; s_allocation = nullptr; s_buf = nullptr;
+#endif
     s_capacity = 0;
     s_freeCount = 0;
     s_loadingType = -1;
@@ -184,9 +216,13 @@ void ModelRing_Shutdown() {
 int ModelRing_Ready() { return s_buf ? static_cast<int>(s_capacity) : 0; }
 
 unsigned ModelRing_BytesUsed() {
+#if defined(MU_STATIC_MAP_MODEL_ARENA)
+    return s_staticUsed;
+#else
     uint32_t freeBytes = 0;
     for (uint16_t i = 0; i < s_freeCount; ++i) freeBytes += s_free[i].size;
     return s_capacity >= freeBytes ? s_capacity - freeBytes : 0;
+#endif
 }
 
 bool ModelRing_LoadRequested(int type) {
@@ -237,7 +273,11 @@ void* ModelRing_LoadAlloc(unsigned bytes) {
 bool ModelRing_EndLoad(int type) {
     if (type != s_loadingType || type < 0) return false;
     const uint32_t used = Align32(s_loadingCursor);
+#if defined(MU_STATIC_MAP_MODEL_ARENA)
+    s_staticUsed = s_loadingOffset + used;
+#else
     if (used < s_loadingCapacity) FreeInsert(s_loadingOffset + used, s_loadingCapacity - used);
+#endif
     Entry& entry = s_entries[type];
     entry = Entry();
     entry.type = static_cast<uint16_t>(type);
@@ -255,7 +295,11 @@ bool ModelRing_EndLoad(int type) {
 
 void ModelRing_AbortLoad(int type) {
     if (type != s_loadingType || type < 0) return;
+#if defined(MU_STATIC_MAP_MODEL_ARENA)
+    s_staticUsed = s_loadingOffset;
+#else
     FreeInsert(s_loadingOffset, s_loadingCapacity);
+#endif
     ResetModelSlot(type);
     s_loadingType = -1;
     s_loadingOffset = s_loadingCapacity = s_loadingCursor = 0;
@@ -308,7 +352,7 @@ static void ShiftRingPointer(T*& pointer, uintptr_t oldBegin, uintptr_t oldEnd, 
 // pack the blobs toward the beginning of the ring and rebase every pointer.
 // Model slots themselves live outside the ring; bump the topology epoch after
 // moving data so no pointer-keyed mesh cache survives relocation.
-static void CompactResidentModels() {
+[[maybe_unused]] static void CompactResidentModels() {
     if (!s_buf || !ModelsBase) return;
     int16_t order[160];
     int count = 0;
@@ -390,6 +434,15 @@ static void CompactResidentModels() {
 // compact the still-pinned/live models, then make one fresh allocation attempt.
 static uint32_t MakeRoom(uint32_t need, int type) {
     if (!s_buf || need > s_capacity) return 0xFFFFFFFFu;
+#if defined(MU_STATIC_MAP_MODEL_ARENA)
+    (void)type;
+    need = Align32(need);
+    if (s_staticUsed > s_capacity || need > s_capacity - s_staticUsed)
+        return 0xFFFFFFFFu;
+    const uint32_t offset = s_staticUsed;
+    s_staticUsed += need;
+    return offset;
+#else
     uint32_t offset = FreeTake(need);
     if (offset != 0xFFFFFFFFu) return offset;
 
@@ -423,6 +476,7 @@ static uint32_t MakeRoom(uint32_t need, int type) {
              offset == 0xFFFFFFFFu ? "failed" : "recovered", type,
              Align32(need), ModelRing_BytesUsed());
     return offset;
+#endif
 }
 
 static bool Serialize(int type, uint32_t offset, uint32_t& used) {
@@ -580,11 +634,18 @@ bool ModelRing_Take(int type) {
 
     uint32_t used = 0;
     if (!Serialize(type, offset, used)) {
+#if defined(MU_STATIC_MAP_MODEL_ARENA)
+        s_staticUsed = offset;
+#else
         FreeInsert(offset, need);
+#endif
         MU_TRACE("MODELRING: OOM serialize failed for id %d (%u bytes at %u)",
                  type, need, offset);
         return false;
     }
+#if defined(MU_STATIC_MAP_MODEL_ARENA)
+    s_staticUsed = offset + Align32(used);
+#endif
     s_wasSerialized[type] = true;
     // Los buffers de malla del modelo acaban de moverse al ring: cualquier
     // dirección reutilizada por otro modelo debe invalidar la caché de topología.

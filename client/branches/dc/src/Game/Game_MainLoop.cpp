@@ -91,8 +91,10 @@ void ItemNames_TickInput();
 
 void __cdecl Game_MainLoop(HDC param_1)
 {
-    // Per-frame sim tracing is too noisy; keep the log focused on ring/OOM.
-    int mlTrace = -1;
+    // Trace only the first three in-game frames so a reset loop is diagnosable
+    // without flooding the serial console during normal play.
+    static int s_traceFrame = 0;
+    int mlTrace = s_traceFrame < 3 ? s_traceFrame++ : -1;
 #define ML_TRACE(...) do { if (mlTrace >= 0) MU_TRACE("ML[%d]: " __VA_ARGS__, mlTrace); } while (0)
 
     ML_TRACE("enter (scene=%d)", SceneFlag);
