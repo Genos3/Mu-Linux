@@ -183,7 +183,8 @@ void __cdecl Game_MainLoop(HDC param_1)
                     DWORD key = ((DWORD*)old_bd0)[i];
                     DWORD val = ((DWORD*)old_bcc)[i];
                     // HashTable_Insert equivalent
-                    unsigned h = (**(unsigned(__cdecl**)(DWORD))(MAIN_HASH_CLASS + 3 * sizeof(void*)))(key);
+                    auto** vt = reinterpret_cast<unsigned(__cdecl**)(DWORD)>(MAIN_HASH_CLASS);
+                    unsigned h = (vt && vt[3]) ? vt[3](key) : (key % HashTableCapacity);
                     while (((DWORD*)HashTableKeys)[h] != 0 && ((DWORD*)HashTableKeys)[h] != key)
                         h = (h + 1) % HashTableCapacity;
                     ((DWORD*)HashTableValues)[h] = val;

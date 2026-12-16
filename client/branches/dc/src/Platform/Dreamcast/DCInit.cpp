@@ -21,16 +21,24 @@ static void DCExceptionHandler(irq_t code, irq_context_t *ctx, void *) {
     if (!fatal) return;
     std::printf("[MU] EXCEPTION code=%04x pc=%08x pr=%08x sp=%08x\n",
                 c, CONTEXT_PC(*ctx), ctx->pr, CONTEXT_SP(*ctx));
+    std::fflush(stdout);
     for (;;) { __asm__ volatile("nop"); }   // freeze so the log can be read
 }
-static const bool s_exceptionHandlerInstalled = [] {
+__attribute__((constructor)) static void InstallDCExceptionHandler() {
     irq_set_global_handler(DCExceptionHandler, nullptr);
-    return true;
-}();
+}
 
 namespace Platform {
 void DCLog(const char* fmt, ...)
 {
+    // Make stdout unbuffered on first log so the serial line is emitted even if
+    // the process resets immediately afterwards (layout-sensitive crash).
+    static const bool s_unbuffered = [] {
+        std::setvbuf(stdout, nullptr, _IONBF, 0);
+        return true;
+    }();
+    (void)s_unbuffered;
+
     char buffer[256];
     va_list args;
     va_start(args, fmt);
@@ -39,5 +47,6 @@ void DCLog(const char* fmt, ...)
     // Single channel with an [MU] tag so host-side tooling can split game
     // messages out of Flycast's serial log into game.log. No dbglog duplicate.
     std::printf("[MU] %s\n", buffer);
+    std::fflush(stdout);
 }
 }

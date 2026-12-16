@@ -181,7 +181,8 @@ bool LoadWindow(int firstCellX, int firstCellY)
     s_originX = originX;
     s_originY = originY;
     s_loaded = true;
-    RestoreLiveLight();
+    // Live-light restore is the caller's job (BeginFrame / EnsureWindowForPoint),
+    // so a shift cannot restore it twice in the same frame.
     if (loadedCells == kWindowCells * kWindowCells) {
         MU_TRACE("TERRAIN_CACHE: loaded %s window=(%d,%d) cells=%u ram=%u",
                  s_path, firstCellX, firstCellY, loadedCells,
@@ -206,7 +207,9 @@ bool EnsureWindowForPoint(int x, int y)
     if (firstCellY < 0) firstCellY = 0;
     if (firstCellX > 13) firstCellX = 13;
     if (firstCellY > 13) firstCellY = 13;
-    return LoadWindow(firstCellX, firstCellY);
+    if (!LoadWindow(firstCellX, firstCellY)) return false;
+    RestoreLiveLight();
+    return true;
 }
 
 float* At(int x, int y)
@@ -247,6 +250,24 @@ bool BeginFrame(int minGridX, int maxGridX, int minGridY, int maxGridY)
 {
 #if defined(__DREAMCAST__)
     if (!s_configured) return false;
+
+    // Hysteresis: the 3x3 window (48x48 tiles) is kept as long as the requested
+    // view still fits inside it with one cell of slack on each side. Recomputing
+    // the window from the view centre every frame made the origin flip between
+    // adjacent cells whenever the frustum jittered across a cell boundary
+    // (window=(6,6) <-> (6,7) every frame). Only recenter when the view actually
+    // leaves the current window, then load just the cells the new window needs.
+    if (s_loaded) {
+        const int slack = kCellTiles;
+        if (minGridX >= s_originX - slack &&
+            maxGridX <= s_originX + kWindowSize - 1 + slack &&
+            minGridY >= s_originY - slack &&
+            maxGridY <= s_originY + kWindowSize - 1 + slack) {
+            RestoreLiveLight();
+            return true;
+        }
+    }
+
     const int centerX = (minGridX + maxGridX) / 2;
     const int centerY = (minGridY + maxGridY) / 2;
     const int centerCellX = centerX < 0 ? 0 : centerX >= kMapSize ? 15 : centerX / kCellTiles;

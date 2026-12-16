@@ -58,7 +58,10 @@ export KOS_DEPDIR
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	kos-c++ -o $@ $(OBJS)
+	# Temporary workaround: retain OpenJpegBuffer (dead DC code) so --gc-sections
+	# keeps the surrounding section layout that avoids the scene-5 reset. Remove
+	# once the underlying layout-sensitive memory bug is found and fixed.
+	kos-c++ -o $@ $(OBJS) -Wl,--undefined=__Z14OpenJpegBufferPcPf
 
 run: $(TARGET)
 	$(KOS_LOADER) $(TARGET)

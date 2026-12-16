@@ -60,7 +60,7 @@ void Bind(int channel, int emote)
     memset(&a, 0, sizeof(a));
     a.FrameCount = (std::int16_t)e.frames;
     a.LockPositions = 0;
-    memcpy(&a.Unknown0[4], &e.speed, sizeof(e.speed));
+    a.Speed = e.speed;
     auto* bones = reinterpret_cast<ModelAnimationBone*>(model->Bones);
     for (int b = 0; b < model->NumBones; ++b)
         if (!bones[b].Dummy) bones[b].Keys[s_first + channel] = e.keys[b];

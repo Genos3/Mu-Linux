@@ -998,8 +998,12 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, std::size_t count,
                 const float dc = planeDist(pl, cur.clip);
                 const float dn = planeDist(pl, nxt.clip);
                 const bool ci = dc >= 0.0f, ni = dn >= 0.0f;
-                if (ci) dst[m++] = cur;
+                if (ci) {
+                    if (m >= 10) { n = 0; break; }  // guard fixed clip buffer
+                    dst[m++] = cur;
+                }
                 if (ci != ni) {
+                    if (m >= 10) { n = 0; break; }
                     const float t = dc / (dc - dn);
                     dst[m++] = lerpClip(cur, nxt, t);
                 }

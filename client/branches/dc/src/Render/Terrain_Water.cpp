@@ -112,7 +112,7 @@ int __cdecl Terrain_Water(void)
                      s_wLog, FrustrumBoundMinX_1, FrustrumBoundMaxX_1,
                      FrustrumBoundMinY_1, FrustrumBoundMaxY_1,
                      sample ? sample[0] : 0.0f,
-                     sample ? PrimaryTerrainLightStorage[32125*3] : 0.0f,
+                     sample ? sample[0] : 0.0f,
                      (void*)WaterWaveHeightTable);
         }
     }
