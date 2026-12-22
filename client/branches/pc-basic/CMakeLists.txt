@@ -49,11 +49,6 @@ set(MU_SOURCES
     src/ClientEntry.cpp
     src/GLFunctions.cpp
     src/Text_Data.cpp
-    src/Scene_Dispatch.cpp
-    src/Scene_Intro.cpp
-    src/Scene_Login.cpp
-    src/Scene_Loading.cpp
-    src/Scene_CharSelect.cpp
     src/GlyphAtlas.cpp
     src/BufferedDraw.cpp
     src/Skinning.cpp
@@ -87,7 +82,6 @@ set(MU_SOURCES
     src/Player_InputTick.cpp
     src/Render_Frame.cpp
     src/Config.cpp
-    src/UIState.cpp
     src/ClientText.cpp
     src/Window.cpp
     src/Win32NativeBridge.cpp
@@ -127,8 +121,6 @@ set(MU_SOURCES
     src/MoveEffect_Helpers.cpp
     src/MoveJoint.cpp
     src/BMD_SetupRender.cpp
-    src/Entity_Reset.cpp
-    src/Entity_HeadMotion.cpp
     src/GL_State.cpp
     src/Effect_Create.cpp
     src/Effect_Combat.cpp
@@ -136,20 +128,12 @@ set(MU_SOURCES
     src/Joint_Render.cpp
     src/Sprite.cpp
     src/Camera.cpp
-    src/Entity_Render.cpp
     src/Timer.cpp
     src/FrameLimiter.cpp
     src/GL_2D.cpp
     src/Effect_Tick.cpp
     src/PacketFrame.cpp
-    src/Entity_Init.cpp
-    src/Entity_MoveClient.cpp
     src/Character_Motion.cpp
-    src/Entity_Spawn.cpp
-    src/Scene_CharPreview.cpp
-    src/Scene_Resources.cpp
-    src/Scene_MapTick.cpp
-    src/Scene_ServerSelect_Input.cpp
     src/Chat.cpp
     src/CharMenu_Build.cpp
     src/HUD_Pass1.cpp
@@ -158,61 +142,41 @@ set(MU_SOURCES
     src/HUD_Pass4.cpp
     src/HUD_Pass5.cpp
     src/HUD_Pass6.cpp
-    src/UI_StatsPanel.cpp
     src/Misc.cpp
     src/Legacy_Runtime.cpp
     src/EntityName.cpp
-    src/Entity_Lookup.cpp
     src/Render_MatrixStack.cpp
-    src/Scene_ObjectTick.cpp
     src/Particle_Legacy.cpp
     src/EmojiPicker.cpp
     src/EmoteMenu.cpp
     src/Quest_Legacy.cpp
     src/SMD_Legacy.cpp
-    src/UI_LegacyWidgets.cpp
-    src/Scene_CharSelect_Nav.cpp
-    src/UI_DialogInterface.cpp
+    src/UI.cpp
     src/BMD_LegacyDraw.cpp
-    src/Entity_BoneEffects.cpp
     src/Render_LegacyLinker.cpp
-    src/Scene_LegacyCleanup.cpp
-    src/Scene_ObjectLegacy.cpp
-    src/UI_LegacyText.cpp
     src/BMD_FilterData.cpp
     src/Quest_UIState.cpp
     src/Cloth_Simulation.cpp
     src/BMD_LegacyEffects.cpp
-    src/Scene_LegacyHelpers.cpp
     src/Path.cpp
     src/Runtime.cpp
-    src/UI_LegacyExterns.cpp
-    src/Entity_ActionLegacy.cpp
+    src/Entity.cpp
     src/Render_LegacyRotatedRect.cpp
-    src/UI_GuildLegacy.cpp
     src/String_ResourceLegacy.cpp
-    src/Entity_LegacyEffects.cpp
     src/Render_LegacyTransforms.cpp
     src/Render_LegacyBillboards.cpp
-    src/UI_LegacyWidgetSystem.cpp
     src/Render_LegacyTrails.cpp
-    src/UI_LegacyGameHelpers.cpp
     src/Font_LegacyFactory.cpp
     src/SMD_Parser.cpp
     src/CharacterEffects.cpp
     src/CharacterCloth.cpp
     src/ClothPresentation.cpp
     src/ObjectPose.cpp
-    src/Entity_AnimationLegacy.cpp
-    src/Entity_LegacyPoolCleanup.cpp
-    src/Entity_LegacyTeleport.cpp
     src/Skills_WarriorLegacy.cpp
     src/Render_LegacyDamageNumbers.cpp
     src/GL_LegacyState.cpp
     src/BMD_LegacyLoading.cpp
-    src/Scene_EntityLifecycle.cpp
-    src/Scene_OpenWorld.cpp
-    src/Scene_AssetLoad.cpp
+    src/Scene.cpp
     src/Protocol_Check.cpp
     src/GameGuard.cpp
     src/Render_WorldHelpers.cpp
@@ -237,13 +201,6 @@ set(MU_SOURCES
     src/SecondPassword.cpp
     src/Party.cpp
     src/Ambient_Particles.cpp
-    src/Entity_DrawByType.cpp
-    src/Entity_DrawAt.cpp
-    src/Entity_DrawSetup.cpp
-    src/Entity_PrepareRender.cpp
-    src/Entity_Render_3D.cpp
-    src/Entity_RenderAll_3D.cpp
-    src/Entity_UpdateRender.cpp
     src/Render_PlayerEquipment.cpp
     src/HUD_Render.cpp
     src/Particle_Draw.cpp
@@ -263,15 +220,9 @@ set(MU_SOURCES
     src/Trail_Render.cpp
     src/Weather.cpp
     src/Weather_Particles.cpp
-    src/Scene_Login_ServerSelect.cpp
     src/Sound.cpp
     src/Terrain.cpp
     src/Trade.cpp
-    src/UI_InGameMenu.cpp
-    src/UI_PanelInput.cpp
-    src/UI_IME.cpp
-    src/UI_TextBitmap.cpp
-    src/UI_Tooltip.cpp
     src/GoldenArcher.cpp
     src/EventTimer.cpp
     src/BuffBar.cpp
@@ -279,12 +230,7 @@ set(MU_SOURCES
     src/MiniMap.cpp
     src/OptionsMenu.cpp
     src/MoveList.cpp
-    src/UI_SkillHotkeys.cpp
-    src/UI_GuildMark.cpp
     src/RenderItemInfo.cpp
-    src/Scene_Objects.cpp
-    src/Scene_ObjectInteraction.cpp
-    src/Scene_ObjectUpdate.cpp
     src/BMD_SkinUpdate.cpp
 )
 
