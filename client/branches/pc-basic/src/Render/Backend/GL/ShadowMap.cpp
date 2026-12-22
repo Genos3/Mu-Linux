@@ -1,11 +1,11 @@
 // Sin PCH: GL moderno por glad.
 #include "Platform/GL/glad.h"
-#include "Platform/GLFunctions.h"
+#include "GLFunctions.h"
 #include "Render/Backend/GL/ShadowMap.h"
 #include "Render/Backend/GfxDevice.h"
-#include "Render/BufferedDraw.h"
-#include "Render/RenderState.h"
-#include "Render/ShadowLight.h"
+#include "BufferedDraw.h"
+#include "RenderState.h"
+#include "ShadowLight.h"
 #include <cstdio>
 #include <cstring>
 #include <vector>

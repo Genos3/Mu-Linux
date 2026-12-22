@@ -1,6 +1,6 @@
 #include "Platform/SDL3/SDLPlatform.h"
-#include "Platform/IGLContext.h"
-#include "Platform/GLFunctions.h"
+#include "IGLContext.h"
+#include "GLFunctions.h"
 #include <SDL3/SDL_opengl.h>
 namespace Platform {
 namespace {

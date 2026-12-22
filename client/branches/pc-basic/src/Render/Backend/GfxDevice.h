@@ -1,5 +1,5 @@
 #pragma once
-#include "Render/Gfx.h"
+#include "Gfx.h"
 
 // Parte de Gfx que llega al dispositivo. RenderState guarda todo el estado;
 // GL aplica acá lo que existe en la API en el momento del cambio, mientras que

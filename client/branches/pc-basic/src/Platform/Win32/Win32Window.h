@@ -1,5 +1,5 @@
 #pragma once
-#include "Platform/IWindow.h"
+#include "IWindow.h"
 #include <windows.h>
 #include <string>
 

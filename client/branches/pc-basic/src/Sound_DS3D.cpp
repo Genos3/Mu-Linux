@@ -8,9 +8,9 @@
 // State lives in globals.cpp. See src/Sound.cpp for the loader side.
 
 #include "stdafx.h"
-#include "Render/Gfx.h"
-#include "Platform/ITimer.h"
-#include "Platform/IAudio.h"
+#include "Gfx.h"
+#include "ITimer.h"
+#include "IAudio.h"
 
 
 

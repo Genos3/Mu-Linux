@@ -12,8 +12,8 @@ void __cdecl    ClothNode_ScalarDtor(void *_this, char flags);
 void __fastcall Cloth_Integrate(int*, float);
 int  __cdecl    Cloth_Solve(DWORD *a1);
 
-#include "Net/Net.h"
-#include "UI/ChatListBox.h"
+#include "Net.h"
+#include "ChatListBox.h"
 
 extern "C" BYTE OffsetInventoryItems[];
 extern void __cdecl operator_delete(void* ptr);

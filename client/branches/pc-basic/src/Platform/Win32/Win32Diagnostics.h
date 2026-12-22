@@ -1,7 +1,7 @@
 #include <cstdint>
 #pragma once
-#include "Platform/IDiagnostics.h"
-#include "Platform/IWindow.h"
+#include "IDiagnostics.h"
+#include "IWindow.h"
 #include "MiniDump.h"
 #include <windows.h>
 
@@ -17,7 +17,7 @@
 #endif
 #include <cstdio>
 #include <intrin.h>
-#include "Platform/ITimer.h"
+#include "ITimer.h"
 namespace Platform {
 namespace Win32DiagnosticsDetail {
 inline DiagnosticLog logger = nullptr;

@@ -1,4 +1,4 @@
-#include "Platform/IFileSystem.h"
+#include "IFileSystem.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cstring>

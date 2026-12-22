@@ -3,10 +3,10 @@
 // Ver Net/Recv/NetRecv.h.
 
 #include "stdafx.h"
-#include "Platform/Text.h"
-#include "Item/ContentCatalog.h"
-#include "Item/ItemDefines.h"
-#include "Item/ChaosMixRates.h"
+#include "Text.h"
+#include "ContentCatalog.h"
+#include "ItemDefines.h"
+#include "ChaosMixRates.h"
 #include "Net/Recv/NetRecv.h"
 
 // ── ShopInsertItem (PORT FIEL de IDA sub_4CC0E0) ──────────────────────────────

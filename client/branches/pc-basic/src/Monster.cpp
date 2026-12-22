@@ -481,10 +481,10 @@
 //   Particle_StopLoop       @ 0x00460d20
 
 #include "stdafx.h"
-#include "Entity/EntityName.h"
-#include "Platform/Text.h"
+#include "EntityName.h"
+#include "Text.h"
 #include <array>
-#include "Item/ContentCatalog.h"
+#include "ContentCatalog.h"
 #include "ClothTypes.h"
 #include "Monster.h"
 

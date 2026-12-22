@@ -1,5 +1,5 @@
 #include "Platform/SDL3/SDLPlatform.h"
-#include "Platform/IWindow.h"
+#include "IWindow.h"
 #include <array>
 #include <cmath>
 namespace Platform {

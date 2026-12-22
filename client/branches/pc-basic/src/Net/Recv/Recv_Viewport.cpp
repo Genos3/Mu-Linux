@@ -3,11 +3,11 @@
 // Ver Net/Recv/NetRecv.h.
 
 #include "stdafx.h"
-#include "Net/NetText.h"
-#include "Entity/EntityName.h"
-#include "Game/RenderSnapshots.h"
-#include "Item/ContentCatalog.h"
-#include "Item/ItemDefines.h"
+#include "NetText.h"
+#include "EntityName.h"
+#include "RenderSnapshots.h"
+#include "ContentCatalog.h"
+#include "ItemDefines.h"
 #include "Net/Recv/NetRecv.h"
 
 // ---------------------------------------------------------------------------

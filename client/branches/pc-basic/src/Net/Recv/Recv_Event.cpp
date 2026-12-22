@@ -7,7 +7,7 @@
 
 // ── 0x8E-0x99 — EVENTOS, no guild ─────────────────────────────
 // IDA y MuEmu coinciden en que son eventos: ver la tabla
-// completa en la cabecera de `src/Net/Net_Events.cpp`.
+// completa en la cabecera de `src/Net_Events.cpp`.
 // El guild de verdad esta en 0x50-0x56, mas arriba en este mismo
 // switch.
 // 0x8E

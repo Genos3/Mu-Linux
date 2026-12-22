@@ -1,8 +1,8 @@
 // Path_Legacy.cpp
 
 #include "stdafx.h"
-#include "Game/PathContext.h"
-#include "Platform/Text.h"
+#include "PathContext.h"
+#include "Text.h"
 void __fastcall FUN_0045aaa0_impl(void *_this, char flags);
 void __cdecl    ClothNode_ScalarDtor(void *_this, char flags);
 #include "globals.h"
@@ -12,7 +12,7 @@ void __cdecl    ClothNode_ScalarDtor(void *_this, char flags);
 void __fastcall Cloth_Integrate(int*, float);
 int  __cdecl    Cloth_Solve(DWORD *a1);
 
-#include "Net/Net.h"
+#include "Net.h"
 
 extern "C" void DbgLogPublic(const char* msg);
 extern "C" BYTE OffsetInventoryItems[];
@@ -304,7 +304,7 @@ unsigned int __cdecl Path_FindRoute(int sx, int sy, int tx, int ty,
     //   PATH_FindPath(PathFindContext, id, t, x, y, 1, 2, t)
     PathContext* pfCtx = PathFindContext;
 
-    // El contexto lo construye PathContext_Create() (src/Game/PathFinder.cpp,
+    // El contexto lo construye PathContext_Create() (src/PathFinder.cpp,
     // llamada desde WinMain), que replica el ctor del binario: 0x0043F280..0x0043F2C7,
     // reserva de 0x424 bytes y vtable de la cola de prioridad en +0x414.  InitPath
     // (PathFinder_ResetContext, en Path/Path_LegacyReset.cpp) la llama OpenFont

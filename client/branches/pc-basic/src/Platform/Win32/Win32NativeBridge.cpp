@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Platform/NativeBridge.h"
+#include "NativeBridge.h"
 #include "Platform/Win32/Win32Window.h"
 #include "Platform/Win32/Win32GLContext.h"
 namespace Platform {

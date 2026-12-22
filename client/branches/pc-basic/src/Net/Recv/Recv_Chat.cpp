@@ -3,10 +3,10 @@
 // Ver Net/Recv/NetRecv.h.
 
 #include "stdafx.h"
-#include "Platform/Text.h"
+#include "Text.h"
 #include "Net/Recv/NetRecv.h"
-#include "Net/NetText.h"
-#include "Entity/EntityName.h"
+#include "NetText.h"
+#include "EntityName.h"
 
 // ── CHAT ─────────────────────────────────────────────────────────
 // Layout del server MuEmu (Protocol.h). IDA ReceiveChat (0x427630) lee el

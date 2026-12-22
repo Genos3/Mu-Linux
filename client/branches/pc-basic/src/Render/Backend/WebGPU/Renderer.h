@@ -1,6 +1,6 @@
 #pragma once
-#include "Render/MeshTopology.h"
-#include "Render/Skinning.h"
+#include "MeshTopology.h"
+#include "Skinning.h"
 
 namespace WebGPU {
 // Envía lo grabado en el cuadro (pasadas y lotes de BufferedDraw) y presenta.

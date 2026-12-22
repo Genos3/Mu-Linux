@@ -1,5 +1,5 @@
 #pragma once
-#include "Render/BufferedDraw.h"
+#include "BufferedDraw.h"
 #include <cstddef>
 // DESVIACION: sombras proyectadas en OpenGL (opción). GL dibuja en el momento,
 // así que durante la escena se guarda la geometría que proyecta (en el mundo)

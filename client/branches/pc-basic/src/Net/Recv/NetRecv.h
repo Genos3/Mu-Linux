@@ -9,9 +9,9 @@
 //   Size = tamaño real, hdr = C1/C2, sub = el byte que sigue al opcode,
 //   bEncrypted = llegó como C3/C4.
 
-#include "Net/Net.h"
-#include "Net/HWID.h"
-#include "Net/MuEmu.h"
+#include "Net.h"
+#include "HWID.h"
+#include "MuEmu.h"
 #include "Party.h"
 
 // ── Símbolos de otros módulos que usan los handlers ─────────────────────────

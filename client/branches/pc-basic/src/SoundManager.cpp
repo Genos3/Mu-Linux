@@ -1,9 +1,9 @@
 // SoundManager.cpp — CSound. Ver SoundManager.h.
 
 #include "stdafx.h"
-#include "Platform/Text.h"
-#include "Platform/IAudio.h"
-#include "Platform/IFileSystem.h"
+#include "Text.h"
+#include "IAudio.h"
+#include "IFileSystem.h"
 #include "SoundManager.h"
 
 #ifndef MU_MINIAUDIO_LINKED

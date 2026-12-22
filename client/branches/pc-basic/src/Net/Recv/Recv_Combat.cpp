@@ -3,9 +3,9 @@
 // Ver Net/Recv/NetRecv.h.
 
 #include "stdafx.h"
-#include "Game/HeroVitals.h"
+#include "HeroVitals.h"
 #include "Net/Recv/NetRecv.h"
-#include "Model/Model_CustomAnim.h"
+#include "Model_CustomAnim.h"
 #include "EmoteSound.h"
 
 void ApplyPersistentSkillEffect97k(BYTE* entity, WORD effect, BYTE state)

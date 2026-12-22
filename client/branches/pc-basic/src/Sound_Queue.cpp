@@ -7,7 +7,7 @@
 // +0 flag activo, +4 modo de blend), más los timers de avisos y de chat.
 
 #include "stdafx.h"
-#include "Game/RenderInterpolation.h"
+#include "RenderInterpolation.h"
 #include "UserSettings.h"
 
 // Sprites stay in EffectPoolArray across render-only frames: the renderer no

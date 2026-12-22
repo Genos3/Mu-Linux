@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Platform/Win32/Win32GLContext.h"
 #include "Platform/Win32/Win32Window.h"
-#include "Platform/GLFunctions.h"
+#include "GLFunctions.h"
 
 namespace Platform {
 namespace {

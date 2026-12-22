@@ -6,9 +6,9 @@
 // replaced by pointer aliases to the original binary's addresses.
 
 #include "stdafx.h"
-#include "Render/ResourceTables.h"
-#include "Platform/ISocket.h"
-#include "Platform/ITimer.h"
+#include "ResourceTables.h"
+#include "ISocket.h"
+#include "ITimer.h"
 
 // ── Named globals: defined in WinMain.cpp, only extern-declared here ─────────
 // int SceneFlag — ver WinMain.cpp. g_hWnd, g_hInst y g_hDC viven en CWindow (Core/Window.h).

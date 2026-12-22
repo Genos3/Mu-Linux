@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <cstddef>
-#include "Platform/CompilerCompat.h"
+#include "CompilerCompat.h"
 
 // Sólo representación de datos heredados. No declara ni emula APIs Windows.
 using BYTE = std::uint8_t;

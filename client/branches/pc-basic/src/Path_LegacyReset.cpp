@@ -1,7 +1,7 @@
 // Path_LegacyReset.cpp
 
 #include "stdafx.h"
-#include "Game/PathContext.h"
+#include "PathContext.h"
 void __fastcall FUN_0045aaa0_impl(void *_this, char flags);
 void __cdecl    ClothNode_ScalarDtor(void *_this, char flags);
 #include "globals.h"
@@ -11,7 +11,7 @@ void __cdecl    ClothNode_ScalarDtor(void *_this, char flags);
 void __fastcall Cloth_Integrate(int*, float);
 int  __cdecl    Cloth_Solve(DWORD *a1);
 
-#include "Net/Net.h"
+#include "Net.h"
 
 extern "C" BYTE OffsetInventoryItems[];
 extern void __cdecl operator_delete(void* ptr);

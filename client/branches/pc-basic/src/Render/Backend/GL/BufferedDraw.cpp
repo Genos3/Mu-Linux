@@ -4,15 +4,15 @@
 #undef glBufferData
 #define glBufferData(...) ::ProfileUploadGL::BufferData(glad_glBufferData,__VA_ARGS__)
 
-#include "Platform/GLFunctions.h"
-#include "Render/BufferedDraw.h"
+#include "GLFunctions.h"
+#include "BufferedDraw.h"
 #include "Render/Backend/Api.h"
 #include "Render/Backend/GL/FragmentPipeline.h"
 #include "Render/Backend/GL/ShadowMap.h"
 #include "Render/Backend/GL/ProfileQueries.h"
-#include "Render/Gfx.h"
-#include "Render/RenderProfile.h"
-#include "Render/RenderState.h"
+#include "Gfx.h"
+#include "RenderProfile.h"
+#include "RenderState.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstring>

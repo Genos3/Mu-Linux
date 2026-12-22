@@ -1,6 +1,6 @@
 #include "stdafx.h"
-#include "Platform/Text.h"
-#include "Platform/IFileSystem.h"
+#include "Text.h"
+#include "IFileSystem.h"
 #include "ClientText.h"
 #include "UserSettings.h"
 #include "TextCore.h"

@@ -1,7 +1,7 @@
 // Sin PCH: GL y traducción del estado permanecen en el backend.
 #include "Platform/GL/glad.h"
 #include "Render/Backend/GL/FragmentPipeline.h"
-#include "Render/RenderState.h"
+#include "RenderState.h"
 #include <string>
 #include <vector>
 extern "C" void DbgLogPublic(const char*);

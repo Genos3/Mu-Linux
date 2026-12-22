@@ -1,5 +1,5 @@
 #pragma once
-#include "Render/RenderProfile.h"
+#include "RenderProfile.h"
 namespace RenderProfileGL {
 void BeginFrame(int map);
 void SetPass(RenderProfile::Pass pass);

@@ -1,6 +1,6 @@
 #include "stdafx.h"
-#include "Platform/ITimer.h"
-#include "Platform/LocalTime.h"
+#include "ITimer.h"
+#include "LocalTime.h"
 #include <cmath>
 namespace Platform {
 class Win32Timer final : public ITimer {

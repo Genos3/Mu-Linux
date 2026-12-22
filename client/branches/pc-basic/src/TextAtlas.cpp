@@ -3,7 +3,7 @@
 #ifdef MU_SDL_FONTS
 #include "TextShaper.h"
 #include "Platform/SDL3/SDLFont.h"
-#include "Render/BufferedDraw.h"
+#include "BufferedDraw.h"
 #include "UserSettings.h"
 #include <unordered_map>
 #include <vector>

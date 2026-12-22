@@ -1,6 +1,6 @@
 // Sin PCH: todo acceso nuevo a GL queda dentro del backend.
 #include "Platform/GL/glad.h"
-#include "Render/RenderBackend.h"
+#include "RenderBackend.h"
 #include "Render/Backend/GL/ProfileUploads.h"
 #undef glTexImage2D
 #define glTexImage2D(...) ::ProfileUploadGL::Image2D(glad_glTexImage2D,__VA_ARGS__)
@@ -15,13 +15,13 @@
 #undef glBufferSubData
 #define glBufferSubData(...) ::ProfileUploadGL::BufferSubData(glad_glBufferSubData,__VA_ARGS__)
 
-#include "Platform/GLFunctions.h"
+#include "GLFunctions.h"
 #include "Render/Backend/GL/TerrainRenderer.h"
 #include "Render/Backend/GL/ProfileQueries.h"
-#include "Render/BufferedDraw.h"
-#include "Render/RenderProfile.h"
-#include "Render/RenderState.h"
-#include "Render/Gfx.h"
+#include "BufferedDraw.h"
+#include "RenderProfile.h"
+#include "RenderState.h"
+#include "Gfx.h"
 #include <algorithm>
 #include <array>
 #include <cmath>

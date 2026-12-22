@@ -1,6 +1,6 @@
 #pragma once
-#include "Platform/IIdentity.h"
-#include "Platform/Text.h"
+#include "IIdentity.h"
+#include "Text.h"
 #include <windows.h>
 #include <rpc.h>
 #pragma comment(lib, "rpcrt4.lib")

@@ -1,5 +1,5 @@
-#include "Platform/IAudio.h"
-#include "Platform/IFileSystem.h"
+#include "IAudio.h"
+#include "IFileSystem.h"
 #include <miniaudio.h>
 #include <array>
 #include <vector>

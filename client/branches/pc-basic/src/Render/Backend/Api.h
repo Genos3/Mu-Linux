@@ -1,7 +1,7 @@
 #pragma once
-#include "Render/BufferedDraw.h"
-#include "Render/MeshDraw.h"
-#include "Render/Skinning.h"
+#include "BufferedDraw.h"
+#include "MeshDraw.h"
+#include "Skinning.h"
 #include <cstddef>
 
 // Funciones de las capas de dibujo que implementa cada backend. La misma lista

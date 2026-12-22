@@ -1,5 +1,5 @@
 #pragma once
-#include "Platform/IDiagnostics.h"
+#include "IDiagnostics.h"
 #include <csignal>
 #include <unistd.h>
 #include <fcntl.h>

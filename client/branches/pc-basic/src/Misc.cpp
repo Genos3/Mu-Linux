@@ -12,7 +12,7 @@
 
 #include "stdafx.h"
 #include "TextCore.h"
-#include "Net/NetText.h"
+#include "NetText.h"
 
 
 // Packet_IsValidSockType — Packet_IsValidSockType

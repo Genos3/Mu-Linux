@@ -1,9 +1,9 @@
 #pragma once
-#include "Entity/EntityTypes.h"
-#include "Render/DamagePointTypes.h"
-#include "Item/ItemDefines.h"
-#include "Scene/SceneObjectCell.h"
-#include "Render/EffectPools.h"
+#include "EntityTypes.h"
+#include "DamagePointTypes.h"
+#include "ItemDefines.h"
+#include "SceneObjectCell.h"
+#include "EffectPools.h"
 struct GATE_ATTRIBUTE;
 struct OBJECT;
 // globals.h — extern declarations for all Ghidra DAT_ globals.

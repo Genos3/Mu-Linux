@@ -44,11 +44,11 @@
 
 #include "stdafx.h"
 #include <cstdlib>
-#include "Platform/ClientSettings.h"
-#include "Platform/Text.h"
-#include "Platform/IFileSystem.h"
+#include "ClientSettings.h"
+#include "Text.h"
+#include "IFileSystem.h"
 #include "Config.h"
-#include "Net/MuEmu.h"
+#include "MuEmu.h"
 #include "ServerConfig.h"
 #include "UserSettings.h"
 #include "SoundManager.h"

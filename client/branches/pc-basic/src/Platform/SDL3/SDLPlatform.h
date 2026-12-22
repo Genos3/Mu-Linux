@@ -1,5 +1,5 @@
 #pragma once
-#include "Platform/IInput.h"
+#include "IInput.h"
 #include <SDL3/SDL.h>
 namespace Platform {
 using InputSink = void (*)(const InputEvent&);

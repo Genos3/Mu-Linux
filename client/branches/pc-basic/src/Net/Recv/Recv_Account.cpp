@@ -3,20 +3,20 @@
 // Ver Net/Recv/NetRecv.h.
 
 #include "stdafx.h"
-#include "Net/NetText.h"
-#include "Platform/ISocket.h"
-#include "Platform/Text.h"
-#include "Platform/ITimer.h"
-#include "Net/Reconnect.h"
-#include "UI/EventTimer.h"
-#include "UI/MoveList.h"
-#include "Net/Ping.h"
-#include "UI/HealthBar.h"
+#include "NetText.h"
+#include "ISocket.h"
+#include "Text.h"
+#include "ITimer.h"
+#include "Reconnect.h"
+#include "EventTimer.h"
+#include "MoveList.h"
+#include "Ping.h"
+#include "HealthBar.h"
 #include "Net/Recv/NetRecv.h"
-#include "Net/ServerCharacterStats.h"
+#include "ServerCharacterStats.h"
 #include "UserSettings.h"
-#include "Net/HWID.h"
-#include "Item/ContentCatalog.h"
+#include "HWID.h"
+#include "ContentCatalog.h"
 
 // IDA: FUN_00433A80 ReceiveGGAuth. Pertenece al flujo de protocolo/autenticación,
 // no a Party: un 0x73 sin cifrar solicita la respuesta cifrada F1/03/00/F1,

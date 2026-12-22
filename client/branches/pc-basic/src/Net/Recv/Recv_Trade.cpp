@@ -3,8 +3,8 @@
 // Ver Net/Recv/NetRecv.h.
 
 #include "stdafx.h"
-#include "Net/NetText.h"
-#include "Item/ItemDefines.h"
+#include "NetText.h"
+#include "ItemDefines.h"
 #include "Net/Recv/NetRecv.h"
 
 void ReceiveTradeExit97k(const BYTE* Msg, int Size)

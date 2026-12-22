@@ -3,22 +3,22 @@
 // Ver Net/Recv/NetRecv.h.
 
 #include "stdafx.h"
-#include "UI/BuffBar.h"
-#include "UI/ChatListBox.h"
-#include "Net/NetText.h"
-#include "Entity/EntityName.h"
-#include "Platform/Text.h"
-#include "Platform/ITimer.h"
-#include "Game/FrameLimiter.h"
-#include "Item/ContentCatalog.h"
-#include "Item/ItemDefines.h"
-#include "Net/Reconnect.h"
-#include "Game/HeroVitals.h"
-#include "UI/EventTimer.h"
-#include "UI/MoveList.h"
-#include "UI/HealthBar.h"
+#include "BuffBar.h"
+#include "ChatListBox.h"
+#include "NetText.h"
+#include "EntityName.h"
+#include "Text.h"
+#include "ITimer.h"
+#include "FrameLimiter.h"
+#include "ContentCatalog.h"
+#include "ItemDefines.h"
+#include "Reconnect.h"
+#include "HeroVitals.h"
+#include "EventTimer.h"
+#include "MoveList.h"
+#include "HealthBar.h"
 #include "Net/Recv/NetRecv.h"
-#include "Net/ServerCharacterStats.h"
+#include "ServerCharacterStats.h"
 
 void Recv_NewCharacterInfo(const BYTE* Msg, int Size)
 {
@@ -560,7 +560,7 @@ void Recv_JoinMapServer(const BYTE* Msg, int bEncrypted)
     // (9) entity+459 = 0 (status flag) + teleport-in effect 1265.
     heroPtr[EntityOffset(459)] = 0;
     // CreateEffect(1265, Hero.Position, Hero.Angle, Hero+232, 0, Hero, -1, 0, 0)
-    // Effect_Spawn signature: see src/Render/Particle_Spawn.cpp / Particle_Spawn.
+    // Effect_Spawn signature: see src/Particle_Spawn.cpp / Particle_Spawn.
     // Wire-up TODO: nuestro Effect_Spawn aún no está parameterizado igual; la
     // entrada al mundo funciona sin el efecto visual.
 
@@ -1172,7 +1172,7 @@ void NetRecv_F3(BYTE* Msg, int Size, BYTE hdr, BYTE sub, bool bEncrypted)
 
         case 0x10: {
             // F3/10: server snapshot of full inventory + equipment.
-            // Portado del sub_404830 de la 0.52 en src/Item/Item_Inventory.cpp.
+            // Portado del sub_404830 de la 0.52 en src/Item_Inventory.cpp.
             NetLog("NET:  → F3/10 Inventory snapshot");
             Recv_Inventory(Msg);
             break;

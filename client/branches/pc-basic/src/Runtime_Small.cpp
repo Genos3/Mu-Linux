@@ -10,11 +10,11 @@
 
 #include "stdafx.h"
 #include "ClothTypes.h"
-#include "Item/ContentCatalog.h"
-#include "Render/Gfx.h"
-#include "Platform/IAudio.h"
-#include "Item/ItemDefines.h"
-#include "Game/MapManager.h"
+#include "ContentCatalog.h"
+#include "Gfx.h"
+#include "IAudio.h"
+#include "ItemDefines.h"
+#include "MapManager.h"
 #include "globals.h"
 #include "functions.h"
 

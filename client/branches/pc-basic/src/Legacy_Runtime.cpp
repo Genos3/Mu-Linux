@@ -3,9 +3,9 @@
 #include "stdafx.h"
 #include "globals.h"
 #include "functions.h"
-#include "Net/MuEmu.h"
-#include "Net/Net.h"
-#include "Render/Camera.h"
+#include "MuEmu.h"
+#include "Net.h"
+#include "Camera.h"
 
 // ── Missing globals (extern-declared in various .cpp but never defined) ──────
 // Trade.cpp

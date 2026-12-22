@@ -1,5 +1,5 @@
-#include "Platform/ITimer.h"
-#include "Platform/LocalTime.h"
+#include "ITimer.h"
+#include "LocalTime.h"
 #include <SDL3/SDL.h>
 #include <cmath>
 #ifndef _WIN32

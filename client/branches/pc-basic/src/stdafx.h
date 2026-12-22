@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdarg>
 
-#include "Platform/PlatformHeaders.h"
+#include "PlatformHeaders.h"
 
 // OpenGL no se incluye acá: sólo el backend, con Platform/GL/glad.h (3.3 core).
 
@@ -11,7 +11,7 @@
 #include <string.h>
 #include <math.h>
 #include <time.h>
-#include "Platform/DebugHeaders.h"
+#include "DebugHeaders.h"
 
 // Ghidra intrinsic stubs (not available in MSVC)
 #define _rand() rand()
@@ -39,16 +39,16 @@ extern int SceneFlag; // IDA: SceneFlag (0x005615C0)
 // Fuentes y DC de memoria del texto: CFont (Core/Font.h), a través de gFont.
 // El DC de OpenGL NO es el DC de memoria del texto (gFont.GetTextDC()).
 #include "Window.h"
-#include "Net/Network.h"
+#include "Network.h"
 #include "Font.h"
-#include "Game/MapManager.h"
+#include "MapManager.h"
 
 // ── Primitive type aliases (Ghidra pseudo-types) ─────────────────────────────
 #include "types.h"
-#include "Entity/EntityTypes.h"
-#include "Model/ModelTypes.h"
-#include "UI/ChatTypes.h"
-#include "Render/JointTypes.h"
+#include "EntityTypes.h"
+#include "ModelTypes.h"
+#include "ChatTypes.h"
+#include "JointTypes.h"
 
 // ── Game type definitions (structs, enums, constants) ────────────────────────
 #include "structs.h"
@@ -62,9 +62,9 @@ extern int SceneFlag; // IDA: SceneFlag (0x005615C0)
 // Redirect every send() call to our MuEmu_send_hook which auto-applies
 // MuEmu::EncryptSend if the buffer starts with a plain MuEmu header byte.
 // This is a SAFETY NET — explicit MuEmu::EncryptSend calls in send paths
-// must still happen.  See src/Net/MuEmu.cpp for the wrapper body.
-#include "Net/MuEmu.h"
+// must still happen.  See src/MuEmu.cpp for the wrapper body.
+#include "MuEmu.h"
 #define send(s, buf, len, flags)  MuEmu_send_hook((s), (buf), (len), (flags))
 
-#include "Render/Gfx.h"
-#include "Render/RenderProfile.h"
+#include "Gfx.h"
+#include "RenderProfile.h"

@@ -1,12 +1,12 @@
 // UserSettings.cpp — preferencias del jugador desde Config.ini. Ver UserSettings.h.
 
 #include "stdafx.h"
-#include "Platform/Text.h"
-#include "Platform/IFileSystem.h"
+#include "Text.h"
+#include "IFileSystem.h"
 #include "UserSettings.h"
-#include "Game/FrameLimiter.h"
-#include "Platform/IGLContext.h"
-#include "Render/Gfx.h"
+#include "FrameLimiter.h"
+#include "IGLContext.h"
+#include "Gfx.h"
 #include <cerrno>
 #include <climits>
 #include <cctype>

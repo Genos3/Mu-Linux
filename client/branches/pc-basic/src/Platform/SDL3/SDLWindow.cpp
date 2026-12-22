@@ -1,6 +1,6 @@
 #include "Platform/SDL3/SDLPlatform.h"
-#include "Platform/IWindow.h"
-#include "Platform/ISocket.h"
+#include "IWindow.h"
+#include "ISocket.h"
 #include <string>
 #include <cstring>
 #include "MuIconData.h"

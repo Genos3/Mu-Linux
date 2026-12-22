@@ -4,8 +4,8 @@
 // devuelve false y el juego dibuja la malla por el camino de referencia.
 #include "Render/Backend/Api.h"
 #include "Render/Backend/WebGPU/Renderer.h"
-#include "Render/MeshTopology.h"
-#include "Render/RenderState.h"
+#include "MeshTopology.h"
+#include "RenderState.h"
 #include "ClothTypes.h"
 #include <algorithm>
 #include <cstring>

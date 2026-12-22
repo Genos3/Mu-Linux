@@ -1,5 +1,5 @@
 #pragma once
-#include "Render/RenderProfile.h"
+#include "RenderProfile.h"
 
 // Sólo diagnóstico: bytes de carga lógica, separados de reservas sin datos.
 // No son memoria residente ni tiempo de ejecución GPU. Se consulta el nombre

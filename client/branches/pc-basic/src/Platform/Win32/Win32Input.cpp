@@ -1,7 +1,7 @@
 #include "stdafx.h"
-#include "Platform/IInput.h"
+#include "IInput.h"
 #include "Platform/Win32/Win32Window.h"
-#include "Input/Input.h"
+#include "Input.h"
 #include <windowsx.h>
 namespace Platform {
 class Win32Input final : public IInput {

@@ -7,7 +7,7 @@
 // Los structs del server NO usan #pragma pack (salvo los marcados): tienen el
 // padding natural de x86 (WORD alineado a 2, DWORD/int a 4). Los static_assert
 // fijan sizeof y el offsetof de los campos que el cliente lee hoy en
-// src/Net/Net_Process.cpp (o en el archivo indicado).
+// src/Net_Process.cpp (o en el archivo indicado).
 //
 // Usado por los handlers y por Protocol_Check.cpp, sin tipos de Windows.
 #pragma once

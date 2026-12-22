@@ -10,10 +10,10 @@
 #include "Render/Backend/GfxDevice.h"
 #include "Render/Backend/WebGPU/Device.h"
 #include "Render/Backend/WebGPU/Renderer.h"
-#include "Render/MeshTopology.h"
-#include "Render/RenderState.h"
-#include "Render/Skinning.h"
-#include "Render/ShadowLight.h"
+#include "MeshTopology.h"
+#include "RenderState.h"
+#include "Skinning.h"
+#include "ShadowLight.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

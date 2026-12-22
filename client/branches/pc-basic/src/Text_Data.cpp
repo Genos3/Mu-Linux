@@ -14,8 +14,8 @@
 // an empty pool (UI strings just render blank rather than killing the client).
 
 #include "stdafx.h"
-#include "Platform/Text.h"
-#include "Platform/IFileSystem.h"
+#include "Text.h"
+#include "IFileSystem.h"
 #include "ClientText.h"
 #include "TextCore.h"
 #include "globals.h"

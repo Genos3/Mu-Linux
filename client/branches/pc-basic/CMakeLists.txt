@@ -46,51 +46,51 @@ endif()
 # (.github/scripts/check_cmake_sources.py).
 set(MU_SOURCES
     src/stdafx.cpp
-    src/Platform/ClientEntry.cpp
-    src/Platform/GLFunctions.cpp
+    src/ClientEntry.cpp
+    src/GLFunctions.cpp
     src/Text_Data.cpp
-    src/Scene/Scene_Dispatch.cpp
-    src/Scene/Scene_Intro.cpp
-    src/Scene/Scene_Login.cpp
-    src/Scene/Scene_Loading.cpp
-    src/Scene/Scene_CharSelect.cpp
-    src/Render/GlyphAtlas.cpp
-    src/Render/BufferedDraw.cpp
-    src/Render/Skinning.cpp
-    src/Render/MeshTopology.cpp
-    src/Render/Gfx.cpp
+    src/Scene_Dispatch.cpp
+    src/Scene_Intro.cpp
+    src/Scene_Login.cpp
+    src/Scene_Loading.cpp
+    src/Scene_CharSelect.cpp
+    src/GlyphAtlas.cpp
+    src/BufferedDraw.cpp
+    src/Skinning.cpp
+    src/MeshTopology.cpp
+    src/Gfx.cpp
     src/Render/Backend/GL/GfxDevice.cpp
     src/Render/Backend/Dispatch.cpp
-    src/Render/ResourceTables.cpp
+    src/ResourceTables.cpp
     src/Render/Backend/GL/Skinning.cpp
     src/Render/Backend/GL/MeshDraw.cpp
     src/Render/Backend/GL/ShadowMap.cpp
-    src/Render/ShadowLight.cpp
-    src/Render/TerrainDraw.cpp
+    src/ShadowLight.cpp
+    src/TerrainDraw.cpp
     src/Render/Backend/GL/TerrainRenderer.cpp
-    src/Render/Materials.cpp
+    src/Materials.cpp
     src/Render/Backend/GL/FragmentPipeline.cpp
-    src/Render/RenderProfile.cpp
-    src/Render/RenderState.cpp
+    src/RenderProfile.cpp
+    src/RenderState.cpp
     src/Render/Backend/GL/ProfileQueries.cpp
     src/Render/Backend/GL/BufferedDraw.cpp
-    src/Render/WorldEffects.cpp
-    src/Render/MaterialVisuals.cpp
-    src/Render/LooseWingVisuals.cpp
-    src/Render/EquipmentVisuals.cpp
-    src/Game/RenderDerivedState.cpp
-    src/Game/RenderSnapshots.cpp
-    src/Game/RenderInterpolation.cpp
-    src/Game/RenderInterpolationMath.cpp
-    src/Game/RenderFxSnapshots.cpp
-    src/Game/SimulationPreparation.cpp
-    src/Game/Game_MainLoop.cpp
-    src/Game/HeroVitals.cpp
-    src/Game/Player_InputTick.cpp
-    src/Render/Render_Frame.cpp
-    src/Net/Net_Process.cpp
+    src/WorldEffects.cpp
+    src/MaterialVisuals.cpp
+    src/LooseWingVisuals.cpp
+    src/EquipmentVisuals.cpp
+    src/RenderDerivedState.cpp
+    src/RenderSnapshots.cpp
+    src/RenderInterpolation.cpp
+    src/RenderInterpolationMath.cpp
+    src/RenderFxSnapshots.cpp
+    src/SimulationPreparation.cpp
+    src/Game_MainLoop.cpp
+    src/HeroVitals.cpp
+    src/Player_InputTick.cpp
+    src/Render_Frame.cpp
+    src/Net_Process.cpp
     src/Config_Load.cpp
-    src/UI/UIState.cpp
+    src/UIState.cpp
     src/ClientText.cpp
     src/Window.cpp
     src/Platform/Win32/Win32NativeBridge.cpp
@@ -111,16 +111,16 @@ set(MU_SOURCES
     src/Platform/Win32/Win32FileSystem.cpp
     src/Platform/Win32/Win32Socket.cpp
     src/Platform/Win32/Win32GLContext.cpp
-    src/Platform/FontFrontend.cpp
+    src/FontFrontend.cpp
     src/SoundManager.cpp
-    src/Game/MapManager.cpp
+    src/MapManager.cpp
     src/Platform/Win32/ClientWndProc.cpp
-    src/Net/Network.cpp
-    src/Net/Reconnect.cpp
-    src/Net/Ping.cpp
-    src/Net/ServerCharacterStats.cpp
-    src/Item/ChaosMixRates.cpp
-    src/UI/HealthBar.cpp
+    src/Network.cpp
+    src/Reconnect.cpp
+    src/Ping.cpp
+    src/ServerCharacterStats.cpp
+    src/ChaosMixRates.cpp
+    src/HealthBar.cpp
     src/Net/Recv/Recv_Account.cpp
     src/Net/Recv/Recv_Character.cpp
     src/Net/Recv/Recv_Chat.cpp
@@ -133,293 +133,293 @@ set(MU_SOURCES
     src/Net/Recv/Recv_Trade.cpp
     src/Net/Recv/Recv_Viewport.cpp
     src/Net/Recv/Recv_World.cpp
-    src/Input/Input_WndProc.cpp
+    src/Input_WndProc.cpp
     src/UserSettings.cpp
     src/Sound_Queue.cpp
     src/Monster_Data.cpp
-    src/Terrain/Terrain_Utils.cpp
-    src/Terrain/Terrain_RenderTerrain.cpp
+    src/Terrain_Utils.cpp
+    src/Terrain_RenderTerrain.cpp
     src/MathLib.cpp
-    src/Render/Particle.cpp
-    src/Render/Particle_Move.cpp
-    src/Render/BMD_Anim.cpp
-    src/Render/BMD_DrawMesh.cpp
-    src/Render/BMD_Collision.cpp
-    src/Render/MoveEffect.cpp
-    src/Render/MoveEffect_Helpers.cpp
-    src/Render/MoveJoint.cpp
-    src/Render/BMD_SetupRender.cpp
-    src/Game/PathFinder.cpp
-    src/Entity/Entity_Reset.cpp
-    src/Entity/Entity_HeadMotion.cpp
-    src/Render/GL_State.cpp
-    src/Render/Effect_Create.cpp
-    src/Render/Effect_Combat.cpp
-    src/Render/Joint_Create.cpp
-    src/Render/Joint_Render.cpp
-    src/Render/Sprite.cpp
-    src/Render/Camera.cpp
-    src/Render/Camera_Movement.cpp
-    src/Render/Entity_Render.cpp
-    src/Net/Crypto.cpp
-    src/Game/Timer.cpp
-    src/Game/FrameLimiter.cpp
+    src/Particle.cpp
+    src/Particle_Move.cpp
+    src/BMD_Anim.cpp
+    src/BMD_DrawMesh.cpp
+    src/BMD_Collision.cpp
+    src/MoveEffect.cpp
+    src/MoveEffect_Helpers.cpp
+    src/MoveJoint.cpp
+    src/BMD_SetupRender.cpp
+    src/PathFinder.cpp
+    src/Entity_Reset.cpp
+    src/Entity_HeadMotion.cpp
+    src/GL_State.cpp
+    src/Effect_Create.cpp
+    src/Effect_Combat.cpp
+    src/Joint_Create.cpp
+    src/Joint_Render.cpp
+    src/Sprite.cpp
+    src/Camera.cpp
+    src/Camera_Movement.cpp
+    src/Entity_Render.cpp
+    src/Crypto.cpp
+    src/Timer.cpp
+    src/FrameLimiter.cpp
     src/Music.cpp
     src/EmoteSound.cpp
-    src/Terrain/Terrain_Tile.cpp
-    src/Render/GL_2D.cpp
-    src/Render/Effect_Tick.cpp
-    src/Terrain/Terrain_Light.cpp
-    src/Terrain/Terrain_RenderFace.cpp
-    src/Terrain/Terrain_RenderBlocks.cpp
+    src/Terrain_Tile.cpp
+    src/GL_2D.cpp
+    src/Effect_Tick.cpp
+    src/Terrain_Light.cpp
+    src/Terrain_RenderFace.cpp
+    src/Terrain_RenderBlocks.cpp
     src/Sound_DS3D.cpp
-    src/Net/Net_Connect.cpp
-    src/Net/Net_PacketSession.cpp
-    src/Net/MuEmu.cpp
-    src/Net/PacketFrame.cpp
-    src/Net/Net_Events.cpp
-    src/Net/HWID.cpp
-    src/Entity/Entity_Init.cpp
-    src/Entity/Entity_MoveClient.cpp
-    src/Entity/Character_Motion.cpp
-    src/Entity/Entity_Spawn.cpp
-    src/Render/Scene_CharPreview.cpp
-    src/Scene/Scene_Resources.cpp
-    src/Scene/Scene_MapTick.cpp
-    src/Scene/Scene_ServerSelect_Input.cpp
-    src/UI/Chat.cpp
-    src/UI/Chat_Bubbles.cpp
-    src/UI/Chat_CommandParser.cpp
-    src/UI/ChatListBox.cpp
-    src/UI/CharMenu_Build.cpp
-    src/Render/HUD_Pass1.cpp
-    src/Render/HUD_Pass2.cpp
-    src/Render/HUD_Pass3.cpp
-    src/Render/HUD_Pass4.cpp
-    src/Render/HUD_Pass5.cpp
-    src/Render/HUD_Pass6.cpp
-    src/UI/UI_StatsPanel.cpp
+    src/Net_Connect.cpp
+    src/Net_PacketSession.cpp
+    src/MuEmu.cpp
+    src/PacketFrame.cpp
+    src/Net_Events.cpp
+    src/HWID.cpp
+    src/Entity_Init.cpp
+    src/Entity_MoveClient.cpp
+    src/Character_Motion.cpp
+    src/Entity_Spawn.cpp
+    src/Scene_CharPreview.cpp
+    src/Scene_Resources.cpp
+    src/Scene_MapTick.cpp
+    src/Scene_ServerSelect_Input.cpp
+    src/Chat.cpp
+    src/Chat_Bubbles.cpp
+    src/Chat_CommandParser.cpp
+    src/ChatListBox.cpp
+    src/CharMenu_Build.cpp
+    src/HUD_Pass1.cpp
+    src/HUD_Pass2.cpp
+    src/HUD_Pass3.cpp
+    src/HUD_Pass4.cpp
+    src/HUD_Pass5.cpp
+    src/HUD_Pass6.cpp
+    src/UI_StatsPanel.cpp
     src/Misc.cpp
     src/Legacy_Runtime.cpp
-    src/Entity/EntityName.cpp
-    src/Entity/Entity_Lookup.cpp
-    src/Net/Net_Disconnect.cpp
-    src/Render/Render_MatrixStack.cpp
-    src/Scene/Scene_ObjectTick.cpp
-    src/Render/Particle_Legacy.cpp
-    src/Render/Camera_Login.cpp
-    src/UI/Chat_Log.cpp
-    src/UI/EmojiPicker.cpp
-    src/UI/EmoteMenu.cpp
-    src/Terrain/Terrain_RayCollision.cpp
+    src/EntityName.cpp
+    src/Entity_Lookup.cpp
+    src/Net_Disconnect.cpp
+    src/Render_MatrixStack.cpp
+    src/Scene_ObjectTick.cpp
+    src/Particle_Legacy.cpp
+    src/Camera_Login.cpp
+    src/Chat_Log.cpp
+    src/EmojiPicker.cpp
+    src/EmoteMenu.cpp
+    src/Terrain_RayCollision.cpp
     src/Platform/Win32/MiniDump.cpp
-    src/Combat/Combat_AttackEffect.cpp
+    src/Combat_AttackEffect.cpp
     src/Runtime_Small.cpp
     src/Runtime_Medium.cpp
-    src/UI/Quest_Legacy.cpp
+    src/Quest_Legacy.cpp
     src/System_Legacy.cpp
     src/GameGuard_Packet.cpp
-    src/Render/SMD_Legacy.cpp
-    src/UI/UI_LegacyWidgets.cpp
-    src/Net/Net_LegacyRuntime.cpp
-    src/Scene/Scene_CharSelect_Nav.cpp
-    src/Item/Item_LegacyHelpers.cpp
-    src/UI/UI_DialogInterface.cpp
-    src/Item/Item_Durability.cpp
-    src/Item/Item_ServerValue.cpp
-    src/Render/BMD_LegacyDraw.cpp
+    src/SMD_Legacy.cpp
+    src/UI_LegacyWidgets.cpp
+    src/Net_LegacyRuntime.cpp
+    src/Scene_CharSelect_Nav.cpp
+    src/Item_LegacyHelpers.cpp
+    src/UI_DialogInterface.cpp
+    src/Item_Durability.cpp
+    src/Item_ServerValue.cpp
+    src/BMD_LegacyDraw.cpp
     src/Config_TokenParser.cpp
-    src/Entity/Entity_BoneEffects.cpp
+    src/Entity_BoneEffects.cpp
     src/Runtime_Linker.cpp
     src/GameGuard_LegacyHealth.cpp
-    src/Item/Item_LegacyLinker.cpp
+    src/Item_LegacyLinker.cpp
     src/MathLib_Transforms.cpp
-    src/Render/Render_LegacyLinker.cpp
-    src/Scene/Scene_LegacyCleanup.cpp
-    src/Scene/Scene_ObjectLegacy.cpp
-    src/Terrain/Terrain_LegacyRender.cpp
-    src/UI/UI_LegacyText.cpp
-    src/Render/BMD_FilterData.cpp
-    src/Item/Quest_UIState.cpp
+    src/Render_LegacyLinker.cpp
+    src/Scene_LegacyCleanup.cpp
+    src/Scene_ObjectLegacy.cpp
+    src/Terrain_LegacyRender.cpp
+    src/UI_LegacyText.cpp
+    src/BMD_FilterData.cpp
+    src/Quest_UIState.cpp
     src/Cloth_Simulation.cpp
-    src/Render/BMD_LegacyEffects.cpp
-    src/Scene/Scene_LegacyHelpers.cpp
+    src/BMD_LegacyEffects.cpp
+    src/Scene_LegacyHelpers.cpp
     src/Path_Legacy.cpp
     src/Runtime_Externs.cpp
-    src/UI/UI_LegacyExterns.cpp
-    src/Entity/Entity_ActionLegacy.cpp
-    src/Render/Render_LegacyRotatedRect.cpp
-    src/UI/UI_GuildLegacy.cpp
+    src/UI_LegacyExterns.cpp
+    src/Entity_ActionLegacy.cpp
+    src/Render_LegacyRotatedRect.cpp
+    src/UI_GuildLegacy.cpp
     src/String_ResourceLegacy.cpp
-    src/Entity/Entity_LegacyEffects.cpp
-    src/Combat/Combat_LegacyAnimation.cpp
-    src/Render/Render_LegacyTransforms.cpp
-    src/Render/Render_LegacyBillboards.cpp
-    src/UI/UI_LegacyWidgetSystem.cpp
-    src/Render/Render_LegacyTrails.cpp
-    src/UI/UI_LegacyGameHelpers.cpp
-    src/Net/Net_LegacyAuth.cpp
-    src/Terrain/Terrain_LegacyLoad.cpp
+    src/Entity_LegacyEffects.cpp
+    src/Combat_LegacyAnimation.cpp
+    src/Render_LegacyTransforms.cpp
+    src/Render_LegacyBillboards.cpp
+    src/UI_LegacyWidgetSystem.cpp
+    src/Render_LegacyTrails.cpp
+    src/UI_LegacyGameHelpers.cpp
+    src/Net_LegacyAuth.cpp
+    src/Terrain_LegacyLoad.cpp
     src/Path_LegacyReset.cpp
-    src/Render/Font_LegacyFactory.cpp
-    src/Render/SMD_Parser.cpp
-    src/Entity/CharacterEffects.cpp
-    src/Entity/CharacterCloth.cpp
-    src/Entity/ClothPresentation.cpp
-    src/Entity/ObjectPose.cpp
-    src/Render/Entity_AnimationLegacy.cpp
-    src/Combat/Combat_LegacyAttackEffects.cpp
-    src/Entity/Entity_LegacyPoolCleanup.cpp
-    src/Item/Item_LegacyGridInsert.cpp
-    src/Item/Item_TypeLegacy.cpp
-    src/Entity/Entity_LegacyTeleport.cpp
-    src/Combat/Skills_WarriorLegacy.cpp
-    src/Render/Render_LegacyDamageNumbers.cpp
-    src/Render/GL_LegacyState.cpp
+    src/Font_LegacyFactory.cpp
+    src/SMD_Parser.cpp
+    src/CharacterEffects.cpp
+    src/CharacterCloth.cpp
+    src/ClothPresentation.cpp
+    src/ObjectPose.cpp
+    src/Entity_AnimationLegacy.cpp
+    src/Combat_LegacyAttackEffects.cpp
+    src/Entity_LegacyPoolCleanup.cpp
+    src/Item_LegacyGridInsert.cpp
+    src/Item_TypeLegacy.cpp
+    src/Entity_LegacyTeleport.cpp
+    src/Skills_WarriorLegacy.cpp
+    src/Render_LegacyDamageNumbers.cpp
+    src/GL_LegacyState.cpp
     src/MathLib_Angle.cpp
-    src/Render/BMD_LegacyLoading.cpp
-    src/Input/Cursor_Render.cpp
-    src/Input/Input_Timing.cpp
+    src/BMD_LegacyLoading.cpp
+    src/Cursor_Render.cpp
+    src/Input_Timing.cpp
     src/Process_Exit.cpp
-    src/Net/Net_Bux.cpp
-    src/Scene/Scene_EntityLifecycle.cpp
-    src/Scene/Scene_OpenWorld.cpp
-    src/Scene/Scene_AssetLoad.cpp
-    src/Render/Camera_Unproject.cpp
+    src/Net_Bux.cpp
+    src/Scene_EntityLifecycle.cpp
+    src/Scene_OpenWorld.cpp
+    src/Scene_AssetLoad.cpp
+    src/Camera_Unproject.cpp
     src/Net/Protocol/Protocol_Check.cpp
     src/GameGuard_InitTrampoline.cpp
-    src/Render/Render_WorldHelpers.cpp
-    src/Render/BMD_Load.cpp
+    src/Render_WorldHelpers.cpp
+    src/BMD_Load.cpp
     src/globals.cpp
-    src/Model/Model_Items.cpp
-    src/Model/Model_CustomAnim.cpp
-    src/Model/Model_Monsters.cpp
-    src/Model/Model_Players.cpp
-    src/Model/Model_Effects.cpp
-    src/Model/Model_Misc.cpp
-    src/Model/Model_SkillEffects.cpp
-    src/Model/Model_Gates.cpp
-    src/Combat/Combat.cpp
-    src/Combat/Combat_AttackStage.cpp
-    src/Combat/Combat_Projectiles.cpp
-    src/Combat/Combat_Targeting.cpp
-    src/Combat/Skills.cpp
-    src/Combat/Skills_WizardElf.cpp
-    src/Game/Game_CharSelectTick.cpp
-    src/Game/Game_EnterWorldTick.cpp
-    src/Game/Game_SceneUpdate.cpp
-    src/Game/Movement.cpp
-    src/Game/CheckGate.cpp
-    src/Input/Input.cpp
-    src/Input/Mouse_Hover.cpp
-    src/Item/Item_Equip.cpp
-    src/Item/Item_EquipSlots.cpp
-    src/Item/Item_Move.cpp
-    src/Item/Item_Display.cpp
-    src/Item/Item_SpecialOption.cpp
-    src/Item/Item_Data.cpp
-    src/Item/Item_Inventory.cpp
-    src/Item/Item_EquipmentQueries.cpp
-    src/Item/Item_EquipmentAutoSwap.cpp
-    src/Item/Item_InventoryGrid.cpp
-    src/Item/Item_InventoryRender.cpp
-    src/Item/Item_ChaosMix.cpp
-    src/Item/Item_ClickHandler.cpp
-    src/Item/RightClickMove.cpp
-    src/Item/ContentCatalog.cpp
-    src/Item/Skill_Data.cpp
-    src/Item/Gate_Data.cpp
-    src/Item/Filter_Data.cpp
-    src/Item/Dialog_Data.cpp
-    src/Item/Quest_Data.cpp
-    src/Item/NPC_Data.cpp
-    src/Item/NPC_ModelLoad.cpp
-    src/Render/Font_Layout.cpp
+    src/Model_Items.cpp
+    src/Model_CustomAnim.cpp
+    src/Model_Monsters.cpp
+    src/Model_Players.cpp
+    src/Model_Effects.cpp
+    src/Model_Misc.cpp
+    src/Model_SkillEffects.cpp
+    src/Model_Gates.cpp
+    src/Combat.cpp
+    src/Combat_AttackStage.cpp
+    src/Combat_Projectiles.cpp
+    src/Combat_Targeting.cpp
+    src/Skills.cpp
+    src/Skills_WizardElf.cpp
+    src/Game_CharSelectTick.cpp
+    src/Game_EnterWorldTick.cpp
+    src/Game_SceneUpdate.cpp
+    src/Movement.cpp
+    src/CheckGate.cpp
+    src/Input.cpp
+    src/Mouse_Hover.cpp
+    src/Item_Equip.cpp
+    src/Item_EquipSlots.cpp
+    src/Item_Move.cpp
+    src/Item_Display.cpp
+    src/Item_SpecialOption.cpp
+    src/Item_Data.cpp
+    src/Item_Inventory.cpp
+    src/Item_EquipmentQueries.cpp
+    src/Item_EquipmentAutoSwap.cpp
+    src/Item_InventoryGrid.cpp
+    src/Item_InventoryRender.cpp
+    src/Item_ChaosMix.cpp
+    src/Item_ClickHandler.cpp
+    src/RightClickMove.cpp
+    src/ContentCatalog.cpp
+    src/Skill_Data.cpp
+    src/Gate_Data.cpp
+    src/Filter_Data.cpp
+    src/Dialog_Data.cpp
+    src/Quest_Data.cpp
+    src/NPC_Data.cpp
+    src/NPC_ModelLoad.cpp
+    src/Font_Layout.cpp
     src/Monster.cpp
-    src/Net/SecondPassword.cpp
+    src/SecondPassword.cpp
     src/Party.cpp
-    src/Game/Party_NameMatch.cpp
-    src/Render/Ambient_Particles.cpp
-    src/Render/Entity_DrawByType.cpp
-    src/Render/Entity_DrawAt.cpp
-    src/Render/Entity_DrawSetup.cpp
-    src/Render/Entity_PrepareRender.cpp
-    src/Render/Entity_Render_3D.cpp
-    src/Render/Entity_RenderAll_3D.cpp
-    src/Render/Entity_UpdateRender.cpp
-    src/Render/Render_PlayerEquipment.cpp
-    src/Render/HUD_Render.cpp
-    src/Render/ItemDrop_Render.cpp
-    src/Render/ItemDrop_Render2.cpp
-    src/Render/Particle_Draw.cpp
-    src/Render/Particle_Render.cpp
-    src/Render/Particle_Spawn.cpp
-    src/Render/Player_Render.cpp
-    src/Render/RenderLinkObject.cpp
-    src/Render/SkillEffect_Render.cpp
-    src/Render/Sprite_Draw.cpp
-    src/Render/Render_SpriteHelpers.cpp
-    src/Render/Terrain_Render.cpp
-    src/Render/Terrain_Water.cpp
+    src/Party_NameMatch.cpp
+    src/Ambient_Particles.cpp
+    src/Entity_DrawByType.cpp
+    src/Entity_DrawAt.cpp
+    src/Entity_DrawSetup.cpp
+    src/Entity_PrepareRender.cpp
+    src/Entity_Render_3D.cpp
+    src/Entity_RenderAll_3D.cpp
+    src/Entity_UpdateRender.cpp
+    src/Render_PlayerEquipment.cpp
+    src/HUD_Render.cpp
+    src/ItemDrop_Render.cpp
+    src/ItemDrop_Render2.cpp
+    src/Particle_Draw.cpp
+    src/Particle_Render.cpp
+    src/Particle_Spawn.cpp
+    src/Player_Render.cpp
+    src/RenderLinkObject.cpp
+    src/SkillEffect_Render.cpp
+    src/Sprite_Draw.cpp
+    src/Render_SpriteHelpers.cpp
+    src/Terrain_Render.cpp
+    src/Terrain_Water.cpp
     src/Render/Texture/ImageCodec.cpp
     src/TextCore.cpp
     src/TextAtlas.cpp
     src/UniBreak.c
     src/Utf8Proc.c
     src/Render/Texture/Texture.cpp
-    src/Render/Trail_Render.cpp
-    src/Render/Weather.cpp
-    src/Render/Weather_Particles.cpp
-    src/Scene/Scene_Login_ServerSelect.cpp
+    src/Trail_Render.cpp
+    src/Weather.cpp
+    src/Weather_Particles.cpp
+    src/Scene_Login_ServerSelect.cpp
     src/Sound.cpp
-    src/Terrain/Terrain.cpp
+    src/Terrain.cpp
     src/Trade.cpp
-    src/UI/UI_InGameMenu.cpp
-    src/UI/UI_PanelInput.cpp
-    src/UI/UI_IME.cpp
-    src/UI/UI_TextBitmap.cpp
-    src/UI/UI_Tooltip.cpp
-    src/UI/Chat_Gestures.cpp
-    src/UI/GoldenArcher.cpp
-    src/UI/EventTimer.cpp
-    src/UI/BuffBar.cpp
-    src/UI/ChatHistory.cpp
+    src/UI_InGameMenu.cpp
+    src/UI_PanelInput.cpp
+    src/UI_IME.cpp
+    src/UI_TextBitmap.cpp
+    src/UI_Tooltip.cpp
+    src/Chat_Gestures.cpp
+    src/GoldenArcher.cpp
+    src/EventTimer.cpp
+    src/BuffBar.cpp
+    src/ChatHistory.cpp
     src/DataPrefetch.cpp
-    src/UI/MiniMap.cpp
-    src/Render/Camera3D.cpp
-    src/UI/OptionsMenu.cpp
-    src/UI/MoveList.cpp
-    src/UI/Chat_InputTick.cpp
-    src/UI/Chat_Send.cpp
-    src/UI/UI_SkillHotkeys.cpp
-    src/UI/UI_GuildMark.cpp
-    src/UI/RenderItemInfo.cpp
-    src/Scene/Scene_Objects.cpp
-    src/Scene/Scene_ObjectInteraction.cpp
-    src/Scene/Scene_ObjectUpdate.cpp
-    src/Render/BMD_SkinUpdate.cpp
+    src/MiniMap.cpp
+    src/Camera3D.cpp
+    src/OptionsMenu.cpp
+    src/MoveList.cpp
+    src/Chat_InputTick.cpp
+    src/Chat_Send.cpp
+    src/UI_SkillHotkeys.cpp
+    src/UI_GuildMark.cpp
+    src/RenderItemInfo.cpp
+    src/Scene_Objects.cpp
+    src/Scene_ObjectInteraction.cpp
+    src/Scene_ObjectUpdate.cpp
+    src/BMD_SkinUpdate.cpp
     src/Benchmark.cpp
 )
 
 # <ClInclude> del .vcxproj: sólo para que aparezcan en el IDE.
 set(MU_HEADERS
-    src/Platform/IClientSettings.h
-    src/Platform/ClientSettings.h
-    src/Platform/IDiagnostics.h
-    src/Platform/Diagnostics.h
+    src/IClientSettings.h
+    src/ClientSettings.h
+    src/IDiagnostics.h
+    src/Diagnostics.h
     src/Platform/Win32/Win32Diagnostics.h
     src/Platform/Posix/PosixDiagnostics.h
-    src/Platform/IIdentity.h
-    src/Platform/Identity.h
+    src/IIdentity.h
+    src/Identity.h
     src/Platform/Win32/Win32Identity.h
     src/Platform/Posix/PosixIdentity.h
-    src/Platform/LocalTime.h
-    src/Platform/Text.h
-    src/Platform/GuardedOperation.h
-    src/Scene/ObjectRegistry.h
-    src/Scene/SceneObjectCell.h
-    src/Platform/PlatformHeaders.h
-    src/Platform/DebugHeaders.h
+    src/LocalTime.h
+    src/Text.h
+    src/GuardedOperation.h
+    src/ObjectRegistry.h
+    src/SceneObjectCell.h
+    src/PlatformHeaders.h
+    src/DebugHeaders.h
     src/Platform/Posix/WinTypes.h
     src/stdafx.h
     src/functions.h
@@ -430,150 +430,150 @@ set(MU_HEADERS
     src/Config.h
     src/ServerConfig.h
     src/UserSettings.h
-    src/UI/UIState.h
-    src/UI/ChatTypes.h
-    src/Entity/EntityView.h
-    src/Entity/EntityName.h
-    src/Render/WorldEffects.h
-    src/Render/MaterialVisuals.h
-    src/Render/LooseWingVisuals.h
-    src/Render/EquipmentVisuals.h
-    src/Game/FramePointerSet.h
-    src/Game/RenderDerivedState.h
-    src/Game/RenderSnapshots.h
-    src/Game/RenderInterpolation.h
-    src/Game/RenderInterpolationMath.h
-    src/Game/RenderFxSnapshots.h
-    src/Game/SimulationPreparation.h
-    src/Entity/CharacterEffects.h
-    src/Entity/CharacterCloth.h
-    src/Entity/ClothPresentation.h
+    src/UIState.h
+    src/ChatTypes.h
+    src/EntityView.h
+    src/EntityName.h
+    src/WorldEffects.h
+    src/MaterialVisuals.h
+    src/LooseWingVisuals.h
+    src/EquipmentVisuals.h
+    src/FramePointerSet.h
+    src/RenderDerivedState.h
+    src/RenderSnapshots.h
+    src/RenderInterpolation.h
+    src/RenderInterpolationMath.h
+    src/RenderFxSnapshots.h
+    src/SimulationPreparation.h
+    src/CharacterEffects.h
+    src/CharacterCloth.h
+    src/ClothPresentation.h
     src/ClothTypes.h
-    src/Entity/ObjectPose.h
-    src/Entity/ObjectBounds.h
-    src/Entity/EntityTypes.h
-    src/Game/PathContext.h
-    src/Model/ModelTypes.h
-    src/Model/SmdImport.h
+    src/ObjectPose.h
+    src/ObjectBounds.h
+    src/EntityTypes.h
+    src/PathContext.h
+    src/ModelTypes.h
+    src/SmdImport.h
     src/ResourceLimits.h
-    src/Model/BMDFileTypes.h
-    src/Entity/CharacterAttributeView.h
+    src/BMDFileTypes.h
+    src/CharacterAttributeView.h
     src/ClientText.h
-    src/Item/RightClickMove.h
-    src/Item/ContentCatalog.h
-    src/Item/ItemDefines.h
-    src/Item/Item_ServerValue.h
-    src/UI/GoldenArcher.h
+    src/RightClickMove.h
+    src/ContentCatalog.h
+    src/ItemDefines.h
+    src/Item_ServerValue.h
+    src/GoldenArcher.h
     src/Window.h
-    src/Platform/CompilerCompat.h
-    src/Platform/NativeBridge.h
+    src/CompilerCompat.h
+    src/NativeBridge.h
     src/Platform/SDL3/SDLPlatform.h
-    src/Platform/IAudio.h
-    src/Platform/ITimer.h
-    src/Platform/IInput.h
-    src/Platform/IWindow.h
+    src/IAudio.h
+    src/ITimer.h
+    src/IInput.h
+    src/IWindow.h
     src/Platform/Win32/Win32Window.h
-    src/Platform/IFileSystem.h
-    src/Platform/ISocket.h
+    src/IFileSystem.h
+    src/ISocket.h
     src/Platform/SDL3/SDLFont.h
-    src/Render/GlyphAtlas.h
-    src/Render/Gfx.h
-    src/Render/ResourceTables.h
-    src/Render/Skinning.h
-    src/Render/MeshDraw.h
-    src/Render/TerrainDraw.h
-    src/Render/BMDDevice.h
-    src/Render/Materials.h
-    src/Render/RenderBackend.h
+    src/GlyphAtlas.h
+    src/Gfx.h
+    src/ResourceTables.h
+    src/Skinning.h
+    src/MeshDraw.h
+    src/TerrainDraw.h
+    src/BMDDevice.h
+    src/Materials.h
+    src/RenderBackend.h
     src/Render/Backend/Api.h
     src/Render/Backend/GfxDevice.h
-    src/Render/MeshTopology.h
+    src/MeshTopology.h
     src/Render/Backend/GL/FragmentPipeline.h
     src/Render/Backend/GL/TerrainRenderer.h
-    src/Render/RenderProfile.h
-    src/Render/RenderState.h
-    src/Render/ProfileStats.h
+    src/RenderProfile.h
+    src/RenderState.h
+    src/ProfileStats.h
     src/Render/Backend/GL/ProfileUploads.h
     src/Render/Backend/GL/ProfileQueries.h
-    src/Render/BufferedDraw.h
-    src/Render/TransformMath.h
-    src/Render/TransformWorkers.h
-    src/Platform/IGLContext.h
-    src/Platform/GLFunctions.h
+    src/BufferedDraw.h
+    src/TransformMath.h
+    src/TransformWorkers.h
+    src/IGLContext.h
+    src/GLFunctions.h
     src/Platform/GL/glad.h
     src/Platform/Win32/Win32GLContext.h
     src/Font.h
-    src/UI/PanelAnchor.h
-    src/UI/EventTimer.h
-    src/UI/BuffBar.h
-    src/UI/ChatHistory.h
+    src/PanelAnchor.h
+    src/EventTimer.h
+    src/BuffBar.h
+    src/ChatHistory.h
     src/DataPrefetch.h
-    src/UI/MiniMap.h
-    src/Render/Camera3D.h
-    src/UI/OptionsMenu.h
-    src/UI/MoveList.h
+    src/MiniMap.h
+    src/Camera3D.h
+    src/OptionsMenu.h
+    src/MoveList.h
     src/SoundManager.h
-    src/Game/MapManager.h
-    src/Game/HeroVitals.h
-    src/Net/Network.h
-    src/Net/Reconnect.h
-    src/Net/Ping.h
-    src/Net/ServerCharacterStats.h
-    src/Item/ChaosMixRates.h
-    src/UI/HealthBar.h
+    src/MapManager.h
+    src/HeroVitals.h
+    src/Network.h
+    src/Reconnect.h
+    src/Ping.h
+    src/ServerCharacterStats.h
+    src/ChaosMixRates.h
+    src/HealthBar.h
     src/Net/Recv/NetRecv.h
-    src/Combat/Combat.h
-    src/Combat/Skills.h
-    src/Game/Game_CharSelectTick.h
-    src/Game/Game_EnterWorldTick.h
-    src/Game/Game_MainLoop.h
-    src/Game/FrameLimiter.h
-    src/Game/Game_SceneUpdate.h
-    src/Game/Movement.h
-    src/Input/Input.h
-    src/Item/Item_Equip.h
+    src/Combat.h
+    src/Skills.h
+    src/Game_CharSelectTick.h
+    src/Game_EnterWorldTick.h
+    src/Game_MainLoop.h
+    src/FrameLimiter.h
+    src/Game_SceneUpdate.h
+    src/Movement.h
+    src/Input.h
+    src/Item_Equip.h
     src/Monster.h
-    src/Net/Net.h
-    src/Net/HWID.h
-    src/Net/PacketFrame.h
-    src/Net/SecondPassword.h
+    src/Net.h
+    src/HWID.h
+    src/PacketFrame.h
+    src/SecondPassword.h
     src/Party.h
-    src/Render/Camera.h
-    src/Render/Entity_DrawAt.h
-    src/Render/Entity_PrepareRender.h
-    src/Render/Entity_Render.h
-    src/Render/DamagePointTypes.h
-    src/Item/ItemTypes.h
-    src/Render/JointTypes.h
-    src/Render/Entity_Render_3D.h
-    src/Render/Entity_RenderAll_3D.h
-    src/Render/HUD_Render.h
-    src/Render/ItemDrop_Render.h
-    src/Render/Particle_Draw.h
-    src/Render/Particle_Render.h
-    src/Render/Player_Render.h
-    src/Render/Render.h
-    src/Render/SkillEffect_Render.h
-    src/Render/Sprite_Draw.h
-    src/Render/Terrain_Render.h
+    src/Camera.h
+    src/Entity_DrawAt.h
+    src/Entity_PrepareRender.h
+    src/Entity_Render.h
+    src/DamagePointTypes.h
+    src/ItemTypes.h
+    src/JointTypes.h
+    src/Entity_Render_3D.h
+    src/Entity_RenderAll_3D.h
+    src/HUD_Render.h
+    src/ItemDrop_Render.h
+    src/Particle_Draw.h
+    src/Particle_Render.h
+    src/Player_Render.h
+    src/Render.h
+    src/SkillEffect_Render.h
+    src/Sprite_Draw.h
+    src/Terrain_Render.h
     src/Render/Texture/ImageCodec.h
     src/TextCore.h
-    src/Net/NetText.h
+    src/NetText.h
     src/TextShaper.h
     src/TextAtlas.h
     src/Render/Texture/Texture.h
-    src/Scene/Scene.h
-    src/Scene/Scene_CharSelect.h
-    src/Scene/Scene_Dispatch.h
-    src/Scene/Scene_Intro.h
-    src/Scene/Scene_Loading.h
-    src/Scene/Scene_Login.h
-    src/Scene/Scene_Login_ServerSelect.h
+    src/Scene.h
+    src/Scene_CharSelect.h
+    src/Scene_Dispatch.h
+    src/Scene_Intro.h
+    src/Scene_Loading.h
+    src/Scene_Login.h
+    src/Scene_Login_ServerSelect.h
     src/Sound.h
-    src/Terrain/Terrain.h
+    src/Terrain.h
     src/Trade.h
-    src/UI/UI.h
-    src/Game/GameEnums.h
+    src/UI.h
+    src/GameEnums.h
     src/MiniDump.h
     src/Benchmark.h
     src/resource.h
@@ -672,11 +672,11 @@ target_compile_options(mu97k PRIVATE
 # target_precompile_headers porque ése fuerza un /FI propio; el .vcxproj
 # depende de que cada .cpp haga #include "stdafx.h".
 set(MU_PCH_USERS ${MU_SOURCES})
-list(REMOVE_ITEM MU_PCH_USERS src/Render/Backend/GL/FragmentPipeline.cpp src/Render/Gfx.cpp src/Render/Backend/GL/GfxDevice.cpp src/Render/Backend/Dispatch.cpp src/Render/RenderState.cpp src/Render/TerrainDraw.cpp src/Render/Backend/GL/TerrainRenderer.cpp src/Render/RenderProfile.cpp src/Render/Backend/GL/ProfileQueries.cpp src/stdafx.cpp src/Render/Texture/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/Platform/GLFunctions.cpp src/Render/Backend/GL/BufferedDraw.cpp src/Render/GlyphAtlas.cpp src/Render/BufferedDraw.cpp src/Render/Skinning.cpp src/Render/MeshTopology.cpp src/Render/Backend/GL/MeshDraw.cpp src/Render/Backend/GL/Skinning.cpp src/Render/ResourceTables.cpp src/Render/Backend/GL/ShadowMap.cpp src/Render/ShadowLight.cpp)
+list(REMOVE_ITEM MU_PCH_USERS src/Render/Backend/GL/FragmentPipeline.cpp src/Gfx.cpp src/Render/Backend/GL/GfxDevice.cpp src/Render/Backend/Dispatch.cpp src/RenderState.cpp src/TerrainDraw.cpp src/Render/Backend/GL/TerrainRenderer.cpp src/RenderProfile.cpp src/Render/Backend/GL/ProfileQueries.cpp src/stdafx.cpp src/Render/Texture/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render/Backend/GL/BufferedDraw.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/Render/Backend/GL/MeshDraw.cpp src/Render/Backend/GL/Skinning.cpp src/ResourceTables.cpp src/Render/Backend/GL/ShadowMap.cpp src/ShadowLight.cpp)
 set_source_files_properties(${MU_PCH_USERS} PROPERTIES
     COMPILE_OPTIONS "/Yustdafx.h")
 # La sonda gráfica compila el backend real sin depender del PCH del ejecutable.
-set_source_files_properties(src/Render/Materials.cpp PROPERTIES
+set_source_files_properties(src/Materials.cpp PROPERTIES
     COMPILE_OPTIONS "$<$<STREQUAL:$<TARGET_PROPERTY:NAME>,mu97k>:/Yustdafx.h>")
 set_source_files_properties(src/stdafx.cpp PROPERTIES
     COMPILE_OPTIONS "/Ycstdafx.h")
@@ -762,7 +762,7 @@ if(MU_RENDER_WEBGPU)
 endif()
 enable_testing()
 add_executable(mu_resource_tables_test EXCLUDE_FROM_ALL
-    tests/ResourceTables.cpp src/Render/ResourceTables.cpp)
+    tests/ResourceTables.cpp src/ResourceTables.cpp)
 target_include_directories(mu_resource_tables_test PRIVATE src)
 target_compile_features(mu_resource_tables_test PRIVATE cxx_std_17)
 if(MSVC)
@@ -801,13 +801,13 @@ target_compile_features(mu_render_profile_test PRIVATE cxx_std_17)
 add_test(NAME render_profile COMMAND mu_render_profile_test)
 
 add_executable(mu_render_profile_flow_test EXCLUDE_FROM_ALL
-    tests/RenderProfileFlow.cpp src/Render/RenderProfile.cpp)
+    tests/RenderProfileFlow.cpp src/RenderProfile.cpp)
 target_include_directories(mu_render_profile_flow_test PRIVATE src)
 target_compile_features(mu_render_profile_flow_test PRIVATE cxx_std_17)
 add_test(NAME render_profile_flow COMMAND mu_render_profile_flow_test)
 
 # DESVIACION R3a: contrato de captura/fallback sin necesitar un driver GL.
-add_executable(mu_terrain_draw_flow_test EXCLUDE_FROM_ALL tests/TerrainDrawFlow.cpp src/Render/TerrainDraw.cpp)
+add_executable(mu_terrain_draw_flow_test EXCLUDE_FROM_ALL tests/TerrainDrawFlow.cpp src/TerrainDraw.cpp)
 target_include_directories(mu_terrain_draw_flow_test PRIVATE src)
 target_compile_features(mu_terrain_draw_flow_test PRIVATE cxx_std_17)
 add_test(NAME terrain_draw_flow COMMAND mu_terrain_draw_flow_test)
@@ -817,13 +817,13 @@ add_test(NAME terrain_draw_flow COMMAND mu_terrain_draw_flow_test)
 if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
     add_executable(mu_bmd_device_test EXCLUDE_FROM_ALL
         tests/BMDDevice.cpp
-        src/Platform/GLFunctions.cpp src/Render/ResourceTables.cpp
-        src/Render/RenderProfile.cpp src/Render/Backend/GL/ProfileQueries.cpp
-        src/Render/Materials.cpp src/Render/Backend/GL/FragmentPipeline.cpp src/Render/GlyphAtlas.cpp src/Render/BufferedDraw.cpp src/Render/Skinning.cpp src/Render/MeshTopology.cpp
+        src/GLFunctions.cpp src/ResourceTables.cpp
+        src/RenderProfile.cpp src/Render/Backend/GL/ProfileQueries.cpp
+        src/Materials.cpp src/Render/Backend/GL/FragmentPipeline.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp
         src/Render/Backend/GL/BufferedDraw.cpp src/Render/Backend/GL/MeshDraw.cpp
-        src/Render/Backend/GL/ShadowMap.cpp src/Render/ShadowLight.cpp
-        src/Render/Backend/GL/Skinning.cpp src/Render/Gfx.cpp src/Render/Backend/GL/GfxDevice.cpp
-        src/Render/Backend/Dispatch.cpp src/Render/RenderState.cpp)
+        src/Render/Backend/GL/ShadowMap.cpp src/ShadowLight.cpp
+        src/Render/Backend/GL/Skinning.cpp src/Gfx.cpp src/Render/Backend/GL/GfxDevice.cpp
+        src/Render/Backend/Dispatch.cpp src/RenderState.cpp)
     target_include_directories(mu_bmd_device_test PRIVATE src ${MU_MINIAUDIO_INCLUDE_DIR})
     target_compile_features(mu_bmd_device_test PRIVATE cxx_std_17)
     target_link_libraries(mu_bmd_device_test PRIVATE SDL3::SDL3-static)

@@ -14,13 +14,13 @@
 #undef glBufferSubData
 #define glBufferSubData(...) ::ProfileUploadGL::BufferSubData(glad_glBufferSubData,__VA_ARGS__)
 
-#include "Render/BufferedDraw.h"
+#include "BufferedDraw.h"
 #include "Render/Backend/GL/ShadowMap.h"
-#include "Render/MeshDraw.h"
+#include "MeshDraw.h"
 #include "Render/Backend/Api.h"
-#include "Render/Skinning.h"
-#include "Render/MeshTopology.h"
-#include "Render/RenderState.h"
+#include "Skinning.h"
+#include "MeshTopology.h"
+#include "RenderState.h"
 #include "ClothTypes.h"
 #include <algorithm>
 #include <cstdint>

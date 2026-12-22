@@ -4,8 +4,8 @@
 
 #include "stdafx.h"
 #include "TextCore.h"
-#include "Net/NetText.h"
-#include "Platform/Text.h"
+#include "NetText.h"
+#include "Text.h"
 #include "Net/Protocol/GameServerProtocol.h"
 #include "Net/Recv/NetRecv.h"
 

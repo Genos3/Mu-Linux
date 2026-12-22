@@ -1,10 +1,10 @@
 // Cloth_Simulation.cpp
 
 #include "stdafx.h"
-#include "Model/ModelTypes.h"
+#include "ModelTypes.h"
 #include "ClothTypes.h"
-#include "Game/RenderInterpolation.h"
-#include "Game/RenderInterpolationMath.h"
+#include "RenderInterpolation.h"
+#include "RenderInterpolationMath.h"
 #include "globals.h"
 #include "functions.h"
 

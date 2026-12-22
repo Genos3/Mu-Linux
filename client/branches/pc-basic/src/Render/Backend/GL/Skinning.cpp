@@ -14,10 +14,10 @@
 #undef glBufferSubData
 #define glBufferSubData(...) ::ProfileUploadGL::BufferSubData(glad_glBufferSubData,__VA_ARGS__)
 
-#include "Render/Skinning.h"
+#include "Skinning.h"
 #include "Render/Backend/Api.h"
 #include "Render/Backend/GL/FragmentPipeline.h"
-#include "Render/RenderProfile.h"
+#include "RenderProfile.h"
 #include "Render/Backend/GL/ProfileQueries.h"
 #include <algorithm>
 #include <array>

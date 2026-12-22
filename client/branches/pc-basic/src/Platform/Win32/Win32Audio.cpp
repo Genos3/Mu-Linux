@@ -17,7 +17,7 @@
 #include "SoundManager.h"
 #pragma warning(disable: 4996)
 #include "Sound.h"
-#include "Platform/IAudio.h"
+#include "IAudio.h"
 #include <dsound.h>
 #include <mmsystem.h>
 

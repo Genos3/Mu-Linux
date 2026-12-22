@@ -10,14 +10,14 @@
 #include <cstdio>
 #include <vector>
 
-#include "Entity/EntityTypes.h"
-#include "Model/ModelTypes.h"
-#include "Net/NetText.h"
+#include "EntityTypes.h"
+#include "ModelTypes.h"
+#include "NetText.h"
 #include "Net/Recv/NetRecv.h"
-#include "Platform/IInput.h"
+#include "IInput.h"
 #include "globals.h"
 #include "functions.h"
-#include "Game/MapManager.h"
+#include "MapManager.h"
 
 namespace Benchmark {
 namespace {

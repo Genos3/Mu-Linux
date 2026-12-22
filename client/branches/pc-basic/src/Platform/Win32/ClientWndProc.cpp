@@ -5,8 +5,8 @@
 //   Input_OnWindowMessage  (Input/Input_WndProc.cpp)   — mouse, IME y WM_CHAR
 
 #include "stdafx.h"
-#include "Net/Ping.h"
-#include "Game/FrameLimiter.h"
+#include "Ping.h"
+#include "FrameLimiter.h"
 
 void OpenGL_Release(void);        // WinMain.cpp
 void GameGuard_TickCheck(void);   // WinMain.cpp

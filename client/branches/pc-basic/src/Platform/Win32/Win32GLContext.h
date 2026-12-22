@@ -1,5 +1,5 @@
 #pragma once
-#include "Platform/IGLContext.h"
+#include "IGLContext.h"
 #include <windows.h>
 
 namespace Platform {

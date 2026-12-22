@@ -9,7 +9,7 @@
 #include <cmath>
 #include <limits>
 #include <unordered_map>
-#include "Platform/IFileSystem.h"
+#include "IFileSystem.h"
 #include "Render/Texture/ImageCodec.h"
 #include FT_TRUETYPE_TAGS_H
 #include <SDL3/SDL.h>

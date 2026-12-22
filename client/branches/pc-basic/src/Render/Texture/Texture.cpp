@@ -83,13 +83,13 @@
 #include <thread>
 #include <condition_variable>
 #include <chrono>
-#include "Render/Gfx.h"
-#include "Render/ResourceTables.h"
-#include "Render/BufferedDraw.h"
-#include "Render/RenderState.h"
-#include "Platform/Text.h"
-#include "Platform/IWindow.h"
-#include "Platform/IFileSystem.h"
+#include "Gfx.h"
+#include "ResourceTables.h"
+#include "BufferedDraw.h"
+#include "RenderState.h"
+#include "Text.h"
+#include "IWindow.h"
+#include "IFileSystem.h"
 #include "Texture.h"
 
 #include "ImageCodec.h"

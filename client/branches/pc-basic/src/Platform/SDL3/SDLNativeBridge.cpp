@@ -1,8 +1,8 @@
 #ifdef _WIN32
-#include "Platform/NativeBridge.h"
+#include "NativeBridge.h"
 #include "Platform/SDL3/SDLPlatform.h"
-#include "Platform/IWindow.h"
-#include "Platform/ISocket.h"
+#include "IWindow.h"
+#include "ISocket.h"
 void Input_OnEvent(const Platform::InputEvent& event);
 namespace Platform {
 namespace {
@@ -35,9 +35,9 @@ void DispatchNativeMessage(const MSG& message) { DispatchMessageW(&message); }
 // SDL entrega mouse/texto/IME; no duplicarlos por la ruta de WM_CHAR heredada.
 void Input_OnWindowMessage(UINT, WPARAM, LPARAM) {}
 #else
-#include "Platform/NativeBridge.h"
+#include "NativeBridge.h"
 #include "Platform/SDL3/SDLPlatform.h"
-#include "Platform/ISocket.h"
+#include "ISocket.h"
 void Input_OnEvent(const Platform::InputEvent& event);
 void Client_ClosePortable();
 void Client_SocketEvent(uint16_t event, uint16_t error);

@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Platform/IFileSystem.h"
+#include "IFileSystem.h"
 
 namespace Platform {
 namespace {

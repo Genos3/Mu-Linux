@@ -2,7 +2,7 @@
 // Sin MU_RENDER_WEBGPU sólo existe el backend GL y el despacho es directo.
 #include "Render/Backend/Api.h"
 #include "Render/Backend/GfxDevice.h"
-#include "Render/RenderBackend.h"
+#include "RenderBackend.h"
 
 namespace RenderBackend { Kind active = Kind::OpenGL; }
 

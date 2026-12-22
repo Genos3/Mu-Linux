@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Platform/ISocket.h"
+#include "ISocket.h"
 // El cifrado pertenece a MuEmu_send_hook, no al transporte.
 #undef send
 namespace Platform {
