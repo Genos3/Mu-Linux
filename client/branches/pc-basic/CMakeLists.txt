@@ -112,14 +112,13 @@ set(MU_SOURCES
     src/Win32Socket.cpp
     src/Win32GLContext.cpp
     src/FontFrontend.cpp
-    src/SoundManager.cpp
     src/MapManager.cpp
     src/ClientWndProc.cpp
     src/Network.cpp
     src/Reconnect.cpp
     src/Ping.cpp
     src/ServerCharacterStats.cpp
-    src/ChaosMixRates.cpp
+    src/Info.cpp
     src/HealthBar.cpp
     src/Recv_Account.cpp
     src/Recv_Character.cpp
@@ -134,7 +133,6 @@ set(MU_SOURCES
     src/Recv_Viewport.cpp
     src/Recv_World.cpp
     src/UserSettings.cpp
-    src/Sound_Queue.cpp
     src/Terrain_Utils.cpp
     src/Terrain_RenderTerrain.cpp
     src/MathLib.cpp
@@ -160,15 +158,12 @@ set(MU_SOURCES
     src/Crypto.cpp
     src/Timer.cpp
     src/FrameLimiter.cpp
-    src/Music.cpp
-    src/EmoteSound.cpp
     src/Terrain_Tile.cpp
     src/GL_2D.cpp
     src/Effect_Tick.cpp
     src/Terrain_Light.cpp
     src/Terrain_RenderFace.cpp
     src/Terrain_RenderBlocks.cpp
-    src/Sound_DS3D.cpp
     src/Net_Connect.cpp
     src/Net_PacketSession.cpp
     src/MuEmu.cpp
@@ -286,7 +281,6 @@ set(MU_SOURCES
     src/Item_Move.cpp
     src/Item_Display.cpp
     src/Item_SpecialOption.cpp
-    src/Item_Data.cpp
     src/Item_Inventory.cpp
     src/Item_EquipmentQueries.cpp
     src/Item_EquipmentAutoSwap.cpp
@@ -296,12 +290,6 @@ set(MU_SOURCES
     src/Item_ClickHandler.cpp
     src/RightClickMove.cpp
     src/ContentCatalog.cpp
-    src/Skill_Data.cpp
-    src/Gate_Data.cpp
-    src/Filter_Data.cpp
-    src/Dialog_Data.cpp
-    src/Quest_Data.cpp
-    src/NPC_Data.cpp
     src/NPC_ModelLoad.cpp
     src/Font_Layout.cpp
     src/Monster.cpp
