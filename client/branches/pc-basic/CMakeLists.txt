@@ -57,7 +57,6 @@ set(MU_SOURCES
     src/GfxDevice.cpp
     src/Dispatch.cpp
     src/ResourceTables.cpp
-    src/Render_Skinning.cpp
     src/MeshDraw.cpp
     src/ShadowMap.cpp
     src/ShadowLight.cpp
@@ -66,7 +65,7 @@ set(MU_SOURCES
     src/RenderProfile.cpp
     src/RenderState.cpp
     src/ProfileQueries.cpp
-    src/Render_BufferedDraw.cpp
+    src/Render.cpp
     src/WorldEffects.cpp
     src/MaterialVisuals.cpp
     src/LooseWingVisuals.cpp
@@ -80,7 +79,6 @@ set(MU_SOURCES
     src/Game_MainLoop.cpp
     src/HeroVitals.cpp
     src/Player_InputTick.cpp
-    src/Render_Frame.cpp
     src/Config.cpp
     src/ClientText.cpp
     src/Window.cpp
@@ -145,7 +143,6 @@ set(MU_SOURCES
     src/Misc.cpp
     src/Legacy_Runtime.cpp
     src/EntityName.cpp
-    src/Render_MatrixStack.cpp
     src/Particle_Legacy.cpp
     src/EmojiPicker.cpp
     src/EmoteMenu.cpp
@@ -153,7 +150,6 @@ set(MU_SOURCES
     src/SMD_Legacy.cpp
     src/UI.cpp
     src/BMD_LegacyDraw.cpp
-    src/Render_LegacyLinker.cpp
     src/BMD_FilterData.cpp
     src/Quest_UIState.cpp
     src/Cloth_Simulation.cpp
@@ -161,11 +157,7 @@ set(MU_SOURCES
     src/Path.cpp
     src/Runtime.cpp
     src/Entity.cpp
-    src/Render_LegacyRotatedRect.cpp
     src/String_ResourceLegacy.cpp
-    src/Render_LegacyTransforms.cpp
-    src/Render_LegacyBillboards.cpp
-    src/Render_LegacyTrails.cpp
     src/Font_LegacyFactory.cpp
     src/SMD_Parser.cpp
     src/CharacterEffects.cpp
@@ -173,13 +165,11 @@ set(MU_SOURCES
     src/ClothPresentation.cpp
     src/ObjectPose.cpp
     src/Skills_WarriorLegacy.cpp
-    src/Render_LegacyDamageNumbers.cpp
     src/GL_LegacyState.cpp
     src/BMD_LegacyLoading.cpp
     src/Scene.cpp
     src/Protocol_Check.cpp
     src/GameGuard.cpp
-    src/Render_WorldHelpers.cpp
     src/BMD_Load.cpp
     src/globals.cpp
     src/Model.cpp
@@ -201,7 +191,6 @@ set(MU_SOURCES
     src/SecondPassword.cpp
     src/Party.cpp
     src/Ambient_Particles.cpp
-    src/Render_PlayerEquipment.cpp
     src/HUD_Render.cpp
     src/Particle_Draw.cpp
     src/Particle_Render.cpp
@@ -210,7 +199,6 @@ set(MU_SOURCES
     src/RenderLinkObject.cpp
     src/SkillEffect_Render.cpp
     src/Sprite_Draw.cpp
-    src/Render_SpriteHelpers.cpp
     src/ImageCodec.cpp
     src/TextCore.cpp
     src/TextAtlas.cpp
@@ -638,9 +626,9 @@ if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
         src/GLFunctions.cpp src/ResourceTables.cpp
         src/RenderProfile.cpp src/ProfileQueries.cpp
         src/Materials.cpp src/FragmentPipeline.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp
-        src/Render_BufferedDraw.cpp src/MeshDraw.cpp
+        src/Render.cpp src/MeshDraw.cpp
         src/ShadowMap.cpp src/ShadowLight.cpp
-        src/Render_Skinning.cpp src/Gfx.cpp src/GfxDevice.cpp
+        src/Gfx.cpp src/GfxDevice.cpp
         src/Dispatch.cpp src/RenderState.cpp)
     target_include_directories(mu_bmd_device_test PRIVATE src ${MU_MINIAUDIO_INCLUDE_DIR})
     target_compile_features(mu_bmd_device_test PRIVATE cxx_std_17)
