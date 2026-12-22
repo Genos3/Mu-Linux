@@ -850,7 +850,7 @@ void __cdecl SkillAttribute_LoadNames(const char *param_1)
 // Mal nombrada por Ghidra. IDA confirma que es el loader del pool de strings localizados:
 // lee Data\Local\Text.bmd (300000 bytes), lo desencripta con BuxConvert_0 y llena
 // el array GlobalText[] de 1000 × 300 bytes. La implementación real vive en
-// src/Local/Text_Data.cpp como LoadTextData_Bin(); acá ruteamos el nombre FUN_ hacia allá
+// src/Text_Data.cpp como LoadTextData_Bin(); acá ruteamos el nombre FUN_ hacia allá
 // para que cualquier cosa enlazada contra el símbolo del decompile funcione.
 void __cdecl LoadGlobalTextBin(const char *param_1)
 {

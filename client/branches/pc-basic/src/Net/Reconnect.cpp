@@ -8,9 +8,9 @@
 #include "Platform/ITimer.h"
 #include "Net/Reconnect.h"
 #include "Net/Network.h"
-#include "Core/Font.h"
-#include "Core/Window.h"
-#include "Local/ClientText.h"
+#include "Font.h"
+#include "Window.h"
+#include "ClientText.h"
 
 extern "C" void DbgLogPublic(const char* msg);
 bool CreateSocketNoExit(const char* ip, unsigned int port);

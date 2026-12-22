@@ -5,8 +5,8 @@
 #include "Platform/Text.h"
 #include "UI/MoveList.h"
 #include "Platform/ITimer.h"
-#include "Local/ClientText.h"
-#include "Core/Window.h"
+#include "ClientText.h"
+#include "Window.h"
 #include "UI/PanelAnchor.h"
 #include <cstring>
 

@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Physics/ClothTypes.h"
+#include "ClothTypes.h"
 #include "Entity/ClothPresentation.h"
 #include "Game/RenderInterpolation.h"
 #include "Game/RenderInterpolationMath.h"

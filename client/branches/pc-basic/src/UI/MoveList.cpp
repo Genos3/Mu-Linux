@@ -5,10 +5,10 @@
 #include "UI/MiniMap.h"
 #include "UI/MoveList.h"
 #include "UI/EventTimer.h"
-#include "Core/Font.h"
-#include "Core/Window.h"
+#include "Font.h"
+#include "Window.h"
 #include "UI/UIState.h"
-#include "Local/ClientText.h"
+#include "ClientText.h"
 
 CMoveList gMoveList;
 namespace {

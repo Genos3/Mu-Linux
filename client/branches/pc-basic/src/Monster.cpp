@@ -485,8 +485,8 @@
 #include "Platform/Text.h"
 #include <array>
 #include "Item/ContentCatalog.h"
-#include "Physics/ClothTypes.h"
-#include "Monster/Monster.h"
+#include "ClothTypes.h"
+#include "Monster.h"
 
 // IDA: CreateMonster (0x0045CCF0).
 // La definición vanilla carga el modelo y configura escala, equipo y flags.

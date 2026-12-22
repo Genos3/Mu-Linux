@@ -4,11 +4,11 @@
 #include <climits>
 #include "UI/OptionsMenu.h"
 #include "UserSettings.h"
-#include "Core/Font.h"
-#include "Core/Window.h"
-#include "Local/ClientText.h"
+#include "Font.h"
+#include "Window.h"
+#include "ClientText.h"
 #include "Net/HWID.h"
-#include "Sound/SoundManager.h"
+#include "SoundManager.h"
 
 COptionsMenu gOptionsMenu;
 

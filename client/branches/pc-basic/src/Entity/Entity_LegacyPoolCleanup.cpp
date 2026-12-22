@@ -5,7 +5,7 @@
 #include "globals.h"
 #include "functions.h"
 #include "Net/Net.h"
-#include "Party/Party.h"
+#include "Party.h"
 
 extern void __cdecl operator_delete(void* ptr);
 

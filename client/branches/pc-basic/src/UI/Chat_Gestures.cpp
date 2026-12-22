@@ -17,8 +17,8 @@
 #include "functions.h"
 #include <initializer_list>
 #include "Model/Model_CustomAnim.h"
-#include "Sound/EmoteSound.h"
-#include "Core/Window.h"
+#include "EmoteSound.h"
+#include "Window.h"
 #include <cstdio>
 #include <cstdlib>
 

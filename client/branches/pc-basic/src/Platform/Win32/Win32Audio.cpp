@@ -14,9 +14,9 @@
 // BufferName[][], SoundLoadCount.
 
 #include "stdafx.h"
-#include "Sound/SoundManager.h"
+#include "SoundManager.h"
 #pragma warning(disable: 4996)
-#include "Sound/Sound.h"
+#include "Sound.h"
 #include "Platform/IAudio.h"
 #include <dsound.h>
 #include <mmsystem.h>

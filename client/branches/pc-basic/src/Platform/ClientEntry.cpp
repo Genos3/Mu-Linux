@@ -27,7 +27,7 @@
 //   buffer de envío @ 0x055ca16c  (máx 0x2001, cola de WSAEWOULDBLOCK)
 
 #include "stdafx.h"
-#include "Core/DataPrefetch.h"
+#include "DataPrefetch.h"
 #include "Render/ResourceTables.h"
 #include "Platform/Diagnostics.h"
 #include "Platform/Text.h"
@@ -47,7 +47,7 @@
 #endif
 #include "Net/HWID.h"
 #include "Scene/Scene.h"
-#include "Sound/SoundManager.h"
+#include "SoundManager.h"
 #include "UserSettings.h"
 #if defined(_DEBUG) && defined(_WIN32)
 #  define _CRTDBG_MAP_ALLOC

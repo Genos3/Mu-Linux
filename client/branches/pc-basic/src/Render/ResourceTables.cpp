@@ -1,6 +1,6 @@
 // Sin PCH: gestión de páginas Win32/POSIX sin dependencias del renderer.
 #include "Render/ResourceTables.h"
-#include "Core/ResourceLimits.h"
+#include "ResourceLimits.h"
 #include "Model/ModelTypes.h"
 #include <cstring>
 #include <limits>

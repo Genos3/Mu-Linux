@@ -7,9 +7,9 @@
 #include "UI/EventTimer.h"
 #include "UI/MoveList.h"
 #include "UI/UIState.h"
-#include "Core/Font.h"
-#include "Core/Window.h"
-#include "Local/ClientText.h"
+#include "Font.h"
+#include "Window.h"
+#include "ClientText.h"
 
 CEventTimer gEventTimer;
 namespace {

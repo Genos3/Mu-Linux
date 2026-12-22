@@ -14,7 +14,7 @@
 #include "stdafx.h"
 #include "UI/BuffBar.h"
 #include "Model/SmdImport.h"
-#include "Physics/ClothTypes.h"
+#include "ClothTypes.h"
 #include "TextCore.h"
 #include "Entity/ClothPresentation.h"
 #include "Platform/ITimer.h"

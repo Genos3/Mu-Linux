@@ -33,7 +33,7 @@
 #include "UI/ChatListBox.h"
 #include "UI/MoveList.h"
 #include "Net/NetText.h"
-#include "Party/Party.h"
+#include "Party.h"
 #include "Entity/EntityName.h"
 #include "Render/BufferedDraw.h"
 void HUD_BeginGridPass(int pass);
@@ -42,7 +42,7 @@ void HUD_BeginGridPass(int pass);
 #include "Item/ContentCatalog.h"
 #include "Game/HeroVitals.h"
 #include "Item/ChaosMixRates.h"
-#include "Local/ClientText.h"
+#include "ClientText.h"
 #include "Game/MapManager.h"
 #include "globals.h"
 #include "structs.h"

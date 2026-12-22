@@ -3,8 +3,8 @@
 #include "Render/BufferedDraw.h"
 #include "Platform/Text.h"
 #include "TextCore.h"
-#include "Core/Font.h"
-#include "Core/Window.h"
+#include "Font.h"
+#include "Window.h"
 #include <string>
 #include <vector>
 

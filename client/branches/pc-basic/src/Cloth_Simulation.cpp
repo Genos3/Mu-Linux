@@ -2,7 +2,7 @@
 
 #include "stdafx.h"
 #include "Model/ModelTypes.h"
-#include "Physics/ClothTypes.h"
+#include "ClothTypes.h"
 #include "Game/RenderInterpolation.h"
 #include "Game/RenderInterpolationMath.h"
 #include "globals.h"

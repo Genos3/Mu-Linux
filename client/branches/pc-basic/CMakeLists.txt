@@ -48,7 +48,7 @@ set(MU_SOURCES
     src/stdafx.cpp
     src/Platform/ClientEntry.cpp
     src/Platform/GLFunctions.cpp
-    src/Local/Text_Data.cpp
+    src/Text_Data.cpp
     src/Scene/Scene_Dispatch.cpp
     src/Scene/Scene_Intro.cpp
     src/Scene/Scene_Login.cpp
@@ -91,8 +91,8 @@ set(MU_SOURCES
     src/Net/Net_Process.cpp
     src/Config_Load.cpp
     src/UI/UIState.cpp
-    src/Local/ClientText.cpp
-    src/Core/Window.cpp
+    src/ClientText.cpp
+    src/Window.cpp
     src/Platform/Win32/Win32NativeBridge.cpp
     src/Platform/SDL3/SDLWindow.cpp
     src/Platform/SDL3/SDLInput.cpp
@@ -112,7 +112,7 @@ set(MU_SOURCES
     src/Platform/Win32/Win32Socket.cpp
     src/Platform/Win32/Win32GLContext.cpp
     src/Platform/FontFrontend.cpp
-    src/Sound/SoundManager.cpp
+    src/SoundManager.cpp
     src/Game/MapManager.cpp
     src/Platform/Win32/ClientWndProc.cpp
     src/Net/Network.cpp
@@ -135,8 +135,8 @@ set(MU_SOURCES
     src/Net/Recv/Recv_World.cpp
     src/Input/Input_WndProc.cpp
     src/UserSettings.cpp
-    src/Sound/Sound_Queue.cpp
-    src/Monster/Monster_Data.cpp
+    src/Sound_Queue.cpp
+    src/Monster_Data.cpp
     src/Terrain/Terrain_Utils.cpp
     src/Terrain/Terrain_RenderTerrain.cpp
     src/MathLib.cpp
@@ -164,15 +164,15 @@ set(MU_SOURCES
     src/Net/Crypto.cpp
     src/Game/Timer.cpp
     src/Game/FrameLimiter.cpp
-    src/Sound/Music.cpp
-    src/Sound/EmoteSound.cpp
+    src/Music.cpp
+    src/EmoteSound.cpp
     src/Terrain/Terrain_Tile.cpp
     src/Render/GL_2D.cpp
     src/Render/Effect_Tick.cpp
     src/Terrain/Terrain_Light.cpp
     src/Terrain/Terrain_RenderFace.cpp
     src/Terrain/Terrain_RenderBlocks.cpp
-    src/Sound/Sound_DS3D.cpp
+    src/Sound_DS3D.cpp
     src/Net/Net_Connect.cpp
     src/Net/Net_PacketSession.cpp
     src/Net/MuEmu.cpp
@@ -200,7 +200,7 @@ set(MU_SOURCES
     src/Render/HUD_Pass6.cpp
     src/UI/UI_StatsPanel.cpp
     src/Misc.cpp
-    src/Core/Legacy_Runtime.cpp
+    src/Legacy_Runtime.cpp
     src/Entity/EntityName.cpp
     src/Entity/Entity_Lookup.cpp
     src/Net/Net_Disconnect.cpp
@@ -214,11 +214,11 @@ set(MU_SOURCES
     src/Terrain/Terrain_RayCollision.cpp
     src/Platform/Win32/MiniDump.cpp
     src/Combat/Combat_AttackEffect.cpp
-    src/Core/Runtime_Small.cpp
-    src/Core/Runtime_Medium.cpp
+    src/Runtime_Small.cpp
+    src/Runtime_Medium.cpp
     src/UI/Quest_Legacy.cpp
-    src/Core/System_Legacy.cpp
-    src/GameGuard/GameGuard_Packet.cpp
+    src/System_Legacy.cpp
+    src/GameGuard_Packet.cpp
     src/Render/SMD_Legacy.cpp
     src/UI/UI_LegacyWidgets.cpp
     src/Net/Net_LegacyRuntime.cpp
@@ -230,8 +230,8 @@ set(MU_SOURCES
     src/Render/BMD_LegacyDraw.cpp
     src/Config_TokenParser.cpp
     src/Entity/Entity_BoneEffects.cpp
-    src/Core/Runtime_Linker.cpp
-    src/GameGuard/GameGuard_LegacyHealth.cpp
+    src/Runtime_Linker.cpp
+    src/GameGuard_LegacyHealth.cpp
     src/Item/Item_LegacyLinker.cpp
     src/MathLib_Transforms.cpp
     src/Render/Render_LegacyLinker.cpp
@@ -241,16 +241,16 @@ set(MU_SOURCES
     src/UI/UI_LegacyText.cpp
     src/Render/BMD_FilterData.cpp
     src/Item/Quest_UIState.cpp
-    src/Physics/Cloth_Simulation.cpp
+    src/Cloth_Simulation.cpp
     src/Render/BMD_LegacyEffects.cpp
     src/Scene/Scene_LegacyHelpers.cpp
-    src/Path/Path_Legacy.cpp
-    src/Core/Runtime_Externs.cpp
+    src/Path_Legacy.cpp
+    src/Runtime_Externs.cpp
     src/UI/UI_LegacyExterns.cpp
     src/Entity/Entity_ActionLegacy.cpp
     src/Render/Render_LegacyRotatedRect.cpp
     src/UI/UI_GuildLegacy.cpp
-    src/Core/String_ResourceLegacy.cpp
+    src/String_ResourceLegacy.cpp
     src/Entity/Entity_LegacyEffects.cpp
     src/Combat/Combat_LegacyAnimation.cpp
     src/Render/Render_LegacyTransforms.cpp
@@ -260,7 +260,7 @@ set(MU_SOURCES
     src/UI/UI_LegacyGameHelpers.cpp
     src/Net/Net_LegacyAuth.cpp
     src/Terrain/Terrain_LegacyLoad.cpp
-    src/Path/Path_LegacyReset.cpp
+    src/Path_LegacyReset.cpp
     src/Render/Font_LegacyFactory.cpp
     src/Render/SMD_Parser.cpp
     src/Entity/CharacterEffects.cpp
@@ -287,7 +287,7 @@ set(MU_SOURCES
     src/Scene/Scene_AssetLoad.cpp
     src/Render/Camera_Unproject.cpp
     src/Net/Protocol/Protocol_Check.cpp
-    src/GameGuard/GameGuard_InitTrampoline.cpp
+    src/GameGuard_InitTrampoline.cpp
     src/Render/Render_WorldHelpers.cpp
     src/Render/BMD_Load.cpp
     src/globals.cpp
@@ -335,9 +335,9 @@ set(MU_SOURCES
     src/Item/NPC_Data.cpp
     src/Item/NPC_ModelLoad.cpp
     src/Render/Font_Layout.cpp
-    src/Monster/Monster.cpp
+    src/Monster.cpp
     src/Net/SecondPassword.cpp
-    src/Party/Party.cpp
+    src/Party.cpp
     src/Game/Party_NameMatch.cpp
     src/Render/Ambient_Particles.cpp
     src/Render/Entity_DrawByType.cpp
@@ -371,9 +371,9 @@ set(MU_SOURCES
     src/Render/Weather.cpp
     src/Render/Weather_Particles.cpp
     src/Scene/Scene_Login_ServerSelect.cpp
-    src/Sound/Sound.cpp
+    src/Sound.cpp
     src/Terrain/Terrain.cpp
-    src/Trade/Trade.cpp
+    src/Trade.cpp
     src/UI/UI_InGameMenu.cpp
     src/UI/UI_PanelInput.cpp
     src/UI/UI_IME.cpp
@@ -384,7 +384,7 @@ set(MU_SOURCES
     src/UI/EventTimer.cpp
     src/UI/BuffBar.cpp
     src/UI/ChatHistory.cpp
-    src/Core/DataPrefetch.cpp
+    src/DataPrefetch.cpp
     src/UI/MiniMap.cpp
     src/Render/Camera3D.cpp
     src/UI/OptionsMenu.cpp
@@ -448,23 +448,23 @@ set(MU_HEADERS
     src/Entity/CharacterEffects.h
     src/Entity/CharacterCloth.h
     src/Entity/ClothPresentation.h
-    src/Physics/ClothTypes.h
+    src/ClothTypes.h
     src/Entity/ObjectPose.h
     src/Entity/ObjectBounds.h
     src/Entity/EntityTypes.h
     src/Game/PathContext.h
     src/Model/ModelTypes.h
     src/Model/SmdImport.h
-    src/Core/ResourceLimits.h
+    src/ResourceLimits.h
     src/Model/BMDFileTypes.h
     src/Entity/CharacterAttributeView.h
-    src/Local/ClientText.h
+    src/ClientText.h
     src/Item/RightClickMove.h
     src/Item/ContentCatalog.h
     src/Item/ItemDefines.h
     src/Item/Item_ServerValue.h
     src/UI/GoldenArcher.h
-    src/Core/Window.h
+    src/Window.h
     src/Platform/CompilerCompat.h
     src/Platform/NativeBridge.h
     src/Platform/SDL3/SDLPlatform.h
@@ -502,17 +502,17 @@ set(MU_HEADERS
     src/Platform/GLFunctions.h
     src/Platform/GL/glad.h
     src/Platform/Win32/Win32GLContext.h
-    src/Core/Font.h
+    src/Font.h
     src/UI/PanelAnchor.h
     src/UI/EventTimer.h
     src/UI/BuffBar.h
     src/UI/ChatHistory.h
-    src/Core/DataPrefetch.h
+    src/DataPrefetch.h
     src/UI/MiniMap.h
     src/Render/Camera3D.h
     src/UI/OptionsMenu.h
     src/UI/MoveList.h
-    src/Sound/SoundManager.h
+    src/SoundManager.h
     src/Game/MapManager.h
     src/Game/HeroVitals.h
     src/Net/Network.h
@@ -532,12 +532,12 @@ set(MU_HEADERS
     src/Game/Movement.h
     src/Input/Input.h
     src/Item/Item_Equip.h
-    src/Monster/Monster.h
+    src/Monster.h
     src/Net/Net.h
     src/Net/HWID.h
     src/Net/PacketFrame.h
     src/Net/SecondPassword.h
-    src/Party/Party.h
+    src/Party.h
     src/Render/Camera.h
     src/Render/Entity_DrawAt.h
     src/Render/Entity_PrepareRender.h
@@ -569,9 +569,9 @@ set(MU_HEADERS
     src/Scene/Scene_Loading.h
     src/Scene/Scene_Login.h
     src/Scene/Scene_Login_ServerSelect.h
-    src/Sound/Sound.h
+    src/Sound.h
     src/Terrain/Terrain.h
-    src/Trade/Trade.h
+    src/Trade.h
     src/UI/UI.h
     src/Game/GameEnums.h
     src/MiniDump.h

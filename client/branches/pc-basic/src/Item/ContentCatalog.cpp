@@ -8,7 +8,7 @@
 #include "Platform/ITimer.h"
 #include "Item/ContentCatalog.h"
 #include "Game/MapManager.h"
-#include "Local/ClientText.h"
+#include "ClientText.h"
 #include <array>
 #include "Sha256.h"
 #include "Item/ItemDefines.h"

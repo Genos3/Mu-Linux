@@ -8,10 +8,10 @@
 #include "UI/MoveList.h"
 #include "UI/UIState.h"
 #include "UserSettings.h"
-#include "Core/Font.h"
-#include "Core/Window.h"
+#include "Font.h"
+#include "Window.h"
 #include "Game/MapManager.h"
-#include "Local/ClientText.h"
+#include "ClientText.h"
 #include <math.h>
 
 CMiniMap gMiniMap;

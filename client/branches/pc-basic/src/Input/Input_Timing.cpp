@@ -9,7 +9,7 @@
 #include "Platform/IInput.h"
 #include "Platform/ITimer.h"
 #include "Platform/Text.h"
-#include "Local/ClientText.h"
+#include "ClientText.h"
 #include "globals.h"
 #include "functions.h"
 #include "Benchmark.h"

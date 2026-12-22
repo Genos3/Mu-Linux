@@ -7,7 +7,7 @@
 #include <strings.h>
 #define _stricmp strcasecmp
 #endif
-#include "Core/Font.h"
+#include "Font.h"
 #include "UserSettings.h"
 #include "TextCore.h"
 #ifdef MU_SDL_FONTS

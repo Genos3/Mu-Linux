@@ -57,7 +57,7 @@ void ItemNames_TickInput();
 #include "Game/FrameLimiter.h"
 #include "Input/Input.h"
 #include "Net/Ping.h"
-#include "Sound/EmoteSound.h"
+#include "EmoteSound.h"
 #include "Game/MapManager.h"
 #include "Benchmark.h"
 #include "Game/Game_MainLoop.h"

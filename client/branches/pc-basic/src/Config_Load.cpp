@@ -51,7 +51,7 @@
 #include "Net/MuEmu.h"
 #include "ServerConfig.h"
 #include "UserSettings.h"
-#include "Sound/SoundManager.h"
+#include "SoundManager.h"
 #include "globals.h"
 
 extern "C" void DbgLogPublic(const char* msg);

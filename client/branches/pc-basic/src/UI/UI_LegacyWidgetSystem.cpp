@@ -1,7 +1,7 @@
 // UI_LegacyWidgetSystem.cpp
 
 #include "stdafx.h"
-#include "Physics/ClothTypes.h"
+#include "ClothTypes.h"
 #include "Entity/ClothPresentation.h"
 void __fastcall FUN_0045aaa0_impl(void *_this, char flags);
 void __cdecl    ClothNode_ScalarDtor(void *_this, char flags);
