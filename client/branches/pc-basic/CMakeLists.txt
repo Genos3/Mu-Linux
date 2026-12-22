@@ -111,7 +111,7 @@ set(MU_SOURCES
     src/UserSettings.cpp
     src/MathLib.cpp
     src/Particle.cpp
-    src/Particle_Move.cpp
+    
     src/BMD_Anim.cpp
     src/BMD_DrawMesh.cpp
     src/BMD_Collision.cpp
@@ -120,8 +120,8 @@ set(MU_SOURCES
     src/MoveJoint.cpp
     src/BMD_SetupRender.cpp
     src/GL_State.cpp
-    src/Effect_Create.cpp
-    src/Effect_Combat.cpp
+    
+    src/Effect.cpp
     src/Joint_Create.cpp
     src/Joint_Render.cpp
     src/Sprite.cpp
@@ -129,7 +129,7 @@ set(MU_SOURCES
     src/Timer.cpp
     src/FrameLimiter.cpp
     src/GL_2D.cpp
-    src/Effect_Tick.cpp
+    
     src/PacketFrame.cpp
     src/Character_Motion.cpp
     src/Chat.cpp
@@ -143,7 +143,7 @@ set(MU_SOURCES
     src/Misc.cpp
     src/Legacy_Runtime.cpp
     src/EntityName.cpp
-    src/Particle_Legacy.cpp
+    
     src/EmojiPicker.cpp
     src/EmoteMenu.cpp
     src/Quest_Legacy.cpp
@@ -192,9 +192,9 @@ set(MU_SOURCES
     src/Party.cpp
     src/Ambient_Particles.cpp
     src/HUD_Render.cpp
-    src/Particle_Draw.cpp
-    src/Particle_Render.cpp
-    src/Particle_Spawn.cpp
+    
+    
+    
     src/Player_Render.cpp
     src/RenderLinkObject.cpp
     src/SkillEffect_Render.cpp
@@ -479,7 +479,7 @@ target_compile_options(mu97k PRIVATE
 # target_precompile_headers porque ése fuerza un /FI propio; el .vcxproj
 # depende de que cada .cpp haga #include "stdafx.h".
 set(MU_PCH_USERS ${MU_SOURCES})
-list(REMOVE_ITEM MU_PCH_USERS src/FragmentPipeline.cpp src/Gfx.cpp src/GfxDevice.cpp src/Dispatch.cpp src/RenderState.cpp src/TerrainDraw.cpp src/TerrainRenderer.cpp src/RenderProfile.cpp src/ProfileQueries.cpp src/stdafx.cpp src/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render_BufferedDraw.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/MeshDraw.cpp src/Render_Skinning.cpp src/ResourceTables.cpp src/ShadowMap.cpp src/ShadowLight.cpp)
+list(REMOVE_ITEM MU_PCH_USERS src/FragmentPipeline.cpp src/Gfx.cpp src/GfxDevice.cpp src/Dispatch.cpp src/RenderState.cpp src/TerrainDraw.cpp src/TerrainRenderer.cpp src/RenderProfile.cpp src/ProfileQueries.cpp src/stdafx.cpp src/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/MeshDraw.cpp  src/ResourceTables.cpp src/ShadowMap.cpp src/ShadowLight.cpp)
 set_source_files_properties(${MU_PCH_USERS} PROPERTIES
     COMPILE_OPTIONS "/Yustdafx.h")
 # La sonda gráfica compila el backend real sin depender del PCH del ejecutable.
