@@ -9,7 +9,7 @@ module, not the original file. This is a migration plan; no code has moved yet.
 | `Combat` (12) | `Combat.cpp/.h`, `Skills.cpp/.h` |
 | `Config` (6) | `Config.cpp/.h`, `UserSettings.cpp/.h`, `ServerConfig.cpp/.h` |
 | `Core` (13) | `Runtime.cpp/.h`, `ResourceLimits.cpp/.h` |
-| `Debug` (3) | `Debug.cpp/.h` |
+| `Debug` (3) | **removed** — benchmark/diagnostics were not in the original game |
 | `Entity` (26) | `Object.cpp/.h`, `Character.cpp/.h`, `CharacterEffect.cpp/.h` |
 | `Game` (36) | `Game.cpp/.h`, `Map.cpp/.h`, `Timer.cpp/.h` |
 | `GameGuard` (3) | `GameGuard.cpp/.h` |

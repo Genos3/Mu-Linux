@@ -29,7 +29,6 @@
 #include "stdafx.h"
 #include "DataPrefetch.h"
 #include "ResourceTables.h"
-#include "Diagnostics.h"
 #include "Text.h"
 #include "NativeBridge.h"
 #include "IWindow.h"
@@ -39,7 +38,6 @@
 #include "ItemDefines.h"
 #include "resource.h"
 #ifdef _WIN32
-#include "MiniDump.h"
 #else
 #include "Platform/SDL3/SDLPlatform.h"
 #include "Ping.h"
@@ -49,10 +47,7 @@
 #include "Scene.h"
 #include "SoundManager.h"
 #include "UserSettings.h"
-#if defined(_DEBUG) && defined(_WIN32)
-#  define _CRTDBG_MAP_ALLOC
-#  include <crtdbg.h>
-#endif
+
 
 
 // ── GLOBALS ───────────────────────────────────────────────────────────────────
@@ -275,72 +270,7 @@ void GameGuard_TickCheck(void)
 // ── TRACING DE DEBUG (temporal, para diagnosticar la pantalla negra) ──────────
 extern "C" void DbgLogPublic(const char* msg);
 extern "C" void CsmWatchdog(const char *tag);
-static void DbgLog(const char* msg)
-{
-    // Sin guard IsDebuggerPresent acá: el volcado binario de MuEmu::DumpHex (que
-    // hacía crashear VS) está bajo #ifdef MUEMU_TRACE. El sanitizado a ASCII
-    // printable de abajo queda como segunda red de seguridad.
-    static thread_local bool s_inside = false;
-    if (s_inside) return;
-    s_inside = true;
-
-    static volatile LONG s_killed = 0;
-    if (s_killed) { s_inside = false; return; }
-
-    char buf[600];
-    const char* safeMsg = msg ? msg : "(null)";
-    DWORD t = Platform::GetTimer().Ticks();
-
-    // Sanitiza msg a ASCII printable: el debugger de VS intercepta WriteFile en
-    // debug.log y crashea si el contenido tiene caracteres no printables.
-    char sanitized[510];
-    {
-        int j = 0;
-        for (int i = 0; safeMsg[i] && j < (int)sizeof(sanitized) - 1; ++i) {
-            unsigned char c = (unsigned char)safeMsg[i];
-            sanitized[j++] = (c >= 0x20 && c < 0x7F) || c == '\t' ? c : '?';
-        }
-        sanitized[j] = 0;
-    }
-
-    int n = Platform::TextFormat(buf, "[%u] %s\r\n", t, sanitized);
-    if (n > 0) {
-        // Salida a debug.log, con kill-switch si no se puede abrir (bajo debugger se
-        // usa OutputDebugStringA, ver abajo).
-#ifdef _WIN32
-        static HANDLE h = INVALID_HANDLE_VALUE;
-        if (h == INVALID_HANDLE_VALUE) {
-            h = CreateFileA("debug.log", GENERIC_WRITE, FILE_SHARE_READ,
-                            NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-            if (h == INVALID_HANDLE_VALUE) {
-                // Otro cliente de la misma carpeta ya tiene debug.log abierto:
-                // el segundo escribe en debug-<pid>.log en vez de quedarse mudo.
-                char alt[64];
-                Platform::TextFormat(alt, "debug-%u.log", (unsigned)GetCurrentProcessId());
-                h = CreateFileA(alt, GENERIC_WRITE, FILE_SHARE_READ,
-                                NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-            }
-            if (h == INVALID_HANDLE_VALUE) { s_killed = 1; s_inside = false; return; }
-        }
-        // El debugger de VS captura las first-chance exceptions ANTES que el SEH del
-        // programa, aun con __try/__except: bajo debugger NO se llama WriteFile, solo
-        // OutputDebugStringA (Output Window de VS); sin debugger, WriteFile a debug.log.
-        DWORD w = 0;
-        if (IsDebuggerPresent()) {
-            OutputDebugStringA(buf);
-        } else {
-            if (!WriteFile(h, buf, n, &w, NULL)) {
-                s_killed = 1;
-            }
-        }
-#else
-        static FILE* log = std::fopen("debug.log", "ab");
-        if (!log || std::fwrite(buf, 1, n, log) != static_cast<size_t>(n)) s_killed = 1;
-        if (log) std::fflush(log);
-#endif
-    }
-    s_inside = false;
-}
+static void DbgLog(const char*) {}
 
 extern "C" void DbgLogPublic(const char* msg) { DbgLog(msg); }
 
@@ -378,32 +308,6 @@ static void __cdecl SilentInvalidParameterHandler(
     const wchar_t*, const wchar_t*, const wchar_t*, unsigned, uintptr_t)
 {
     // No-op: deja que la función con argumento inválido retorne -1.
-}
-
-// Hook de reportes del CRT — captura los asserts de corrupción de heap y los escribe en debug.log.
-// `_CRTDBG_CHECK_ALWAYS_DF` hace que cada alloc/free valide el heap; al detectar
-// algo, el hook se dispara con un mensaje multilínea con los datos del bloque
-// culpable (tamaño, tipo, dirección, archivo:línea del alloc original).
-static int __cdecl HeapAssertReportHook(int reportType, char* msg, int* retVal)
-{
-    if (msg) {
-        char buf[600];
-        int n = 0;
-        for (int i = 0; msg[i] && n < (int)sizeof(buf) - 1; ++i) {
-            if (msg[i] == '\r' || msg[i] == '\n') {
-                if (n > 0 && buf[n-1] != ' ') buf[n++] = ' ';
-                continue;
-            }
-            buf[n++] = msg[i];
-        }
-        buf[n] = 0;
-        char full[680];
-        Platform::TextFormatTruncated(full, sizeof(full), Platform::TruncateText,
-            "*** CRT_HEAP type=%d: %s", reportType, buf);
-        DbgLog(full);
-    }
-    if (retVal) *retVal = 0;   // continue, no debug break
-    return TRUE;               // we handled it
 }
 
 #endif
@@ -456,10 +360,6 @@ int main(int, char**)
 #ifdef _WIN32
     _set_invalid_parameter_handler(SilentInvalidParameterHandler);
 #endif
-    if (!Platform::GetDiagnostics().Install(DbgLogPublic)) {
-        Platform::GetWindow().ShowError("No se pudo inicializar el diagnóstico de crashes", "Mu Online", false, true);
-        return 1;
-    }
 #if defined(_DEBUG) && defined(_WIN32)
     // DIAG: CRT debug heap con guard bytes. La corrupción se detecta en el
     // siguiente alloc/free que toque el bloque dañado — rápido sin O(n^2) de

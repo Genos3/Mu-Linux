@@ -12,7 +12,16 @@ not the source. This branch is deliberately separate from `dc/` and `test/`.
 - **C style only.** Plain structs, arrays and functions. No classes, no STL /
   `std::`, no templates, no virtuals, no exceptions, no new C++ abstractions.
   The 0.97d client is the reference for this minimal style, not for the code.
-- Keep `.43` behavior, protocol and assets.
+- Keep `.43` gameplay behavior, protocol and assets.
+- **Drop port-only additions that were never in the original game:** benchmark
+  mode, minidumps, crash diagnostics and debug logging are removed. Do not
+  reintroduce them.
+- **Target graphics stack: OpenGL 4.3 only, PNG images only.** The WebGPU/D3D/
+  Vulkan backends and non-PNG image codecs (TGA/JPG/OZT/OZJ, stb_image) are
+  obsolete here and will be dropped rather than ported to C style.
+- **Target 3D format: the DC model format.** Replace `BMD`/`SMD` loading with
+  the DC format so the client loads faster; do not spend effort converting the
+  legacy BMD/SMD loaders to C style.
 - Reduce the 26-folder, 553-file tree to a flat `src/` of small, plain modules,
   as in the 0.97d client (88 files, one `src` folder).
 - **Do not carry over the `Zzz` file prefixes.** The 0.97d reference names its
@@ -38,9 +47,8 @@ not the source. This branch is deliberately separate from `dc/` and `test/`.
 | `ZzzScene.cpp/.h` | `Scene.cpp/.h` |
 | `ZzzTexture.cpp/.h` | `Texture.cpp/.h` |
 
-`src/` currently holds the untouched `.43` tree. The migration is incremental:
-map a `.43` folder to one of these modules, move the code with its existing
-behavior, build, then repeat. No behavior changes without an explicit request.
+The migration is incremental: merge a module's files, strip C++ constructs,
+drop anything obsolete under the target stack above, build, then repeat.
 
 ## Status
 
@@ -48,12 +56,15 @@ behavior, build, then repeat. No behavior changes without an explicit request.
 - [x] Module map from the 26 `.43` folders to the flat target names (`MODULE_MAP.md`)
 - [x] MinGW-only build script under `build\build-pc-mingw.cmd`
 - [x] Verified build of the untouched snapshot (`build/msys2-mingw-x64/main.exe`)
-- [x] Flattened all 26 top-level folders (477 files now in `src/` root)
-- [x] Verified MinGW build after every migration batch
-- [ ] Flatten the remaining nested subdirectories (`Net/Protocol`, `Net/Recv`,
-      `Platform/{GL,Posix,SDL3,Win32}`, `Render/Backend`, `Render/Texture`)
-- [ ] Merge the flat files into the ~24 target modules and strip remaining
-      C++ constructs (classes, STL, templates, exceptions)
+- [x] Flattened all folders except `Platform/SDL3` (541 flat files)
+- [x] Removed Debug and diagnostics additions (Benchmark, MiniDump,
+      Win32/PosixDiagnostics, debug.log hook, CRT heap hooks)
+- [x] Merged `MathLib`, `Config`, `Misc` in C style
+- [x] Verified MinGW build after every step
+- [ ] Merge the remaining files into the ~24 target modules and strip C++
+      constructs (classes, STL, templates, exceptions)
+- [ ] Switch renderer to OpenGL 4.3 only and images to PNG only
+- [ ] Replace BMD/SMD 3D loading with the DC model format
 - [ ] Smoke test: login, character select, enter game
 
 The future Dreamcast port will branch from this tree, not from `dc/`.

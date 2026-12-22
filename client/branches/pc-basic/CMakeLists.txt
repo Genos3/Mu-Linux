@@ -212,7 +212,6 @@ set(MU_SOURCES
     src/EmojiPicker.cpp
     src/EmoteMenu.cpp
     src/Terrain_RayCollision.cpp
-    src/MiniDump.cpp
     src/Combat_AttackEffect.cpp
     src/Runtime_Small.cpp
     src/Runtime_Medium.cpp
@@ -394,17 +393,12 @@ set(MU_SOURCES
     src/Scene_ObjectInteraction.cpp
     src/Scene_ObjectUpdate.cpp
     src/BMD_SkinUpdate.cpp
-    src/Benchmark.cpp
 )
 
 # <ClInclude> del .vcxproj: sólo para que aparezcan en el IDE.
 set(MU_HEADERS
     src/IClientSettings.h
     src/ClientSettings.h
-    src/IDiagnostics.h
-    src/Diagnostics.h
-    src/Win32Diagnostics.h
-    src/PosixDiagnostics.h
     src/IIdentity.h
     src/Identity.h
     src/Win32Identity.h
@@ -570,8 +564,6 @@ set(MU_HEADERS
     src/Trade.h
     src/UI.h
     src/GameEnums.h
-    src/MiniDump.h
-    src/Benchmark.h
     src/resource.h
     src/ProtocolBase.h
     src/GameServerProtocol.h
@@ -630,10 +622,6 @@ target_include_directories(mu97k PRIVATE
     ${MU_MINIAUDIO_INCLUDE_DIR}
 )
 
-# Modo benchmark (src/Benchmark.h): siempre en Debug; en Release sólo si
-# se configura con -DMU_BENCHMARK=ON.  Las Releases publicadas no lo traen.
-option(MU_BENCHMARK "Incluir el modo benchmark tambien en Release" OFF)
-
 if(MSVC)
 # CharacterSet=MultiByte -> _MBCS. NO se define UNICODE/_UNICODE.
 # Van como opciones /D y no con target_compile_definitions porque el
@@ -652,10 +640,6 @@ set(MU_DEFINES
 target_compile_options(mu97k PRIVATE
     "$<$<COMPILE_LANGUAGE:CXX>:${MU_DEFINES}>"
 )
-
-# Modo benchmark: ver la opcion MU_BENCHMARK arriba.
-target_compile_options(mu97k PRIVATE
-    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<OR:$<BOOL:${MU_BENCHMARK}>,$<CONFIG:Debug>>>:/DMU_BENCHMARK>")
 
 # BasicRuntimeChecks=Default y SDLCheck=false en Debug: sin /RTC, con /sdl-.
 target_compile_options(mu97k PRIVATE
@@ -679,8 +663,7 @@ set_source_files_properties(src/stdafx.cpp PROPERTIES
 
 else()
     target_compile_options(mu97k PRIVATE ${MU_COMMON_COMPILE_OPTIONS})
-    target_compile_definitions(mu97k PRIVATE $<$<CONFIG:Debug>:_DEBUG>
-        $<$<OR:$<BOOL:${MU_BENCHMARK}>,$<CONFIG:Debug>>:MU_BENCHMARK>)
+    target_compile_definitions(mu97k PRIVATE $<$<CONFIG:Debug>:_DEBUG>)
     if(MINGW)
         # Los mismos defines que MSVC. Con -std=c++17 (sin extensiones) GCC
         # define _WIN32 pero no WIN32.

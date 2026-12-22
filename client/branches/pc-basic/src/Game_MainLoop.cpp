@@ -59,7 +59,6 @@ void ItemNames_TickInput();
 #include "Ping.h"
 #include "EmoteSound.h"
 #include "MapManager.h"
-#include "Benchmark.h"
 #include "Game_MainLoop.h"
 #include "SimulationPreparation.h"
 #include "RenderSnapshots.h"
@@ -203,10 +202,6 @@ void __cdecl Game_MainLoop(HDC param_1)
 
         // DESVIACION: F12 alterna el contador FPS una vez por pulsación.
         if (PressKey(VK_F12)) ToggleFpsCounter();
-#if defined(MU_BENCHMARK)
-        // DESVIACION: modo benchmark (Debug/Benchmark.h), sólo en el mundo.
-        if (SceneFlag == 5) Benchmark::Tick();
-#endif
 
         // Print Screen conserva su captura independiente.
         if (PressKey(0x2c) & 0xff)
