@@ -6,10 +6,15 @@ not the source. This branch is deliberately separate from `dc/` and `test/`.
 
 ## Goal
 
+- **MinGW only.** MSVC projects, `.vcxproj` and MSVC-specific macros are not used.
+  Build with `build\build-pc-mingw.cmd` (MSYS2 `mingw64` + CMake + Ninja + SDL3,
+  the same toolchain that builds the `.43` PC client).
+- **C style only.** Plain structs, arrays and functions. No classes, no STL /
+  `std::`, no templates, no virtuals, no exceptions, no new C++ abstractions.
+  The 0.97d client is the reference for this minimal style, not for the code.
 - Keep `.43` behavior, protocol and assets.
 - Reduce the 26-folder, 553-file tree to a flat `src/` of small, plain modules,
   as in the 0.97d client (88 files, one `src` folder).
-- Use simple C-style structures and functions. No new C++ abstractions.
 - **Do not carry over the `Zzz` file prefixes.** The 0.97d reference names its
   files `ZzzScene.cpp`, `ZzzInventory.cpp`, ...; here they become `Scene.cpp`,
   `Inventory.cpp`, etc.
@@ -42,7 +47,9 @@ behavior, build, then repeat. No behavior changes without an explicit request.
 - [x] Snapshot of the `.43` PC client in `src/`
 - [ ] Module map from the 26 `.43` folders to the flat target names
 - [ ] Migrate modules one at a time, keeping a working build
-- [ ] MinGW build scripts under `build/`
+- [x] MinGW-only build script under `build\build-pc-mingw.cmd`
+- [x] Verified build of the untouched snapshot (`build/msys2-mingw-x64/main.exe`)
+- [ ] Verify build after each migration step
 - [ ] Smoke test: login, character select, enter game
 
 The future Dreamcast port will branch from this tree, not from `dc/`.
