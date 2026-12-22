@@ -391,7 +391,7 @@
 
 #include "stdafx.h"
 #include "BufferedDraw.h"
-#include "Render/Texture/ImageCodec.h"
+#include "ImageCodec.h"
 #include "IWindow.h"
 #include "IFileSystem.h"
 #include "Terrain.h"

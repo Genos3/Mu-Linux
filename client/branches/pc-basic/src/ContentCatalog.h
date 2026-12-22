@@ -10,7 +10,7 @@
 
 #include "PlatformHeaders.h"
 #include "ItemDefines.h"
-#include "Net/Protocol/GameServerProtocol.h"
+#include "GameServerProtocol.h"
 
 struct CatalogItemPose
 {

@@ -5,7 +5,7 @@
 #include "stdafx.h"
 #include "Gfx.h"
 #include "Materials.h"
-#include "Render/Texture/ImageCodec.h"
+#include "ImageCodec.h"
 #include "IFileSystem.h"
 #include "globals.h"
 #include "functions.h"

@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "BuffBar.h"
-#include "Net/Protocol/GameServerProtocol.h"
+#include "GameServerProtocol.h"
 #include "Gfx.h"
 #include "Text.h"
 #include "MoveList.h"

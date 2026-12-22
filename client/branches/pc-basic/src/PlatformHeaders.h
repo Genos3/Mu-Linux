@@ -18,5 +18,5 @@
 #define _CRTDBG_MAP_ALLOC
 #endif
 #else
-#include "Platform/Posix/WinTypes.h"
+#include "WinTypes.h"
 #endif

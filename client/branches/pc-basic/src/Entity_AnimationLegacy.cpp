@@ -406,7 +406,7 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
 // PressKey — implemented in src/Input.cpp
 // UIChatLogWindow_AddText — UIChatLogWindow_AddText — implemented above as UIChatLogWindow_AddText
 // TestFrustrum2D — implemented in src/Terrain_Utils.cpp
-// OpenJPG — implemented in src/Render/Texture/Texture.cpp (Texture_Load)
+// OpenJPG — implemented in src/Texture.cpp (Texture_Load)
 // ═════════════════════════════════════════════════════════════════════════════
 
 // CSimpleModulus crypto (CSimpleModulus_Encode/cd20/cca0/ce30 + helpers) vive en

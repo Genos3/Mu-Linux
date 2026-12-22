@@ -1,7 +1,7 @@
 // Sin PCH: el perfil no depende de globals ni del estado de juego.
 #include "RenderProfile.h"
 #include "ProfileStats.h"
-#include "Render/Backend/GL/ProfileQueries.h"
+#include "ProfileQueries.h"
 #include "BufferedDraw.h"
 #include "ITimer.h"
 #include <array>

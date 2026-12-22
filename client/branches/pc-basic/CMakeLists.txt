@@ -59,21 +59,21 @@ set(MU_SOURCES
     src/Skinning.cpp
     src/MeshTopology.cpp
     src/Gfx.cpp
-    src/Render/Backend/GL/GfxDevice.cpp
-    src/Render/Backend/Dispatch.cpp
+    src/GfxDevice.cpp
+    src/Dispatch.cpp
     src/ResourceTables.cpp
-    src/Render/Backend/GL/Skinning.cpp
-    src/Render/Backend/GL/MeshDraw.cpp
-    src/Render/Backend/GL/ShadowMap.cpp
+    src/Render_Skinning.cpp
+    src/MeshDraw.cpp
+    src/ShadowMap.cpp
     src/ShadowLight.cpp
     src/TerrainDraw.cpp
-    src/Render/Backend/GL/TerrainRenderer.cpp
+    src/TerrainRenderer.cpp
     src/Materials.cpp
-    src/Render/Backend/GL/FragmentPipeline.cpp
+    src/FragmentPipeline.cpp
     src/RenderProfile.cpp
     src/RenderState.cpp
-    src/Render/Backend/GL/ProfileQueries.cpp
-    src/Render/Backend/GL/BufferedDraw.cpp
+    src/ProfileQueries.cpp
+    src/Render_BufferedDraw.cpp
     src/WorldEffects.cpp
     src/MaterialVisuals.cpp
     src/LooseWingVisuals.cpp
@@ -93,7 +93,7 @@ set(MU_SOURCES
     src/UIState.cpp
     src/ClientText.cpp
     src/Window.cpp
-    src/Platform/Win32/Win32NativeBridge.cpp
+    src/Win32NativeBridge.cpp
     src/Platform/SDL3/SDLWindow.cpp
     src/Platform/SDL3/SDLInput.cpp
     src/Platform/SDL3/SDLGLContext.cpp
@@ -104,35 +104,35 @@ set(MU_SOURCES
     src/Platform/SDL3/SDLSocket.cpp
     src/Platform/SDL3/SDLFont.cpp
     src/TextShaper.cpp
-    src/Platform/Win32/Win32Audio.cpp
-    src/Platform/Win32/Win32Timer.cpp
-    src/Platform/Win32/Win32Input.cpp
-    src/Platform/Win32/Win32Window.cpp
-    src/Platform/Win32/Win32FileSystem.cpp
-    src/Platform/Win32/Win32Socket.cpp
-    src/Platform/Win32/Win32GLContext.cpp
+    src/Win32Audio.cpp
+    src/Win32Timer.cpp
+    src/Win32Input.cpp
+    src/Win32Window.cpp
+    src/Win32FileSystem.cpp
+    src/Win32Socket.cpp
+    src/Win32GLContext.cpp
     src/FontFrontend.cpp
     src/SoundManager.cpp
     src/MapManager.cpp
-    src/Platform/Win32/ClientWndProc.cpp
+    src/ClientWndProc.cpp
     src/Network.cpp
     src/Reconnect.cpp
     src/Ping.cpp
     src/ServerCharacterStats.cpp
     src/ChaosMixRates.cpp
     src/HealthBar.cpp
-    src/Net/Recv/Recv_Account.cpp
-    src/Net/Recv/Recv_Character.cpp
-    src/Net/Recv/Recv_Chat.cpp
-    src/Net/Recv/Recv_Combat.cpp
-    src/Net/Recv/Recv_Event.cpp
-    src/Net/Recv/Recv_Guild.cpp
-    src/Net/Recv/Recv_Item.cpp
-    src/Net/Recv/Recv_Party.cpp
-    src/Net/Recv/Recv_Quest.cpp
-    src/Net/Recv/Recv_Trade.cpp
-    src/Net/Recv/Recv_Viewport.cpp
-    src/Net/Recv/Recv_World.cpp
+    src/Recv_Account.cpp
+    src/Recv_Character.cpp
+    src/Recv_Chat.cpp
+    src/Recv_Combat.cpp
+    src/Recv_Event.cpp
+    src/Recv_Guild.cpp
+    src/Recv_Item.cpp
+    src/Recv_Party.cpp
+    src/Recv_Quest.cpp
+    src/Recv_Trade.cpp
+    src/Recv_Viewport.cpp
+    src/Recv_World.cpp
     src/Input_WndProc.cpp
     src/UserSettings.cpp
     src/Sound_Queue.cpp
@@ -212,7 +212,7 @@ set(MU_SOURCES
     src/EmojiPicker.cpp
     src/EmoteMenu.cpp
     src/Terrain_RayCollision.cpp
-    src/Platform/Win32/MiniDump.cpp
+    src/MiniDump.cpp
     src/Combat_AttackEffect.cpp
     src/Runtime_Small.cpp
     src/Runtime_Medium.cpp
@@ -286,7 +286,7 @@ set(MU_SOURCES
     src/Scene_OpenWorld.cpp
     src/Scene_AssetLoad.cpp
     src/Camera_Unproject.cpp
-    src/Net/Protocol/Protocol_Check.cpp
+    src/Protocol_Check.cpp
     src/GameGuard_InitTrampoline.cpp
     src/Render_WorldHelpers.cpp
     src/BMD_Load.cpp
@@ -361,12 +361,12 @@ set(MU_SOURCES
     src/Render_SpriteHelpers.cpp
     src/Terrain_Render.cpp
     src/Terrain_Water.cpp
-    src/Render/Texture/ImageCodec.cpp
+    src/ImageCodec.cpp
     src/TextCore.cpp
     src/TextAtlas.cpp
     src/UniBreak.c
     src/Utf8Proc.c
-    src/Render/Texture/Texture.cpp
+    src/Texture.cpp
     src/Trail_Render.cpp
     src/Weather.cpp
     src/Weather_Particles.cpp
@@ -407,12 +407,12 @@ set(MU_HEADERS
     src/ClientSettings.h
     src/IDiagnostics.h
     src/Diagnostics.h
-    src/Platform/Win32/Win32Diagnostics.h
-    src/Platform/Posix/PosixDiagnostics.h
+    src/Win32Diagnostics.h
+    src/PosixDiagnostics.h
     src/IIdentity.h
     src/Identity.h
-    src/Platform/Win32/Win32Identity.h
-    src/Platform/Posix/PosixIdentity.h
+    src/Win32Identity.h
+    src/PosixIdentity.h
     src/LocalTime.h
     src/Text.h
     src/GuardedOperation.h
@@ -420,7 +420,7 @@ set(MU_HEADERS
     src/SceneObjectCell.h
     src/PlatformHeaders.h
     src/DebugHeaders.h
-    src/Platform/Posix/WinTypes.h
+    src/WinTypes.h
     src/stdafx.h
     src/functions.h
     src/globals.h
@@ -472,7 +472,7 @@ set(MU_HEADERS
     src/ITimer.h
     src/IInput.h
     src/IWindow.h
-    src/Platform/Win32/Win32Window.h
+    src/Win32Window.h
     src/IFileSystem.h
     src/ISocket.h
     src/Platform/SDL3/SDLFont.h
@@ -485,23 +485,23 @@ set(MU_HEADERS
     src/BMDDevice.h
     src/Materials.h
     src/RenderBackend.h
-    src/Render/Backend/Api.h
-    src/Render/Backend/GfxDevice.h
+    src/Api.h
+    src/GfxDevice.h
     src/MeshTopology.h
-    src/Render/Backend/GL/FragmentPipeline.h
-    src/Render/Backend/GL/TerrainRenderer.h
+    src/FragmentPipeline.h
+    src/TerrainRenderer.h
     src/RenderProfile.h
     src/RenderState.h
     src/ProfileStats.h
-    src/Render/Backend/GL/ProfileUploads.h
-    src/Render/Backend/GL/ProfileQueries.h
+    src/ProfileUploads.h
+    src/ProfileQueries.h
     src/BufferedDraw.h
     src/TransformMath.h
     src/TransformWorkers.h
     src/IGLContext.h
     src/GLFunctions.h
-    src/Platform/GL/glad.h
-    src/Platform/Win32/Win32GLContext.h
+    src/glad.h
+    src/Win32GLContext.h
     src/Font.h
     src/PanelAnchor.h
     src/EventTimer.h
@@ -521,7 +521,7 @@ set(MU_HEADERS
     src/ServerCharacterStats.h
     src/ChaosMixRates.h
     src/HealthBar.h
-    src/Net/Recv/NetRecv.h
+    src/NetRecv.h
     src/Combat.h
     src/Skills.h
     src/Game_CharSelectTick.h
@@ -556,12 +556,12 @@ set(MU_HEADERS
     src/SkillEffect_Render.h
     src/Sprite_Draw.h
     src/Terrain_Render.h
-    src/Render/Texture/ImageCodec.h
+    src/ImageCodec.h
     src/TextCore.h
     src/NetText.h
     src/TextShaper.h
     src/TextAtlas.h
-    src/Render/Texture/Texture.h
+    src/Texture.h
     src/Scene.h
     src/Scene_CharSelect.h
     src/Scene_Dispatch.h
@@ -577,9 +577,9 @@ set(MU_HEADERS
     src/MiniDump.h
     src/Benchmark.h
     src/resource.h
-    src/Net/Protocol/ProtocolBase.h
-    src/Net/Protocol/GameServerProtocol.h
-    src/Net/Protocol/ConnectServerProtocol.h
+    src/ProtocolBase.h
+    src/GameServerProtocol.h
+    src/ConnectServerProtocol.h
 )
 
 set(MU_RESOURCES
@@ -604,7 +604,7 @@ if(NOT WIN32)
     list(FILTER MU_SOURCES EXCLUDE REGEX "src/Platform/Win32/")
 endif()
 if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
-    list(FILTER MU_SOURCES EXCLUDE REGEX "src/Platform/Win32/Win32(Window|Input|GLContext|Timer|FileSystem|NativeBridge|Audio|Socket)\\.cpp$")
+    list(FILTER MU_SOURCES EXCLUDE REGEX "src/Win32(Window|Input|GLContext|Timer|FileSystem|NativeBridge|Audio|Socket)\\.cpp$")
 endif()
 if(WIN32)
     add_executable(mu97k WIN32 ${MU_SOURCES} ${MU_HEADERS} $<TARGET_OBJECTS:mu97k_res>)
@@ -672,7 +672,7 @@ target_compile_options(mu97k PRIVATE
 # target_precompile_headers porque ése fuerza un /FI propio; el .vcxproj
 # depende de que cada .cpp haga #include "stdafx.h".
 set(MU_PCH_USERS ${MU_SOURCES})
-list(REMOVE_ITEM MU_PCH_USERS src/Render/Backend/GL/FragmentPipeline.cpp src/Gfx.cpp src/Render/Backend/GL/GfxDevice.cpp src/Render/Backend/Dispatch.cpp src/RenderState.cpp src/TerrainDraw.cpp src/Render/Backend/GL/TerrainRenderer.cpp src/RenderProfile.cpp src/Render/Backend/GL/ProfileQueries.cpp src/stdafx.cpp src/Render/Texture/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render/Backend/GL/BufferedDraw.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/Render/Backend/GL/MeshDraw.cpp src/Render/Backend/GL/Skinning.cpp src/ResourceTables.cpp src/Render/Backend/GL/ShadowMap.cpp src/ShadowLight.cpp)
+list(REMOVE_ITEM MU_PCH_USERS src/FragmentPipeline.cpp src/Gfx.cpp src/GfxDevice.cpp src/Dispatch.cpp src/RenderState.cpp src/TerrainDraw.cpp src/TerrainRenderer.cpp src/RenderProfile.cpp src/ProfileQueries.cpp src/stdafx.cpp src/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render_BufferedDraw.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/MeshDraw.cpp src/Render_Skinning.cpp src/ResourceTables.cpp src/ShadowMap.cpp src/ShadowLight.cpp)
 set_source_files_properties(${MU_PCH_USERS} PROPERTIES
     COMPILE_OPTIONS "/Yustdafx.h")
 # La sonda gráfica compila el backend real sin depender del PCH del ejecutable.
@@ -753,10 +753,10 @@ find_package(Threads REQUIRED)
 target_link_libraries(mu97k PRIVATE Threads::Threads)
 if(MU_RENDER_WEBGPU)
     target_sources(mu97k PRIVATE
-        src/Render/Backend/WebGPU/Device.cpp src/Render/Backend/WebGPU/Renderer.cpp
-        src/Render/Backend/WebGPU/MeshDraw.cpp
-        src/Render/Backend/WebGPU/Stubs.cpp src/Render/Backend/WebGPU/Device.h
-        src/Render/Backend/WebGPU/Renderer.h)
+        src/Device.cpp src/Renderer.cpp
+        src/Render_MeshDraw.cpp
+        src/Stubs.cpp src/Device.h
+        src/Renderer.h)
     target_link_libraries(mu97k PRIVATE dawn::webgpu_dawn)
     target_compile_definitions(mu97k PRIVATE MU_RENDER_WEBGPU)
 endif()
@@ -795,7 +795,7 @@ add_test(NAME transform_workers COMMAND mu_transform_workers_test)
 
 # DESVIACION: R1 valida percentiles y queries asincronas sin driver/contexto.
 add_executable(mu_render_profile_test EXCLUDE_FROM_ALL
-    tests/RenderProfile.cpp src/Render/Backend/GL/ProfileQueries.cpp)
+    tests/RenderProfile.cpp src/ProfileQueries.cpp)
 target_include_directories(mu_render_profile_test PRIVATE src)
 target_compile_features(mu_render_profile_test PRIVATE cxx_std_17)
 add_test(NAME render_profile COMMAND mu_render_profile_test)
@@ -818,12 +818,12 @@ if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
     add_executable(mu_bmd_device_test EXCLUDE_FROM_ALL
         tests/BMDDevice.cpp
         src/GLFunctions.cpp src/ResourceTables.cpp
-        src/RenderProfile.cpp src/Render/Backend/GL/ProfileQueries.cpp
-        src/Materials.cpp src/Render/Backend/GL/FragmentPipeline.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp
-        src/Render/Backend/GL/BufferedDraw.cpp src/Render/Backend/GL/MeshDraw.cpp
-        src/Render/Backend/GL/ShadowMap.cpp src/ShadowLight.cpp
-        src/Render/Backend/GL/Skinning.cpp src/Gfx.cpp src/Render/Backend/GL/GfxDevice.cpp
-        src/Render/Backend/Dispatch.cpp src/RenderState.cpp)
+        src/RenderProfile.cpp src/ProfileQueries.cpp
+        src/Materials.cpp src/FragmentPipeline.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp
+        src/Render_BufferedDraw.cpp src/MeshDraw.cpp
+        src/ShadowMap.cpp src/ShadowLight.cpp
+        src/Render_Skinning.cpp src/Gfx.cpp src/GfxDevice.cpp
+        src/Dispatch.cpp src/RenderState.cpp)
     target_include_directories(mu_bmd_device_test PRIVATE src ${MU_MINIAUDIO_INCLUDE_DIR})
     target_compile_features(mu_bmd_device_test PRIVATE cxx_std_17)
     target_link_libraries(mu_bmd_device_test PRIVATE SDL3::SDL3-static)
@@ -842,7 +842,7 @@ if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
     # Texto Unicode: el layout nuevo tiene que dar el mismo 1252 que antes.
     add_executable(mu_text_shaper_test EXCLUDE_FROM_ALL
         tests/TextShaper.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c
-        src/Render/Texture/ImageCodec.cpp)
+        src/ImageCodec.cpp)
     target_include_directories(mu_text_shaper_test PRIVATE src)
     target_compile_features(mu_text_shaper_test PRIVATE cxx_std_17)
     target_compile_definitions(mu_text_shaper_test PRIVATE

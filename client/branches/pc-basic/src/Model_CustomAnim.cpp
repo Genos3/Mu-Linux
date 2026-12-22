@@ -15,7 +15,7 @@
 #include "ModelTypes.h"
 #include "BMDFileTypes.h"
 #include "Model_CustomAnim.h"
-#include "Render/Texture/Texture.h"
+#include "Texture.h"
 #include "globals.h"
 #include "functions.h"
 #include <vector>

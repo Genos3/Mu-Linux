@@ -1,6 +1,6 @@
 // Sin PCH: captura de la pasada independiente de globals de juego y de GL.
 #include "TerrainDraw.h"
-#include "Render/Backend/GL/TerrainRenderer.h"
+#include "TerrainRenderer.h"
 #include "RenderProfile.h"
 #include "ITimer.h"
 #include <cstdio>

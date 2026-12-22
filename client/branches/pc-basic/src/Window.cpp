@@ -20,11 +20,11 @@
 #include "MeshDraw.h"
 #include "GlyphAtlas.h"
 #include "Gfx.h"
-#include "Render/Texture/Texture.h"
+#include "Texture.h"
 #include "RenderBackend.h"
 #ifdef MU_RENDER_WEBGPU
-#include "Render/Backend/WebGPU/Device.h"
-#include "Render/Backend/WebGPU/Renderer.h"
+#include "Device.h"
+#include "Renderer.h"
 #endif
 
 CWindow gWindow;

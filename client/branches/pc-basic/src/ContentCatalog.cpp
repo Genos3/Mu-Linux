@@ -12,7 +12,7 @@
 #include <array>
 #include "Sha256.h"
 #include "ItemDefines.h"
-#include "Net/Protocol/GameServerProtocol.h"
+#include "GameServerProtocol.h"
 #include <map>
 #include <string>
 #include <vector>

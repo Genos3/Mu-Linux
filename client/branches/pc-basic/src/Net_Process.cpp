@@ -642,7 +642,7 @@
 
 #include "stdafx.h"
 #include "Text.h"
-#include "Net/Recv/NetRecv.h"
+#include "NetRecv.h"
 
 void NetLog(const char* fmt, ...)
 {

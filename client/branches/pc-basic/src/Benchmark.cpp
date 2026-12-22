@@ -13,7 +13,7 @@
 #include "EntityTypes.h"
 #include "ModelTypes.h"
 #include "NetText.h"
-#include "Net/Recv/NetRecv.h"
+#include "NetRecv.h"
 #include "IInput.h"
 #include "globals.h"
 #include "functions.h"

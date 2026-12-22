@@ -6,7 +6,7 @@
 
 #include "stdafx.h"
 #include "ChatListBox.h"
-#include "Net/Recv/NetRecv.h"
+#include "NetRecv.h"
 #include "EntityName.h"
 #include "NetText.h"
 #include "Text.h"

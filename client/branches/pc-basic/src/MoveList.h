@@ -1,5 +1,5 @@
 #pragma once
-#include "Net/Protocol/GameServerProtocol.h"
+#include "GameServerProtocol.h"
 
 // Menú M del DLL (MoveList.cpp). La lista y los requisitos llegan por F3/E5.
 class CMoveList {

@@ -1,5 +1,5 @@
 #pragma once
-#include "Net/Protocol/GameServerProtocol.h"
+#include "GameServerProtocol.h"
 
 // Consulta de porcentaje/costo del DLL, sobre la ventana Chaos existente.
 class CChaosMixRates

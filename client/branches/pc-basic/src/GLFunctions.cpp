@@ -1,6 +1,6 @@
 // Sin stdafx: glad debe preceder a cualquier header OpenGL del sistema.
 #define GLAD_GL_IMPLEMENTATION
-#include "Platform/GL/glad.h"
+#include "glad.h"
 #include "GLFunctions.h"
 
 namespace Platform {

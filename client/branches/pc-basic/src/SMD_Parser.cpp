@@ -85,7 +85,7 @@ void __cdecl putc(int ch, int *fp) {
 }
 
 // OpenJPG (Texture_Load OZJ), OpenTGA (OpenTGA), UnloadImage (Texture_FreeSlot)
-// viven en src/Render/Texture/Texture.cpp.
+// viven en src/Texture.cpp.
 
 // CWsctlc_Startup @ 0x0043DB30 — Net_WSAStartup(__fastcall int param_1)
 // Initialises WinSock 2.2. On success: stores wVersion low-word at param_1+4,

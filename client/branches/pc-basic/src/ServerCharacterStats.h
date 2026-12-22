@@ -1,5 +1,5 @@
 #pragma once
-#include "Net/Protocol/GameServerProtocol.h"
+#include "GameServerProtocol.h"
 
 // Valores calculados de Protocol.h::PMSG_NEW_CHARACTER_CALC_SEND, por personaje.
 class CServerCharacterStats

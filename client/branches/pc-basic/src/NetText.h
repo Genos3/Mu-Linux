@@ -1,5 +1,5 @@
 #pragma once
-#include "Net/Protocol/ProtocolBase.h"
+#include "ProtocolBase.h"
 #include "TextCore.h"
 #include <cstring>
 #include <string>

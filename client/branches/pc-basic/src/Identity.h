@@ -1,9 +1,9 @@
 #pragma once
 #include "IIdentity.h"
 #ifdef _WIN32
-#include "Platform/Win32/Win32Identity.h"
+#include "Win32Identity.h"
 #else
-#include "Platform/Posix/PosixIdentity.h"
+#include "PosixIdentity.h"
 #endif
 namespace Platform {
 inline IIdentity& GetIdentity() {

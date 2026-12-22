@@ -76,7 +76,7 @@
 
 #include "stdafx.h"
 #include "EmoteMenu.h"
-#include "Net/Recv/NetRecv.h"
+#include "NetRecv.h"
 #include "TextCore.h"
 #include "NetText.h"
 #include "EntityName.h"

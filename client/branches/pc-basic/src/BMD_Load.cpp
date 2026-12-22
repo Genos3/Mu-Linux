@@ -13,7 +13,7 @@
 #include "globals.h"
 #include "functions.h"
 #include "BMDFileTypes.h"
-#include "Render/Texture/Texture.h"
+#include "Texture.h"
 
 extern "C" void DbgLogPublic(const char* msg);
 

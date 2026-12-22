@@ -3,7 +3,7 @@
 // aplican los shaders; lo que existe en el dispositivo va por GfxDevice.
 // Antes de cada cambio se envía el lote pendiente, para no alterar el orden.
 #include "Gfx.h"
-#include "Render/Backend/GfxDevice.h"
+#include "GfxDevice.h"
 #include "BufferedDraw.h"
 #include "RenderProfile.h"
 #include "RenderState.h"

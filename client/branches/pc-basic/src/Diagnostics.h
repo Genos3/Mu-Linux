@@ -1,9 +1,9 @@
 #pragma once
 #include "IDiagnostics.h"
 #ifdef _WIN32
-#include "Platform/Win32/Win32Diagnostics.h"
+#include "Win32Diagnostics.h"
 #else
-#include "Platform/Posix/PosixDiagnostics.h"
+#include "PosixDiagnostics.h"
 #endif
 namespace Platform {
 inline IDiagnostics& GetDiagnostics() {

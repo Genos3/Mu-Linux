@@ -26,7 +26,7 @@
 #include "Text.h"
 #include "GoldenArcher.h"
 #include "UIState.h"
-#include "Net/Protocol/GameServerProtocol.h"
+#include "GameServerProtocol.h"
 #include "globals.h"
 #include "structs.h"
 #include "functions.h"

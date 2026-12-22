@@ -1,5 +1,5 @@
 #pragma once
-#include "Net/Protocol/GameServerProtocol.h"
+#include "GameServerProtocol.h"
 
 class CHealthBar
 {
