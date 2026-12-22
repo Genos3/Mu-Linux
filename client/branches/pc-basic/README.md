@@ -45,11 +45,15 @@ behavior, build, then repeat. No behavior changes without an explicit request.
 ## Status
 
 - [x] Snapshot of the `.43` PC client in `src/`
-- [ ] Module map from the 26 `.43` folders to the flat target names
-- [ ] Migrate modules one at a time, keeping a working build
+- [x] Module map from the 26 `.43` folders to the flat target names (`MODULE_MAP.md`)
 - [x] MinGW-only build script under `build\build-pc-mingw.cmd`
 - [x] Verified build of the untouched snapshot (`build/msys2-mingw-x64/main.exe`)
-- [ ] Verify build after each migration step
+- [x] Flattened all 26 top-level folders (477 files now in `src/` root)
+- [x] Verified MinGW build after every migration batch
+- [ ] Flatten the remaining nested subdirectories (`Net/Protocol`, `Net/Recv`,
+      `Platform/{GL,Posix,SDL3,Win32}`, `Render/Backend`, `Render/Texture`)
+- [ ] Merge the flat files into the ~24 target modules and strip remaining
+      C++ constructs (classes, STL, templates, exceptions)
 - [ ] Smoke test: login, character select, enter game
 
 The future Dreamcast port will branch from this tree, not from `dc/`.
