@@ -172,13 +172,9 @@ set(MU_SOURCES
     src/SMD_Legacy.cpp
     src/UI_LegacyWidgets.cpp
     src/Scene_CharSelect_Nav.cpp
-    src/Item_LegacyHelpers.cpp
     src/UI_DialogInterface.cpp
-    src/Item_Durability.cpp
-    src/Item_ServerValue.cpp
     src/BMD_LegacyDraw.cpp
     src/Entity_BoneEffects.cpp
-    src/Item_LegacyLinker.cpp
     src/Render_LegacyLinker.cpp
     src/Scene_LegacyCleanup.cpp
     src/Scene_ObjectLegacy.cpp
@@ -209,8 +205,6 @@ set(MU_SOURCES
     src/ObjectPose.cpp
     src/Entity_AnimationLegacy.cpp
     src/Entity_LegacyPoolCleanup.cpp
-    src/Item_LegacyGridInsert.cpp
-    src/Item_TypeLegacy.cpp
     src/Entity_LegacyTeleport.cpp
     src/Skills_WarriorLegacy.cpp
     src/Render_LegacyDamageNumbers.cpp
@@ -234,18 +228,7 @@ set(MU_SOURCES
     src/Movement.cpp
     src/CheckGate.cpp
     src/Input.cpp
-    src/Item_Equip.cpp
-    src/Item_EquipSlots.cpp
-    src/Item_Move.cpp
-    src/Item_Display.cpp
-    src/Item_SpecialOption.cpp
-    src/Item_Inventory.cpp
-    src/Item_EquipmentQueries.cpp
-    src/Item_EquipmentAutoSwap.cpp
-    src/Item_InventoryGrid.cpp
-    src/Item_InventoryRender.cpp
-    src/Item_ChaosMix.cpp
-    src/Item_ClickHandler.cpp
+    src/Item.cpp
     src/RightClickMove.cpp
     src/ContentCatalog.cpp
     src/NPC_ModelLoad.cpp
@@ -263,8 +246,6 @@ set(MU_SOURCES
     src/Entity_UpdateRender.cpp
     src/Render_PlayerEquipment.cpp
     src/HUD_Render.cpp
-    src/ItemDrop_Render.cpp
-    src/ItemDrop_Render2.cpp
     src/Particle_Draw.cpp
     src/Particle_Render.cpp
     src/Particle_Spawn.cpp
