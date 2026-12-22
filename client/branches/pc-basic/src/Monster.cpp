@@ -545,42 +545,32 @@ namespace pc_m0_1 {
 // IDA: CreateMonster (0x0045CCF0). Los campos ausentes conservan lo que dejó CreateCharacter.
 constexpr int KeepSpawnValue = -32768;
 using SpawnInitializer = void (*)(CHARACTER*);
-enum class SpawnLoader { None, Monster, Npc };
+enum SpawnLoader { SL_None, SL_Monster, SL_Npc };
 
 struct MonsterDefinition {
-    int Model = 270;
-    SpawnLoader Loader = SpawnLoader::Monster;
-    int Resource = 0;
-    int ExtraResource = -1;
-    float Scale = 0.0f;
-    int Right = -1, Left = -1;
-    int RightLevel = -1, LeftLevel = -1, RightExcellent = -1;
-    int BlendMesh = KeepSpawnValue;
-    float BlendLight = -1.0f;
-    int Subtype = -1, HiddenMesh = KeepSpawnValue;
-    int State446 = -1, Flag766 = -1;
-    SpawnInitializer Initialize = nullptr;
-
-    constexpr MonsterDefinition() = default;
-    constexpr MonsterDefinition(int model, SpawnLoader loader, int resource = 0)
-        : Model(model), Loader(loader), Resource(resource) {}
-    constexpr MonsterDefinition& WithScale(float value) { Scale = value; return *this; }
-    constexpr MonsterDefinition& WithRight(int model, int level = -1, int excellent = -1) {
-        Right = model; RightLevel = level; RightExcellent = excellent; return *this;
-    }
-    constexpr MonsterDefinition& WithLeft(int model, int level = -1) {
-        Left = model; LeftLevel = level; return *this;
-    }
-    constexpr MonsterDefinition& WithBlend(int mesh, float light = -1.0f) {
-        BlendMesh = mesh; BlendLight = light; return *this;
-    }
-    constexpr MonsterDefinition& WithSubtype(int value) { Subtype = value; return *this; }
-    constexpr MonsterDefinition& WithHiddenMesh(int value) { HiddenMesh = value; return *this; }
-    constexpr MonsterDefinition& WithState446(int value) { State446 = value; return *this; }
-    constexpr MonsterDefinition& WithFlag766(int value) { Flag766 = value; return *this; }
-    constexpr MonsterDefinition& WithExtraResource(int value) { ExtraResource = value; return *this; }
-    constexpr MonsterDefinition& WithInitializer(SpawnInitializer value) { Initialize = value; return *this; }
+    int Model;
+    int Loader;
+    int Resource;
+    int ExtraResource;
+    float Scale;
+    int Right, Left;
+    int RightLevel, LeftLevel, RightExcellent;
+    int BlendMesh;
+    float BlendLight;
+    int Subtype, HiddenMesh;
+    int State446, Flag766;
+    SpawnInitializer Initialize;
 };
+
+static void MonsterDef_Init(MonsterDefinition* d, int model, int loader, int resource = 0) {
+    d->Model = model; d->Loader = loader; d->Resource = resource;
+    d->ExtraResource = -1; d->Scale = 0.0f;
+    d->Right = -1; d->Left = -1;
+    d->RightLevel = -1; d->LeftLevel = -1; d->RightExcellent = -1;
+    d->BlendMesh = KeepSpawnValue; d->BlendLight = -1.0f;
+    d->Subtype = -1; d->HiddenMesh = KeepSpawnValue;
+    d->State446 = -1; d->Flag766 = -1; d->Initialize = nullptr;
+}
 
 // IDA: CreateMonster (0x0045CCF0), monstruos que crean el par de joints 1258.
 void InitializeMonsterJoints(CHARACTER* character)
@@ -771,285 +761,482 @@ void InitializeMonster255(CHARACTER* character)
 // Tabla indexada por tipo vanilla; los huecos y los tipos extendidos sin modelo propio
 // conservan el caso default. El nombre sigue saliendo de getMonsterName/MonsterScript,
 // sin reintroducir los strings fijos omitidos por el port. Los inicializadores se ejecutan después de los datos comunes.
-constexpr std::array<MonsterDefinition, 256> MakeMonsterDefinitions()
+static void MakeMonsterDefinitions(MonsterDefinition* definitions)
 {
-    std::array<MonsterDefinition, 256> definitions{};
-    definitions[0] = MonsterDefinition(270, SpawnLoader::Monster, 0).WithScale(0.8f).WithRight(MODEL_AXE + 6).WithHiddenMesh(0);
-    definitions[1] = MonsterDefinition(271, SpawnLoader::Monster, 1).WithScale(0.85f).WithRight(MODEL_SWORD + 4).WithHiddenMesh(0);
-    definitions[2] = MonsterDefinition(272, SpawnLoader::Monster, 2).WithScale(0.5f);
-    definitions[3] = MonsterDefinition(279, SpawnLoader::Monster, 9).WithScale(0.4f);
-    definitions[4] = MonsterDefinition(270, SpawnLoader::Monster, 0).WithScale(1.15f).WithRight(MODEL_SPEAR + 7).WithState446(1);
-    definitions[5] = MonsterDefinition(271, SpawnLoader::Monster, 1)
-        .WithScale(1.1f)
-        .WithRight(MODEL_SWORD + 7)
-        .WithLeft(MODEL_SHIELD + 9)
-        .WithHiddenMesh(1)
-        .WithState446(1);
-    definitions[6] = MonsterDefinition(274, SpawnLoader::Monster, 4).WithScale(0.85f).WithRight(MODEL_STAFF + 2);
-    definitions[7] = MonsterDefinition(275, SpawnLoader::Monster, 5).WithScale(1.6f).WithRight(MODEL_AXE + 2).WithLeft(MODEL_AXE + 2);
-    definitions[8] = MonsterDefinition(270, SpawnLoader::Monster, 0)
-        .WithScale(1.0f)
-        .WithRight(MODEL_SPEAR + 8)
-        .WithState446(2)
-        .WithInitializer(InitializeMonster8);
-    definitions[9] = MonsterDefinition(274, SpawnLoader::Monster, 4).WithScale(1.1f).WithRight(MODEL_STAFF + 3).WithState446(1);
-    definitions[10] = MonsterDefinition(273, SpawnLoader::Monster, 3).WithScale(0.8f).WithRight(MODEL_SWORD + 13).WithState446(1);
-    definitions[11] = MonsterDefinition(277, SpawnLoader::Monster, 7).WithFlag766(1).WithInitializer(InitializeMonster11);
-    definitions[12] = MonsterDefinition(276, SpawnLoader::Monster, 6).WithScale(0.6f);
-    definitions[13] = MonsterDefinition(278, SpawnLoader::Monster, 8).WithScale(1.1f).WithRight(MODEL_STAFF + 2);
-    definitions[14] = MonsterDefinition(390, SpawnLoader::None)
-        .WithScale(0.95f)
-        .WithRight(MODEL_SWORD + 6)
-        .WithLeft(MODEL_SHIELD + 4)
-        .WithSubtype(206)
-        .WithFlag766(1);
-    definitions[15] = MonsterDefinition(390, SpawnLoader::None)
-        .WithScale(1.1f)
-        .WithLeft(MODEL_BOW + 2)
-        .WithSubtype(207)
-        .WithState446(1)
-        .WithFlag766(1);
-    definitions[16] = MonsterDefinition(390, SpawnLoader::None)
-        .WithScale(1.2f)
-        .WithRight(MODEL_AXE + 3)
-        .WithLeft(MODEL_SHIELD + 6)
-        .WithSubtype(208)
-        .WithState446(1)
-        .WithFlag766(1);
-    definitions[17] = MonsterDefinition(280, SpawnLoader::Monster, 10).WithRight(MODEL_AXE + 8);
-    definitions[18] = MonsterDefinition(281, SpawnLoader::Monster, 11).WithScale(1.5f).WithRight(MODEL_STAFF + 4).WithBlend(1, 1.0f);
-    definitions[19] = MonsterDefinition(282, SpawnLoader::Monster, 12).WithScale(1.1f);
-    definitions[20] = MonsterDefinition(283, SpawnLoader::Monster, 13).WithScale(1.4f);
-    definitions[21] = MonsterDefinition(284, SpawnLoader::Monster, 14).WithScale(0.95f);
-    definitions[22] = MonsterDefinition(285, SpawnLoader::Monster, 15).WithBlend(0, 1.0f);
-    definitions[23] = MonsterDefinition(286, SpawnLoader::Monster, 16).WithScale(1.15f).WithRight(MODEL_AXE + 7).WithLeft(MODEL_SHIELD + 10);
-    definitions[24] = MonsterDefinition(287, SpawnLoader::Monster, 17);
-    definitions[25] = MonsterDefinition(288, SpawnLoader::Monster, 18)
-        .WithScale(1.1f)
-        .WithRight(MODEL_STAFF + 1)
-        .WithBlend(2, 1.0f)
-        .WithState446(3)
-        .WithInitializer(InitializeMonster25);
-    definitions[26] = MonsterDefinition(289, SpawnLoader::Monster, 19).WithScale(0.8f).WithRight(MODEL_AXE);
-    definitions[27] = MonsterDefinition(290, SpawnLoader::Monster, 20).WithScale(1.1f);
-    definitions[28] = MonsterDefinition(291, SpawnLoader::Monster, 21).WithScale(0.8f).WithRight(MODEL_SPEAR + 1).WithBlend(1);
-    definitions[29] = MonsterDefinition(292, SpawnLoader::Monster, 22).WithScale(0.95f).WithRight(MODEL_BOW + 10);
-    definitions[30] = MonsterDefinition(293, SpawnLoader::Monster, 23).WithScale(0.75f);
-    definitions[31] = MonsterDefinition(294, SpawnLoader::Monster, 24).WithScale(1.3f).WithRight(MODEL_SWORD + 8).WithLeft(MODEL_SWORD + 8);
-    definitions[32] = MonsterDefinition(295, SpawnLoader::Monster, 25);
-    definitions[33] = MonsterDefinition(289, SpawnLoader::Monster, 19)
-        .WithScale(1.2f)
-        .WithRight(MODEL_MACE + 1)
-        .WithLeft(MODEL_SHIELD + 1)
-        .WithState446(1);
-    definitions[34] = MonsterDefinition(390, SpawnLoader::None)
-        .WithRight(MODEL_STAFF + 5)
-        .WithLeft(MODEL_SHIELD + 14)
-        .WithInitializer(InitializeMonster34);
-    definitions[35] = MonsterDefinition(281, SpawnLoader::Monster, 11)
-        .WithScale(1.3f)
-        .WithRight(MODEL_AXE + 8)
-        .WithLeft(MODEL_AXE + 8)
-        .WithBlend(1, 1.0f)
-        .WithState446(2);
-    definitions[36] = MonsterDefinition(298, SpawnLoader::Monster, 28).WithScale(1.2f);
-    definitions[37] = MonsterDefinition(296, SpawnLoader::Monster, 26).WithScale(1.1f);
-    definitions[38] = MonsterDefinition(297, SpawnLoader::Monster, 27).WithScale(1.6f).WithRight(MODEL_SPEAR + 9, 9);
-    definitions[39] = MonsterDefinition(298, SpawnLoader::Monster, 28).WithScale(1.2f).WithState446(1);
-    definitions[40] = MonsterDefinition(299, SpawnLoader::Monster, 29).WithScale(1.3f).WithRight(MODEL_SWORD + 14);
-    definitions[41] = MonsterDefinition(300, SpawnLoader::Monster, 30).WithScale(1.1f).WithRight(MODEL_MACE + 3);
-    definitions[42] = MonsterDefinition(301, SpawnLoader::Monster, 31).WithScale(1.3f).WithInitializer(InitializeMonster42);
-    definitions[43] = MonsterDefinition(272, SpawnLoader::Monster, 2).WithScale(0.7f);
-    definitions[44] = MonsterDefinition(301, SpawnLoader::Monster, 31).WithScale(0.9f);
-    definitions[45] = MonsterDefinition(303, SpawnLoader::Monster, 33).WithScale(0.6f);
-    definitions[46] = MonsterDefinition(304, SpawnLoader::Monster, 34).WithScale(1.0f);
-    definitions[47] = MonsterDefinition(305, SpawnLoader::Monster, 35).WithScale(1.1f).WithRight(MODEL_BOW + 13).WithBlend(0, 1.0f);
-    definitions[48] = MonsterDefinition(306, SpawnLoader::Monster, 36).WithScale(1.4f).WithRight(MODEL_STAFF + 6);
-    definitions[49] = MonsterDefinition(307, SpawnLoader::Monster, 37).WithScale(1.0f).WithBlend(5, 0.0f);
-    definitions[50] = MonsterDefinition(308, SpawnLoader::Monster, 38).WithScale(1.8f);
-    definitions[51] = MonsterDefinition(303, SpawnLoader::Monster, 33).WithScale(1.0f).WithState446(1);
-    definitions[52] = MonsterDefinition(305, SpawnLoader::Monster, 35).WithScale(1.4f).WithRight(MODEL_BOW + 13);
-    definitions[53] = MonsterDefinition(309, SpawnLoader::Monster, 39)
-        .WithScale(1.8f)
-        .WithBlend(2, 1.0f)
-        .WithInitializer(InitializeMonsterJoints);
-    definitions[54] = MonsterDefinition(310, SpawnLoader::Monster, 40).WithScale(1.1f).WithLeft(MODEL_BOW + 14);
-    definitions[55] = MonsterDefinition(390, SpawnLoader::None)
-        .WithScale(1.4f)
-        .WithRight(MODEL_SPEAR + 9)
-        .WithSubtype(206)
-        .WithState446(1)
-        .WithFlag766(1);
-    definitions[56] = MonsterDefinition(390, SpawnLoader::None).WithScale(0.8f).WithRight(MODEL_SPEAR + 8).WithSubtype(206).WithFlag766(1);
-    definitions[57] = MonsterDefinition(311, SpawnLoader::Monster, 41)
-        .WithScale(1.4f)
-        .WithRight(MODEL_BOW + 14)
-        .WithInitializer(InitializeMonsterJoints);
-    definitions[58] = MonsterDefinition(312, SpawnLoader::Monster, 42)
-        .WithScale(1.8f)
-        .WithRight(MODEL_SWORD + 16)
-        .WithBlend(2, 1.0f)
-        .WithInitializer(InitializeMonsterJoints);
-    definitions[59] = MonsterDefinition(312, SpawnLoader::Monster, 42)
-        .WithScale(2.1f)
-        .WithRight(MODEL_STAFF + 8)
-        .WithBlend(2, 1.0f)
-        .WithSubtype(1)
-        .WithInitializer(InitializeMonsterJoints);
-    definitions[60] = MonsterDefinition(313, SpawnLoader::Monster, 43).WithScale(2.2f).WithInitializer(InitializeMonsterJoints);
-    definitions[61] = MonsterDefinition(314, SpawnLoader::Monster, 44).WithScale(1.5f).WithInitializer(InitializeMonsterJoints);
-    definitions[62] = MonsterDefinition(315, SpawnLoader::Monster, 45).WithScale(1.5f).WithInitializer(InitializeMonsterJoints);
-    definitions[63] = MonsterDefinition(314, SpawnLoader::Monster, 44)
-        .WithScale(1.9f)
-        .WithBlend(-2, 1.0f)
-        .WithInitializer(InitializeMonsterJoints);
-    definitions[64] = MonsterDefinition(316, SpawnLoader::Monster, 46).WithScale(1.2f).WithLeft(MODEL_BOW + 3, 3);
-    definitions[65] = MonsterDefinition(317, SpawnLoader::Monster, 47).WithScale(1.3f);
-    definitions[66] = MonsterDefinition(318, SpawnLoader::Monster, 48).WithScale(1.7f);
-    definitions[67] = MonsterDefinition(297, SpawnLoader::Monster, 27).WithScale(1.6f).WithRight(MODEL_SPEAR + 9, 9);
-    definitions[68] = MonsterDefinition(319, SpawnLoader::Monster, 49).WithScale(1.4f);
-    definitions[69] = MonsterDefinition(320, SpawnLoader::Monster, 50).WithScale(1.0f).WithBlend(0);
-    definitions[70] = MonsterDefinition(321, SpawnLoader::Monster, 51).WithScale(1.3f).WithBlend(-2, 1.0f);
-    definitions[71] = MonsterDefinition(322, SpawnLoader::Monster, 52)
-        .WithScale(1.1f)
-        .WithRight(MODEL_SWORD + 18, 5)
-        .WithLeft(MODEL_SHIELD + 14, 0)
-        .WithBlend(1, 1.0f);
-    definitions[72] = MonsterDefinition(323, SpawnLoader::Monster, 53).WithScale(1.45f).WithRight(MODEL_SWORD + 17, 5);
-    definitions[73] = MonsterDefinition(324, SpawnLoader::Monster, 54).WithScale(0.8f).WithInitializer(InitializeMonster73);
-    definitions[74] = MonsterDefinition(322, SpawnLoader::Monster, 52)
-        .WithScale(1.3f)
-        .WithRight(MODEL_SWORD + 18, 9)
-        .WithLeft(MODEL_SHIELD + 14, 9)
-        .WithBlend(1, 1.0f);
-    definitions[75] = MonsterDefinition(324, SpawnLoader::Monster, 54).WithScale(1.0f).WithInitializer(InitializeMonster73);
-    definitions[77] = MonsterDefinition(325, SpawnLoader::Monster, 55)
-        .WithExtraResource(56)
-        .WithScale(1.0f)
-        .WithInitializer(InitializeMonster77);
-    definitions[78] = MonsterDefinition(289, SpawnLoader::Monster, 19).WithScale(0.8f).WithRight(MODEL_AXE, 9);
-    definitions[79] = MonsterDefinition(301, SpawnLoader::Monster, 31).WithScale(0.9f);
-    definitions[80] = MonsterDefinition(306, SpawnLoader::Monster, 36).WithScale(1.4f).WithRight(MODEL_STAFF + 7, -1, 63);
-    definitions[81] = MonsterDefinition(304, SpawnLoader::Monster, 34).WithScale(1.0f);
-    definitions[82] = MonsterDefinition(312, SpawnLoader::Monster, 42)
-        .WithScale(1.8f)
-        .WithRight(MODEL_SWORD + 16, -1, 63)
-        .WithBlend(2, 1.0f)
-        .WithInitializer(InitializeMonsterJoints);
-    definitions[83] = MonsterDefinition(311, SpawnLoader::Monster, 41)
-        .WithScale(1.4f)
-        .WithRight(MODEL_BOW + 14, -1, 63)
-        .WithInitializer(InitializeMonsterJoints);
-    definitions[84] = MonsterDefinition(317, SpawnLoader::Monster, 47).WithScale(1.1f);
-    definitions[85] = MonsterDefinition(316, SpawnLoader::Monster, 46).WithScale(1.1f).WithLeft(MODEL_BOW + 3, 1);
-    definitions[86] = MonsterDefinition(329, SpawnLoader::Monster, 59).WithScale(1.0f).WithRight(MODEL_AXE + 8, 0).WithLeft(MODEL_AXE + 8, 0);
-    definitions[87] = MonsterDefinition(328, SpawnLoader::Monster, 58).WithScale(0.8f);
-    definitions[88] = MonsterDefinition(327, SpawnLoader::Monster, 57)
-        .WithScale(1.19f)
-        .WithRight(MODEL_MACE + 6)
-        .WithInitializer(InitializeMonster88);
-    definitions[89] = MonsterDefinition(332, SpawnLoader::Monster, 62).WithScale(1.2f).WithRight(MODEL_STAFF, 11);
-    definitions[90] = MonsterDefinition(317, SpawnLoader::Monster, 47).WithScale(1.1f);
-    definitions[91] = MonsterDefinition(316, SpawnLoader::Monster, 46).WithScale(1.1f).WithLeft(MODEL_BOW + 3, 1);
-    definitions[92] = MonsterDefinition(329, SpawnLoader::Monster, 59).WithScale(1.0f).WithRight(MODEL_AXE + 8, 0).WithLeft(MODEL_AXE + 8, 0);
-    definitions[93] = MonsterDefinition(328, SpawnLoader::Monster, 58).WithScale(0.8f);
-    definitions[94] = MonsterDefinition(327, SpawnLoader::Monster, 57)
-        .WithScale(1.19f)
-        .WithRight(MODEL_MACE + 6)
-        .WithInitializer(InitializeMonster88);
-    definitions[95] = MonsterDefinition(332, SpawnLoader::Monster, 62).WithScale(1.2f).WithRight(MODEL_STAFF, 11);
-    definitions[96] = MonsterDefinition(317, SpawnLoader::Monster, 47).WithScale(1.1f);
-    definitions[97] = MonsterDefinition(316, SpawnLoader::Monster, 46).WithScale(1.1f).WithLeft(MODEL_BOW + 3, 1);
-    definitions[98] = MonsterDefinition(329, SpawnLoader::Monster, 59).WithScale(1.0f).WithRight(MODEL_AXE + 8, 0).WithLeft(MODEL_AXE + 8, 0);
-    definitions[99] = MonsterDefinition(328, SpawnLoader::Monster, 58).WithScale(0.8f);
-    definitions[100] = MonsterDefinition(39, SpawnLoader::None);
-    definitions[101] = MonsterDefinition(40, SpawnLoader::None);
-    definitions[102] = MonsterDefinition(51, SpawnLoader::None);
-    definitions[103] = MonsterDefinition(25, SpawnLoader::None);
-    definitions[111] = MonsterDefinition(327, SpawnLoader::Monster, 57)
-        .WithScale(1.19f)
-        .WithRight(MODEL_MACE + 6)
-        .WithInitializer(InitializeMonster88);
-    definitions[112] = MonsterDefinition(332, SpawnLoader::Monster, 62).WithScale(1.2f).WithRight(MODEL_STAFF, 11);
-    definitions[113] = MonsterDefinition(317, SpawnLoader::Monster, 47).WithScale(1.1f);
-    definitions[114] = MonsterDefinition(316, SpawnLoader::Monster, 46).WithScale(1.1f).WithLeft(MODEL_BOW + 3, 1);
-    definitions[115] = MonsterDefinition(329, SpawnLoader::Monster, 59).WithScale(1.0f).WithRight(MODEL_AXE + 8, 0).WithLeft(MODEL_AXE + 8, 0);
-    definitions[116] = MonsterDefinition(328, SpawnLoader::Monster, 58).WithScale(0.8f);
-    definitions[117] = MonsterDefinition(327, SpawnLoader::Monster, 57)
-        .WithScale(1.19f)
-        .WithRight(MODEL_MACE + 6)
-        .WithInitializer(InitializeMonster88);
-    definitions[118] = MonsterDefinition(332, SpawnLoader::Monster, 62).WithScale(1.2f).WithRight(MODEL_STAFF, 11);
-    definitions[119] = MonsterDefinition(317, SpawnLoader::Monster, 47).WithScale(1.1f);
-    definitions[120] = MonsterDefinition(316, SpawnLoader::Monster, 46).WithScale(1.1f).WithLeft(MODEL_BOW + 3, 1);
-    definitions[121] = MonsterDefinition(329, SpawnLoader::Monster, 59).WithScale(1.0f).WithRight(MODEL_AXE + 8, 0).WithLeft(MODEL_AXE + 8, 0);
-    definitions[122] = MonsterDefinition(328, SpawnLoader::Monster, 58).WithScale(0.8f);
-    definitions[123] = MonsterDefinition(327, SpawnLoader::Monster, 57)
-        .WithScale(1.19f)
-        .WithRight(MODEL_MACE + 6)
-        .WithInitializer(InitializeMonster88);
-    definitions[124] = MonsterDefinition(332, SpawnLoader::Monster, 62).WithScale(1.2f).WithRight(MODEL_STAFF, 11);
-    definitions[125] = MonsterDefinition(317, SpawnLoader::Monster, 47).WithScale(1.1f);
-    definitions[126] = MonsterDefinition(316, SpawnLoader::Monster, 46).WithScale(1.1f).WithLeft(MODEL_BOW + 3, 1);
-    definitions[127] = MonsterDefinition(329, SpawnLoader::Monster, 59).WithScale(1.0f).WithRight(MODEL_AXE + 8, 0).WithLeft(MODEL_AXE + 8, 0);
-    definitions[128] = MonsterDefinition(328, SpawnLoader::Monster, 58).WithScale(0.8f);
-    definitions[129] = MonsterDefinition(327, SpawnLoader::Monster, 57)
-        .WithScale(1.19f)
-        .WithRight(MODEL_MACE + 6)
-        .WithInitializer(InitializeMonster88);
-    definitions[130] = MonsterDefinition(332, SpawnLoader::Monster, 62).WithScale(1.2f).WithRight(MODEL_STAFF, 11);
-    definitions[131] = MonsterDefinition(331, SpawnLoader::Monster, 61).WithScale(0.8f).WithInitializer(InitializeMonster131);
-    definitions[132] = MonsterDefinition(330, SpawnLoader::Monster, 60).WithScale(0.8f).WithInitializer(InitializeMonster131);
-    definitions[133] = MonsterDefinition(330, SpawnLoader::Monster, 60).WithScale(0.8f).WithInitializer(InitializeMonster131);
-    definitions[134] = MonsterDefinition(330, SpawnLoader::Monster, 60).WithScale(0.8f).WithInitializer(InitializeMonster131);
-    definitions[150] = MonsterDefinition(302, SpawnLoader::Monster, 32).WithScale(0.12f);
-    definitions[151] = MonsterDefinition(310, SpawnLoader::Monster, 40).WithScale(1.3f).WithLeft(MODEL_BOW + 14);
-    definitions[200] = MonsterDefinition(236, SpawnLoader::None).WithScale(1.8f).WithBlend(2).WithState446(1);
-    definitions[230] = MonsterDefinition(336, SpawnLoader::Npc, 336).WithInitializer(InitializeMonster230);
-    definitions[231] = MonsterDefinition(377, SpawnLoader::Npc, 377);
-    definitions[232] = MonsterDefinition(375, SpawnLoader::Npc, 375).WithScale(1.0f).WithInitializer(InitializeMonster232);
-    definitions[233] = MonsterDefinition(376, SpawnLoader::Npc, 376).WithScale(1.0f).WithInitializer(InitializeMonster232);
-    definitions[234] = MonsterDefinition(289, SpawnLoader::Monster, 19)
-        .WithScale(1.5f)
-        .WithRight(MODEL_STAFF, 4)
-        .WithInitializer(InitializeMonster234);
-    definitions[235] = MonsterDefinition(374, SpawnLoader::Npc, 374).WithScale(1.0f).WithInitializer(InitializeMonster232);
-    definitions[236] = MonsterDefinition(390, SpawnLoader::Npc, 390)
-        .WithScale(1.0f)
-        .WithSubtype(207)
-        .WithState446(8)
-        .WithInitializer(InitializeMonster232);
-    definitions[237] = MonsterDefinition(349, SpawnLoader::Npc, 349);
-    definitions[238] = MonsterDefinition(348, SpawnLoader::Npc, 348).WithBlend(1);
-    definitions[239] = MonsterDefinition(347, SpawnLoader::Npc, 347);
-    definitions[240] = MonsterDefinition(346, SpawnLoader::Npc, 346);
-    definitions[241] = MonsterDefinition(345, SpawnLoader::Npc, 345);
-    definitions[242] = MonsterDefinition(343, SpawnLoader::Npc, 343).WithBlend(1).WithInitializer(InitializeMonster242);
-    definitions[243] = MonsterDefinition(344, SpawnLoader::Npc, 344);
-    definitions[244] = MonsterDefinition(340, SpawnLoader::Npc, 340);
-    definitions[245] = MonsterDefinition(342, SpawnLoader::Npc, 342);
-    definitions[246] = MonsterDefinition(341, SpawnLoader::Npc, 341);
-    definitions[247] = MonsterDefinition(390, SpawnLoader::None)
-        .WithRight(MODEL_BOW + 11)
-        .WithLeft(MODEL_BOW + 7)
-        .WithInitializer(InitializeMonster247);
-    definitions[248] = MonsterDefinition(336, SpawnLoader::Npc, 336).WithInitializer(InitializeMonster248);
-    definitions[249] = MonsterDefinition(390, SpawnLoader::None).WithRight(MODEL_SPEAR + 7).WithInitializer(InitializeMonster247);
-    definitions[250] = MonsterDefinition(336, SpawnLoader::Npc, 336).WithInitializer(InitializeMonster250);
-    definitions[251] = MonsterDefinition(338, SpawnLoader::Npc, 338).WithScale(0.95f);
-    definitions[253] = MonsterDefinition(337, SpawnLoader::Npc, 337).WithInitializer(InitializeMonster253);
-    definitions[254] = MonsterDefinition(339, SpawnLoader::Npc, 339);
-    definitions[255] = MonsterDefinition(335, SpawnLoader::Npc, 335).WithInitializer(InitializeMonster255);
-    return definitions;
+    MonsterDef_Init(&definitions[0], 270, SL_Monster, 0);
+    definitions[0].Scale = 0.8f;
+    definitions[0].Right = MODEL_AXE + 6; definitions[0].RightLevel = -1; definitions[0].RightExcellent = -1;
+    definitions[0].HiddenMesh = 0;
+    MonsterDef_Init(&definitions[1], 271, SL_Monster, 1);
+    definitions[1].Scale = 0.85f;
+    definitions[1].Right = MODEL_SWORD + 4; definitions[1].RightLevel = -1; definitions[1].RightExcellent = -1;
+    definitions[1].HiddenMesh = 0;
+    MonsterDef_Init(&definitions[2], 272, SL_Monster, 2);
+    definitions[2].Scale = 0.5f;
+    MonsterDef_Init(&definitions[3], 279, SL_Monster, 9);
+    definitions[3].Scale = 0.4f;
+    MonsterDef_Init(&definitions[4], 270, SL_Monster, 0);
+    definitions[4].Scale = 1.15f;
+    definitions[4].Right = MODEL_SPEAR + 7; definitions[4].RightLevel = -1; definitions[4].RightExcellent = -1;
+    definitions[4].State446 = 1;
+    MonsterDef_Init(&definitions[5], 271, SL_Monster, 1);
+    definitions[5].Scale = 1.1f;
+    definitions[5].Right = MODEL_SWORD + 7; definitions[5].RightLevel = -1; definitions[5].RightExcellent = -1;
+    definitions[5].Left = MODEL_SHIELD + 9; definitions[5].LeftLevel = -1;
+    definitions[5].HiddenMesh = 1;
+    definitions[5].State446 = 1;
+    MonsterDef_Init(&definitions[6], 274, SL_Monster, 4);
+    definitions[6].Scale = 0.85f;
+    definitions[6].Right = MODEL_STAFF + 2; definitions[6].RightLevel = -1; definitions[6].RightExcellent = -1;
+    MonsterDef_Init(&definitions[7], 275, SL_Monster, 5);
+    definitions[7].Scale = 1.6f;
+    definitions[7].Right = MODEL_AXE + 2; definitions[7].RightLevel = -1; definitions[7].RightExcellent = -1;
+    definitions[7].Left = MODEL_AXE + 2; definitions[7].LeftLevel = -1;
+    MonsterDef_Init(&definitions[8], 270, SL_Monster, 0);
+    definitions[8].Scale = 1.0f;
+    definitions[8].Right = MODEL_SPEAR + 8; definitions[8].RightLevel = -1; definitions[8].RightExcellent = -1;
+    definitions[8].State446 = 2;
+    definitions[8].Initialize = InitializeMonster8;
+    MonsterDef_Init(&definitions[9], 274, SL_Monster, 4);
+    definitions[9].Scale = 1.1f;
+    definitions[9].Right = MODEL_STAFF + 3; definitions[9].RightLevel = -1; definitions[9].RightExcellent = -1;
+    definitions[9].State446 = 1;
+    MonsterDef_Init(&definitions[10], 273, SL_Monster, 3);
+    definitions[10].Scale = 0.8f;
+    definitions[10].Right = MODEL_SWORD + 13; definitions[10].RightLevel = -1; definitions[10].RightExcellent = -1;
+    definitions[10].State446 = 1;
+    MonsterDef_Init(&definitions[11], 277, SL_Monster, 7);
+    definitions[11].Flag766 = 1;
+    definitions[11].Initialize = InitializeMonster11;
+    MonsterDef_Init(&definitions[12], 276, SL_Monster, 6);
+    definitions[12].Scale = 0.6f;
+    MonsterDef_Init(&definitions[13], 278, SL_Monster, 8);
+    definitions[13].Scale = 1.1f;
+    definitions[13].Right = MODEL_STAFF + 2; definitions[13].RightLevel = -1; definitions[13].RightExcellent = -1;
+    MonsterDef_Init(&definitions[14], 390, SL_None);
+    definitions[14].Scale = 0.95f;
+    definitions[14].Right = MODEL_SWORD + 6; definitions[14].RightLevel = -1; definitions[14].RightExcellent = -1;
+    definitions[14].Left = MODEL_SHIELD + 4; definitions[14].LeftLevel = -1;
+    definitions[14].Subtype = 206;
+    definitions[14].Flag766 = 1;
+    MonsterDef_Init(&definitions[15], 390, SL_None);
+    definitions[15].Scale = 1.1f;
+    definitions[15].Left = MODEL_BOW + 2; definitions[15].LeftLevel = -1;
+    definitions[15].Subtype = 207;
+    definitions[15].State446 = 1;
+    definitions[15].Flag766 = 1;
+    MonsterDef_Init(&definitions[16], 390, SL_None);
+    definitions[16].Scale = 1.2f;
+    definitions[16].Right = MODEL_AXE + 3; definitions[16].RightLevel = -1; definitions[16].RightExcellent = -1;
+    definitions[16].Left = MODEL_SHIELD + 6; definitions[16].LeftLevel = -1;
+    definitions[16].Subtype = 208;
+    definitions[16].State446 = 1;
+    definitions[16].Flag766 = 1;
+    MonsterDef_Init(&definitions[17], 280, SL_Monster, 10);
+    definitions[17].Right = MODEL_AXE + 8; definitions[17].RightLevel = -1; definitions[17].RightExcellent = -1;
+    MonsterDef_Init(&definitions[18], 281, SL_Monster, 11);
+    definitions[18].Scale = 1.5f;
+    definitions[18].Right = MODEL_STAFF + 4; definitions[18].RightLevel = -1; definitions[18].RightExcellent = -1;
+    definitions[18].BlendMesh = 1; definitions[18].BlendLight = 1.0f;
+    MonsterDef_Init(&definitions[19], 282, SL_Monster, 12);
+    definitions[19].Scale = 1.1f;
+    MonsterDef_Init(&definitions[20], 283, SL_Monster, 13);
+    definitions[20].Scale = 1.4f;
+    MonsterDef_Init(&definitions[21], 284, SL_Monster, 14);
+    definitions[21].Scale = 0.95f;
+    MonsterDef_Init(&definitions[22], 285, SL_Monster, 15);
+    definitions[22].BlendMesh = 0; definitions[22].BlendLight = 1.0f;
+    MonsterDef_Init(&definitions[23], 286, SL_Monster, 16);
+    definitions[23].Scale = 1.15f;
+    definitions[23].Right = MODEL_AXE + 7; definitions[23].RightLevel = -1; definitions[23].RightExcellent = -1;
+    definitions[23].Left = MODEL_SHIELD + 10; definitions[23].LeftLevel = -1;
+    MonsterDef_Init(&definitions[24], 287, SL_Monster, 17);
+    MonsterDef_Init(&definitions[25], 288, SL_Monster, 18);
+    definitions[25].Scale = 1.1f;
+    definitions[25].Right = MODEL_STAFF + 1; definitions[25].RightLevel = -1; definitions[25].RightExcellent = -1;
+    definitions[25].BlendMesh = 2; definitions[25].BlendLight = 1.0f;
+    definitions[25].State446 = 3;
+    definitions[25].Initialize = InitializeMonster25;
+    MonsterDef_Init(&definitions[26], 289, SL_Monster, 19);
+    definitions[26].Scale = 0.8f;
+    definitions[26].Right = MODEL_AXE; definitions[26].RightLevel = -1; definitions[26].RightExcellent = -1;
+    MonsterDef_Init(&definitions[27], 290, SL_Monster, 20);
+    definitions[27].Scale = 1.1f;
+    MonsterDef_Init(&definitions[28], 291, SL_Monster, 21);
+    definitions[28].Scale = 0.8f;
+    definitions[28].Right = MODEL_SPEAR + 1; definitions[28].RightLevel = -1; definitions[28].RightExcellent = -1;
+    definitions[28].BlendMesh = 1; definitions[28].BlendLight = -1.0f;
+    MonsterDef_Init(&definitions[29], 292, SL_Monster, 22);
+    definitions[29].Scale = 0.95f;
+    definitions[29].Right = MODEL_BOW + 10; definitions[29].RightLevel = -1; definitions[29].RightExcellent = -1;
+    MonsterDef_Init(&definitions[30], 293, SL_Monster, 23);
+    definitions[30].Scale = 0.75f;
+    MonsterDef_Init(&definitions[31], 294, SL_Monster, 24);
+    definitions[31].Scale = 1.3f;
+    definitions[31].Right = MODEL_SWORD + 8; definitions[31].RightLevel = -1; definitions[31].RightExcellent = -1;
+    definitions[31].Left = MODEL_SWORD + 8; definitions[31].LeftLevel = -1;
+    MonsterDef_Init(&definitions[32], 295, SL_Monster, 25);
+    MonsterDef_Init(&definitions[33], 289, SL_Monster, 19);
+    definitions[33].Scale = 1.2f;
+    definitions[33].Right = MODEL_MACE + 1; definitions[33].RightLevel = -1; definitions[33].RightExcellent = -1;
+    definitions[33].Left = MODEL_SHIELD + 1; definitions[33].LeftLevel = -1;
+    definitions[33].State446 = 1;
+    MonsterDef_Init(&definitions[34], 390, SL_None);
+    definitions[34].Right = MODEL_STAFF + 5; definitions[34].RightLevel = -1; definitions[34].RightExcellent = -1;
+    definitions[34].Left = MODEL_SHIELD + 14; definitions[34].LeftLevel = -1;
+    definitions[34].Initialize = InitializeMonster34;
+    MonsterDef_Init(&definitions[35], 281, SL_Monster, 11);
+    definitions[35].Scale = 1.3f;
+    definitions[35].Right = MODEL_AXE + 8; definitions[35].RightLevel = -1; definitions[35].RightExcellent = -1;
+    definitions[35].Left = MODEL_AXE + 8; definitions[35].LeftLevel = -1;
+    definitions[35].BlendMesh = 1; definitions[35].BlendLight = 1.0f;
+    definitions[35].State446 = 2;
+    MonsterDef_Init(&definitions[36], 298, SL_Monster, 28);
+    definitions[36].Scale = 1.2f;
+    MonsterDef_Init(&definitions[37], 296, SL_Monster, 26);
+    definitions[37].Scale = 1.1f;
+    MonsterDef_Init(&definitions[38], 297, SL_Monster, 27);
+    definitions[38].Scale = 1.6f;
+    definitions[38].Right = MODEL_SPEAR + 9; definitions[38].RightLevel = 9; definitions[38].RightExcellent = -1;
+    MonsterDef_Init(&definitions[39], 298, SL_Monster, 28);
+    definitions[39].Scale = 1.2f;
+    definitions[39].State446 = 1;
+    MonsterDef_Init(&definitions[40], 299, SL_Monster, 29);
+    definitions[40].Scale = 1.3f;
+    definitions[40].Right = MODEL_SWORD + 14; definitions[40].RightLevel = -1; definitions[40].RightExcellent = -1;
+    MonsterDef_Init(&definitions[41], 300, SL_Monster, 30);
+    definitions[41].Scale = 1.1f;
+    definitions[41].Right = MODEL_MACE + 3; definitions[41].RightLevel = -1; definitions[41].RightExcellent = -1;
+    MonsterDef_Init(&definitions[42], 301, SL_Monster, 31);
+    definitions[42].Scale = 1.3f;
+    definitions[42].Initialize = InitializeMonster42;
+    MonsterDef_Init(&definitions[43], 272, SL_Monster, 2);
+    definitions[43].Scale = 0.7f;
+    MonsterDef_Init(&definitions[44], 301, SL_Monster, 31);
+    definitions[44].Scale = 0.9f;
+    MonsterDef_Init(&definitions[45], 303, SL_Monster, 33);
+    definitions[45].Scale = 0.6f;
+    MonsterDef_Init(&definitions[46], 304, SL_Monster, 34);
+    definitions[46].Scale = 1.0f;
+    MonsterDef_Init(&definitions[47], 305, SL_Monster, 35);
+    definitions[47].Scale = 1.1f;
+    definitions[47].Right = MODEL_BOW + 13; definitions[47].RightLevel = -1; definitions[47].RightExcellent = -1;
+    definitions[47].BlendMesh = 0; definitions[47].BlendLight = 1.0f;
+    MonsterDef_Init(&definitions[48], 306, SL_Monster, 36);
+    definitions[48].Scale = 1.4f;
+    definitions[48].Right = MODEL_STAFF + 6; definitions[48].RightLevel = -1; definitions[48].RightExcellent = -1;
+    MonsterDef_Init(&definitions[49], 307, SL_Monster, 37);
+    definitions[49].Scale = 1.0f;
+    definitions[49].BlendMesh = 5; definitions[49].BlendLight = 0.0f;
+    MonsterDef_Init(&definitions[50], 308, SL_Monster, 38);
+    definitions[50].Scale = 1.8f;
+    MonsterDef_Init(&definitions[51], 303, SL_Monster, 33);
+    definitions[51].Scale = 1.0f;
+    definitions[51].State446 = 1;
+    MonsterDef_Init(&definitions[52], 305, SL_Monster, 35);
+    definitions[52].Scale = 1.4f;
+    definitions[52].Right = MODEL_BOW + 13; definitions[52].RightLevel = -1; definitions[52].RightExcellent = -1;
+    MonsterDef_Init(&definitions[53], 309, SL_Monster, 39);
+    definitions[53].Scale = 1.8f;
+    definitions[53].BlendMesh = 2; definitions[53].BlendLight = 1.0f;
+    definitions[53].Initialize = InitializeMonsterJoints;
+    MonsterDef_Init(&definitions[54], 310, SL_Monster, 40);
+    definitions[54].Scale = 1.1f;
+    definitions[54].Left = MODEL_BOW + 14; definitions[54].LeftLevel = -1;
+    MonsterDef_Init(&definitions[55], 390, SL_None);
+    definitions[55].Scale = 1.4f;
+    definitions[55].Right = MODEL_SPEAR + 9; definitions[55].RightLevel = -1; definitions[55].RightExcellent = -1;
+    definitions[55].Subtype = 206;
+    definitions[55].State446 = 1;
+    definitions[55].Flag766 = 1;
+    MonsterDef_Init(&definitions[56], 390, SL_None);
+    definitions[56].Scale = 0.8f;
+    definitions[56].Right = MODEL_SPEAR + 8; definitions[56].RightLevel = -1; definitions[56].RightExcellent = -1;
+    definitions[56].Subtype = 206;
+    definitions[56].Flag766 = 1;
+    MonsterDef_Init(&definitions[57], 311, SL_Monster, 41);
+    definitions[57].Scale = 1.4f;
+    definitions[57].Right = MODEL_BOW + 14; definitions[57].RightLevel = -1; definitions[57].RightExcellent = -1;
+    definitions[57].Initialize = InitializeMonsterJoints;
+    MonsterDef_Init(&definitions[58], 312, SL_Monster, 42);
+    definitions[58].Scale = 1.8f;
+    definitions[58].Right = MODEL_SWORD + 16; definitions[58].RightLevel = -1; definitions[58].RightExcellent = -1;
+    definitions[58].BlendMesh = 2; definitions[58].BlendLight = 1.0f;
+    definitions[58].Initialize = InitializeMonsterJoints;
+    MonsterDef_Init(&definitions[59], 312, SL_Monster, 42);
+    definitions[59].Scale = 2.1f;
+    definitions[59].Right = MODEL_STAFF + 8; definitions[59].RightLevel = -1; definitions[59].RightExcellent = -1;
+    definitions[59].BlendMesh = 2; definitions[59].BlendLight = 1.0f;
+    definitions[59].Subtype = 1;
+    definitions[59].Initialize = InitializeMonsterJoints;
+    MonsterDef_Init(&definitions[60], 313, SL_Monster, 43);
+    definitions[60].Scale = 2.2f;
+    definitions[60].Initialize = InitializeMonsterJoints;
+    MonsterDef_Init(&definitions[61], 314, SL_Monster, 44);
+    definitions[61].Scale = 1.5f;
+    definitions[61].Initialize = InitializeMonsterJoints;
+    MonsterDef_Init(&definitions[62], 315, SL_Monster, 45);
+    definitions[62].Scale = 1.5f;
+    definitions[62].Initialize = InitializeMonsterJoints;
+    MonsterDef_Init(&definitions[63], 314, SL_Monster, 44);
+    definitions[63].Scale = 1.9f;
+    definitions[63].BlendMesh = -2; definitions[63].BlendLight = 1.0f;
+    definitions[63].Initialize = InitializeMonsterJoints;
+    MonsterDef_Init(&definitions[64], 316, SL_Monster, 46);
+    definitions[64].Scale = 1.2f;
+    definitions[64].Left = MODEL_BOW + 3; definitions[64].LeftLevel = 3;
+    MonsterDef_Init(&definitions[65], 317, SL_Monster, 47);
+    definitions[65].Scale = 1.3f;
+    MonsterDef_Init(&definitions[66], 318, SL_Monster, 48);
+    definitions[66].Scale = 1.7f;
+    MonsterDef_Init(&definitions[67], 297, SL_Monster, 27);
+    definitions[67].Scale = 1.6f;
+    definitions[67].Right = MODEL_SPEAR + 9; definitions[67].RightLevel = 9; definitions[67].RightExcellent = -1;
+    MonsterDef_Init(&definitions[68], 319, SL_Monster, 49);
+    definitions[68].Scale = 1.4f;
+    MonsterDef_Init(&definitions[69], 320, SL_Monster, 50);
+    definitions[69].Scale = 1.0f;
+    definitions[69].BlendMesh = 0; definitions[69].BlendLight = -1.0f;
+    MonsterDef_Init(&definitions[70], 321, SL_Monster, 51);
+    definitions[70].Scale = 1.3f;
+    definitions[70].BlendMesh = -2; definitions[70].BlendLight = 1.0f;
+    MonsterDef_Init(&definitions[71], 322, SL_Monster, 52);
+    definitions[71].Scale = 1.1f;
+    definitions[71].Right = MODEL_SWORD + 18; definitions[71].RightLevel = 5; definitions[71].RightExcellent = -1;
+    definitions[71].Left = MODEL_SHIELD + 14; definitions[71].LeftLevel = 0;
+    definitions[71].BlendMesh = 1; definitions[71].BlendLight = 1.0f;
+    MonsterDef_Init(&definitions[72], 323, SL_Monster, 53);
+    definitions[72].Scale = 1.45f;
+    definitions[72].Right = MODEL_SWORD + 17; definitions[72].RightLevel = 5; definitions[72].RightExcellent = -1;
+    MonsterDef_Init(&definitions[73], 324, SL_Monster, 54);
+    definitions[73].Scale = 0.8f;
+    definitions[73].Initialize = InitializeMonster73;
+    MonsterDef_Init(&definitions[74], 322, SL_Monster, 52);
+    definitions[74].Scale = 1.3f;
+    definitions[74].Right = MODEL_SWORD + 18; definitions[74].RightLevel = 9; definitions[74].RightExcellent = -1;
+    definitions[74].Left = MODEL_SHIELD + 14; definitions[74].LeftLevel = 9;
+    definitions[74].BlendMesh = 1; definitions[74].BlendLight = 1.0f;
+    MonsterDef_Init(&definitions[75], 324, SL_Monster, 54);
+    definitions[75].Scale = 1.0f;
+    definitions[75].Initialize = InitializeMonster73;
+    MonsterDef_Init(&definitions[77], 325, SL_Monster, 55);
+    definitions[77].ExtraResource = 56;
+    definitions[77].Scale = 1.0f;
+    definitions[77].Initialize = InitializeMonster77;
+    MonsterDef_Init(&definitions[78], 289, SL_Monster, 19);
+    definitions[78].Scale = 0.8f;
+    definitions[78].Right = MODEL_AXE; definitions[78].RightLevel = 9; definitions[78].RightExcellent = -1;
+    MonsterDef_Init(&definitions[79], 301, SL_Monster, 31);
+    definitions[79].Scale = 0.9f;
+    MonsterDef_Init(&definitions[80], 306, SL_Monster, 36);
+    definitions[80].Scale = 1.4f;
+    definitions[80].Right = MODEL_STAFF + 7; definitions[80].RightLevel = -1; definitions[80].RightExcellent = 63;
+    MonsterDef_Init(&definitions[81], 304, SL_Monster, 34);
+    definitions[81].Scale = 1.0f;
+    MonsterDef_Init(&definitions[82], 312, SL_Monster, 42);
+    definitions[82].Scale = 1.8f;
+    definitions[82].Right = MODEL_SWORD + 16; definitions[82].RightLevel = -1; definitions[82].RightExcellent = 63;
+    definitions[82].BlendMesh = 2; definitions[82].BlendLight = 1.0f;
+    definitions[82].Initialize = InitializeMonsterJoints;
+    MonsterDef_Init(&definitions[83], 311, SL_Monster, 41);
+    definitions[83].Scale = 1.4f;
+    definitions[83].Right = MODEL_BOW + 14; definitions[83].RightLevel = -1; definitions[83].RightExcellent = 63;
+    definitions[83].Initialize = InitializeMonsterJoints;
+    MonsterDef_Init(&definitions[84], 317, SL_Monster, 47);
+    definitions[84].Scale = 1.1f;
+    MonsterDef_Init(&definitions[85], 316, SL_Monster, 46);
+    definitions[85].Scale = 1.1f;
+    definitions[85].Left = MODEL_BOW + 3; definitions[85].LeftLevel = 1;
+    MonsterDef_Init(&definitions[86], 329, SL_Monster, 59);
+    definitions[86].Scale = 1.0f;
+    definitions[86].Right = MODEL_AXE + 8; definitions[86].RightLevel = 0; definitions[86].RightExcellent = -1;
+    definitions[86].Left = MODEL_AXE + 8; definitions[86].LeftLevel = 0;
+    MonsterDef_Init(&definitions[87], 328, SL_Monster, 58);
+    definitions[87].Scale = 0.8f;
+    MonsterDef_Init(&definitions[88], 327, SL_Monster, 57);
+    definitions[88].Scale = 1.19f;
+    definitions[88].Right = MODEL_MACE + 6; definitions[88].RightLevel = -1; definitions[88].RightExcellent = -1;
+    definitions[88].Initialize = InitializeMonster88;
+    MonsterDef_Init(&definitions[89], 332, SL_Monster, 62);
+    definitions[89].Scale = 1.2f;
+    definitions[89].Right = MODEL_STAFF; definitions[89].RightLevel = 11; definitions[89].RightExcellent = -1;
+    MonsterDef_Init(&definitions[90], 317, SL_Monster, 47);
+    definitions[90].Scale = 1.1f;
+    MonsterDef_Init(&definitions[91], 316, SL_Monster, 46);
+    definitions[91].Scale = 1.1f;
+    definitions[91].Left = MODEL_BOW + 3; definitions[91].LeftLevel = 1;
+    MonsterDef_Init(&definitions[92], 329, SL_Monster, 59);
+    definitions[92].Scale = 1.0f;
+    definitions[92].Right = MODEL_AXE + 8; definitions[92].RightLevel = 0; definitions[92].RightExcellent = -1;
+    definitions[92].Left = MODEL_AXE + 8; definitions[92].LeftLevel = 0;
+    MonsterDef_Init(&definitions[93], 328, SL_Monster, 58);
+    definitions[93].Scale = 0.8f;
+    MonsterDef_Init(&definitions[94], 327, SL_Monster, 57);
+    definitions[94].Scale = 1.19f;
+    definitions[94].Right = MODEL_MACE + 6; definitions[94].RightLevel = -1; definitions[94].RightExcellent = -1;
+    definitions[94].Initialize = InitializeMonster88;
+    MonsterDef_Init(&definitions[95], 332, SL_Monster, 62);
+    definitions[95].Scale = 1.2f;
+    definitions[95].Right = MODEL_STAFF; definitions[95].RightLevel = 11; definitions[95].RightExcellent = -1;
+    MonsterDef_Init(&definitions[96], 317, SL_Monster, 47);
+    definitions[96].Scale = 1.1f;
+    MonsterDef_Init(&definitions[97], 316, SL_Monster, 46);
+    definitions[97].Scale = 1.1f;
+    definitions[97].Left = MODEL_BOW + 3; definitions[97].LeftLevel = 1;
+    MonsterDef_Init(&definitions[98], 329, SL_Monster, 59);
+    definitions[98].Scale = 1.0f;
+    definitions[98].Right = MODEL_AXE + 8; definitions[98].RightLevel = 0; definitions[98].RightExcellent = -1;
+    definitions[98].Left = MODEL_AXE + 8; definitions[98].LeftLevel = 0;
+    MonsterDef_Init(&definitions[99], 328, SL_Monster, 58);
+    definitions[99].Scale = 0.8f;
+    MonsterDef_Init(&definitions[100], 39, SL_None);
+    MonsterDef_Init(&definitions[101], 40, SL_None);
+    MonsterDef_Init(&definitions[102], 51, SL_None);
+    MonsterDef_Init(&definitions[103], 25, SL_None);
+    MonsterDef_Init(&definitions[111], 327, SL_Monster, 57);
+    definitions[111].Scale = 1.19f;
+    definitions[111].Right = MODEL_MACE + 6; definitions[111].RightLevel = -1; definitions[111].RightExcellent = -1;
+    definitions[111].Initialize = InitializeMonster88;
+    MonsterDef_Init(&definitions[112], 332, SL_Monster, 62);
+    definitions[112].Scale = 1.2f;
+    definitions[112].Right = MODEL_STAFF; definitions[112].RightLevel = 11; definitions[112].RightExcellent = -1;
+    MonsterDef_Init(&definitions[113], 317, SL_Monster, 47);
+    definitions[113].Scale = 1.1f;
+    MonsterDef_Init(&definitions[114], 316, SL_Monster, 46);
+    definitions[114].Scale = 1.1f;
+    definitions[114].Left = MODEL_BOW + 3; definitions[114].LeftLevel = 1;
+    MonsterDef_Init(&definitions[115], 329, SL_Monster, 59);
+    definitions[115].Scale = 1.0f;
+    definitions[115].Right = MODEL_AXE + 8; definitions[115].RightLevel = 0; definitions[115].RightExcellent = -1;
+    definitions[115].Left = MODEL_AXE + 8; definitions[115].LeftLevel = 0;
+    MonsterDef_Init(&definitions[116], 328, SL_Monster, 58);
+    definitions[116].Scale = 0.8f;
+    MonsterDef_Init(&definitions[117], 327, SL_Monster, 57);
+    definitions[117].Scale = 1.19f;
+    definitions[117].Right = MODEL_MACE + 6; definitions[117].RightLevel = -1; definitions[117].RightExcellent = -1;
+    definitions[117].Initialize = InitializeMonster88;
+    MonsterDef_Init(&definitions[118], 332, SL_Monster, 62);
+    definitions[118].Scale = 1.2f;
+    definitions[118].Right = MODEL_STAFF; definitions[118].RightLevel = 11; definitions[118].RightExcellent = -1;
+    MonsterDef_Init(&definitions[119], 317, SL_Monster, 47);
+    definitions[119].Scale = 1.1f;
+    MonsterDef_Init(&definitions[120], 316, SL_Monster, 46);
+    definitions[120].Scale = 1.1f;
+    definitions[120].Left = MODEL_BOW + 3; definitions[120].LeftLevel = 1;
+    MonsterDef_Init(&definitions[121], 329, SL_Monster, 59);
+    definitions[121].Scale = 1.0f;
+    definitions[121].Right = MODEL_AXE + 8; definitions[121].RightLevel = 0; definitions[121].RightExcellent = -1;
+    definitions[121].Left = MODEL_AXE + 8; definitions[121].LeftLevel = 0;
+    MonsterDef_Init(&definitions[122], 328, SL_Monster, 58);
+    definitions[122].Scale = 0.8f;
+    MonsterDef_Init(&definitions[123], 327, SL_Monster, 57);
+    definitions[123].Scale = 1.19f;
+    definitions[123].Right = MODEL_MACE + 6; definitions[123].RightLevel = -1; definitions[123].RightExcellent = -1;
+    definitions[123].Initialize = InitializeMonster88;
+    MonsterDef_Init(&definitions[124], 332, SL_Monster, 62);
+    definitions[124].Scale = 1.2f;
+    definitions[124].Right = MODEL_STAFF; definitions[124].RightLevel = 11; definitions[124].RightExcellent = -1;
+    MonsterDef_Init(&definitions[125], 317, SL_Monster, 47);
+    definitions[125].Scale = 1.1f;
+    MonsterDef_Init(&definitions[126], 316, SL_Monster, 46);
+    definitions[126].Scale = 1.1f;
+    definitions[126].Left = MODEL_BOW + 3; definitions[126].LeftLevel = 1;
+    MonsterDef_Init(&definitions[127], 329, SL_Monster, 59);
+    definitions[127].Scale = 1.0f;
+    definitions[127].Right = MODEL_AXE + 8; definitions[127].RightLevel = 0; definitions[127].RightExcellent = -1;
+    definitions[127].Left = MODEL_AXE + 8; definitions[127].LeftLevel = 0;
+    MonsterDef_Init(&definitions[128], 328, SL_Monster, 58);
+    definitions[128].Scale = 0.8f;
+    MonsterDef_Init(&definitions[129], 327, SL_Monster, 57);
+    definitions[129].Scale = 1.19f;
+    definitions[129].Right = MODEL_MACE + 6; definitions[129].RightLevel = -1; definitions[129].RightExcellent = -1;
+    definitions[129].Initialize = InitializeMonster88;
+    MonsterDef_Init(&definitions[130], 332, SL_Monster, 62);
+    definitions[130].Scale = 1.2f;
+    definitions[130].Right = MODEL_STAFF; definitions[130].RightLevel = 11; definitions[130].RightExcellent = -1;
+    MonsterDef_Init(&definitions[131], 331, SL_Monster, 61);
+    definitions[131].Scale = 0.8f;
+    definitions[131].Initialize = InitializeMonster131;
+    MonsterDef_Init(&definitions[132], 330, SL_Monster, 60);
+    definitions[132].Scale = 0.8f;
+    definitions[132].Initialize = InitializeMonster131;
+    MonsterDef_Init(&definitions[133], 330, SL_Monster, 60);
+    definitions[133].Scale = 0.8f;
+    definitions[133].Initialize = InitializeMonster131;
+    MonsterDef_Init(&definitions[134], 330, SL_Monster, 60);
+    definitions[134].Scale = 0.8f;
+    definitions[134].Initialize = InitializeMonster131;
+    MonsterDef_Init(&definitions[150], 302, SL_Monster, 32);
+    definitions[150].Scale = 0.12f;
+    MonsterDef_Init(&definitions[151], 310, SL_Monster, 40);
+    definitions[151].Scale = 1.3f;
+    definitions[151].Left = MODEL_BOW + 14; definitions[151].LeftLevel = -1;
+    MonsterDef_Init(&definitions[200], 236, SL_None);
+    definitions[200].Scale = 1.8f;
+    definitions[200].BlendMesh = 2; definitions[200].BlendLight = -1.0f;
+    definitions[200].State446 = 1;
+    MonsterDef_Init(&definitions[230], 336, SL_Npc, 336);
+    definitions[230].Initialize = InitializeMonster230;
+    MonsterDef_Init(&definitions[231], 377, SL_Npc, 377);
+    MonsterDef_Init(&definitions[232], 375, SL_Npc, 375);
+    definitions[232].Scale = 1.0f;
+    definitions[232].Initialize = InitializeMonster232;
+    MonsterDef_Init(&definitions[233], 376, SL_Npc, 376);
+    definitions[233].Scale = 1.0f;
+    definitions[233].Initialize = InitializeMonster232;
+    MonsterDef_Init(&definitions[234], 289, SL_Monster, 19);
+    definitions[234].Scale = 1.5f;
+    definitions[234].Right = MODEL_STAFF; definitions[234].RightLevel = 4; definitions[234].RightExcellent = -1;
+    definitions[234].Initialize = InitializeMonster234;
+    MonsterDef_Init(&definitions[235], 374, SL_Npc, 374);
+    definitions[235].Scale = 1.0f;
+    definitions[235].Initialize = InitializeMonster232;
+    MonsterDef_Init(&definitions[236], 390, SL_Npc, 390);
+    definitions[236].Scale = 1.0f;
+    definitions[236].Subtype = 207;
+    definitions[236].State446 = 8;
+    definitions[236].Initialize = InitializeMonster232;
+    MonsterDef_Init(&definitions[237], 349, SL_Npc, 349);
+    MonsterDef_Init(&definitions[238], 348, SL_Npc, 348);
+    definitions[238].BlendMesh = 1; definitions[238].BlendLight = -1.0f;
+    MonsterDef_Init(&definitions[239], 347, SL_Npc, 347);
+    MonsterDef_Init(&definitions[240], 346, SL_Npc, 346);
+    MonsterDef_Init(&definitions[241], 345, SL_Npc, 345);
+    MonsterDef_Init(&definitions[242], 343, SL_Npc, 343);
+    definitions[242].BlendMesh = 1; definitions[242].BlendLight = -1.0f;
+    definitions[242].Initialize = InitializeMonster242;
+    MonsterDef_Init(&definitions[243], 344, SL_Npc, 344);
+    MonsterDef_Init(&definitions[244], 340, SL_Npc, 340);
+    MonsterDef_Init(&definitions[245], 342, SL_Npc, 342);
+    MonsterDef_Init(&definitions[246], 341, SL_Npc, 341);
+    MonsterDef_Init(&definitions[247], 390, SL_None);
+    definitions[247].Right = MODEL_BOW + 11; definitions[247].RightLevel = -1; definitions[247].RightExcellent = -1;
+    definitions[247].Left = MODEL_BOW + 7; definitions[247].LeftLevel = -1;
+    definitions[247].Initialize = InitializeMonster247;
+    MonsterDef_Init(&definitions[248], 336, SL_Npc, 336);
+    definitions[248].Initialize = InitializeMonster248;
+    MonsterDef_Init(&definitions[249], 390, SL_None);
+    definitions[249].Right = MODEL_SPEAR + 7; definitions[249].RightLevel = -1; definitions[249].RightExcellent = -1;
+    definitions[249].Initialize = InitializeMonster247;
+    MonsterDef_Init(&definitions[250], 336, SL_Npc, 336);
+    definitions[250].Initialize = InitializeMonster250;
+    MonsterDef_Init(&definitions[251], 338, SL_Npc, 338);
+    definitions[251].Scale = 0.95f;
+    MonsterDef_Init(&definitions[253], 337, SL_Npc, 337);
+    definitions[253].Initialize = InitializeMonster253;
+    MonsterDef_Init(&definitions[254], 339, SL_Npc, 339);
+    MonsterDef_Init(&definitions[255], 335, SL_Npc, 335);
+    definitions[255].Initialize = InitializeMonster255;
 }
-constexpr auto MonsterDefinitions = MakeMonsterDefinitions();
-constexpr MonsterDefinition DefaultMonsterDefinition{};
+static MonsterDefinition MonsterDefinitions[256];
+static const MonsterDefinition DefaultMonsterDefinition = {270, SL_Monster, 0, -1, 0.0f, -1,-1,-1,-1,-1, KeepSpawnValue,-1.0f,-1,KeepSpawnValue,-1,-1,nullptr};
+static int s_monsterDefsReady = 0;
 
 // IDA: CreateMonster (0x0045CCF0), escrituras comunes después de CreateCharacter.
 CHARACTER* CreateMonsterFromDefinition(const MonsterDefinition& def, int key, int x, int y)
 {
-    if (def.Loader == SpawnLoader::Monster) OpenMonsterModel(def.Resource);
-    else if (def.Loader == SpawnLoader::Npc) OpenNpc(def.Resource);
+    if (def.Loader == SL_Monster) OpenMonsterModel(def.Resource);
+    else if (def.Loader == SL_Npc) OpenNpc(def.Resource);
     if (def.ExtraResource >= 0) OpenMonsterModel(def.ExtraResource);
     CHARACTER* const c = CreateChar5(key, def.Model, x, y);
     if (def.Scale > 0.0f) AsCharacter(c)->Object.Scale = def.Scale;
@@ -1076,6 +1263,7 @@ using namespace pc_m0_1;
 char* __cdecl CreateMonster(unsigned int Type_, int PositionX, int PositionY,
                             int Key, int /*phantom_unused*/)
 {
+    if (!s_monsterDefsReady) { MakeMonsterDefinitions(MonsterDefinitions); s_monsterDefsReady = 1; }
     int Type = (int)Type_;
     BYTE* c = nullptr;
     int v8 = 0;
@@ -1098,7 +1286,7 @@ char* __cdecl CreateMonster(unsigned int Type_, int PositionX, int PositionY,
         return reinterpret_cast<char*>(c);
     }
 
-    const MonsterDefinition& definition = (Type_ < MonsterDefinitions.size())
+    const MonsterDefinition& definition = (Type_ < 256)
         ? MonsterDefinitions[Type_] : DefaultMonsterDefinition;
     c = reinterpret_cast<BYTE*>(CreateMonsterFromDefinition(definition, Key, PositionX, PositionY));
 
