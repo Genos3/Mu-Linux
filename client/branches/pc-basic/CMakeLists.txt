@@ -86,7 +86,6 @@ set(MU_SOURCES
     src/HeroVitals.cpp
     src/Player_InputTick.cpp
     src/Render_Frame.cpp
-    src/Net_Process.cpp
     src/Config.cpp
     src/UIState.cpp
     src/ClientText.cpp
@@ -112,24 +111,11 @@ set(MU_SOURCES
     src/FontFrontend.cpp
     src/MapManager.cpp
     src/ClientWndProc.cpp
-    src/Network.cpp
-    src/Reconnect.cpp
-    src/Ping.cpp
+    src/Net.cpp
     src/ServerCharacterStats.cpp
     src/Info.cpp
     src/HealthBar.cpp
-    src/Recv_Account.cpp
-    src/Recv_Character.cpp
-    src/Recv_Chat.cpp
-    src/Recv_Combat.cpp
-    src/Recv_Event.cpp
-    src/Recv_Guild.cpp
-    src/Recv_Item.cpp
-    src/Recv_Party.cpp
-    src/Recv_Quest.cpp
-    src/Recv_Trade.cpp
-    src/Recv_Viewport.cpp
-    src/Recv_World.cpp
+    src/Recv.cpp
     src/UserSettings.cpp
     src/MathLib.cpp
     src/Particle.cpp
@@ -151,17 +137,11 @@ set(MU_SOURCES
     src/Sprite.cpp
     src/Camera.cpp
     src/Entity_Render.cpp
-    src/Crypto.cpp
     src/Timer.cpp
     src/FrameLimiter.cpp
     src/GL_2D.cpp
     src/Effect_Tick.cpp
-    src/Net_Connect.cpp
-    src/Net_PacketSession.cpp
-    src/MuEmu.cpp
     src/PacketFrame.cpp
-    src/Net_Events.cpp
-    src/HWID.cpp
     src/Entity_Init.cpp
     src/Entity_MoveClient.cpp
     src/Character_Motion.cpp
@@ -183,7 +163,6 @@ set(MU_SOURCES
     src/Legacy_Runtime.cpp
     src/EntityName.cpp
     src/Entity_Lookup.cpp
-    src/Net_Disconnect.cpp
     src/Render_MatrixStack.cpp
     src/Scene_ObjectTick.cpp
     src/Particle_Legacy.cpp
@@ -192,7 +171,6 @@ set(MU_SOURCES
     src/Quest_Legacy.cpp
     src/SMD_Legacy.cpp
     src/UI_LegacyWidgets.cpp
-    src/Net_LegacyRuntime.cpp
     src/Scene_CharSelect_Nav.cpp
     src/Item_LegacyHelpers.cpp
     src/UI_DialogInterface.cpp
@@ -223,7 +201,6 @@ set(MU_SOURCES
     src/UI_LegacyWidgetSystem.cpp
     src/Render_LegacyTrails.cpp
     src/UI_LegacyGameHelpers.cpp
-    src/Net_LegacyAuth.cpp
     src/Font_LegacyFactory.cpp
     src/SMD_Parser.cpp
     src/CharacterEffects.cpp
@@ -239,7 +216,6 @@ set(MU_SOURCES
     src/Render_LegacyDamageNumbers.cpp
     src/GL_LegacyState.cpp
     src/BMD_LegacyLoading.cpp
-    src/Net_Bux.cpp
     src/Scene_EntityLifecycle.cpp
     src/Scene_OpenWorld.cpp
     src/Scene_AssetLoad.cpp
@@ -248,14 +224,7 @@ set(MU_SOURCES
     src/Render_WorldHelpers.cpp
     src/BMD_Load.cpp
     src/globals.cpp
-    src/Model_Items.cpp
-    src/Model_CustomAnim.cpp
-    src/Model_Monsters.cpp
-    src/Model_Players.cpp
-    src/Model_Effects.cpp
-    src/Model_Misc.cpp
-    src/Model_SkillEffects.cpp
-    src/Model_Gates.cpp
+    src/Model.cpp
     src/Combat.cpp
     src/Skills.cpp
     src/Skills_WizardElf.cpp
