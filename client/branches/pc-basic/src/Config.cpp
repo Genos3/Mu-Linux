@@ -1,3 +1,18 @@
+// Config.cpp — registry and config.ini loading (merged Config_Load + Config_TokenParser).
+
+#include "stdafx.h"
+#include <cstdlib>
+#include "ClientSettings.h"
+#include "Text.h"
+#include "IFileSystem.h"
+#include "Config.h"
+#include "MuEmu.h"
+#include "ServerConfig.h"
+#include "UserSettings.h"
+#include "SoundManager.h"
+#include "globals.h"
+#include "functions.h"
+
 // Config_Load.cpp
 // Config_Load @ 0x0041E0A0
 // Config_ReadServerAddr @ 0x0041E800
@@ -42,17 +57,6 @@
 //     SetByte(0x0041ED5E, 0xEB);  // Crack config.ini
 //     SetByte(0x0041EFB5, 0xEB);  // Crack gg init
 
-#include "stdafx.h"
-#include <cstdlib>
-#include "ClientSettings.h"
-#include "Text.h"
-#include "IFileSystem.h"
-#include "Config.h"
-#include "MuEmu.h"
-#include "ServerConfig.h"
-#include "UserSettings.h"
-#include "SoundManager.h"
-#include "globals.h"
 
 extern "C" void DbgLogPublic(const char* msg);
 
@@ -123,11 +127,11 @@ int Config_Load(void)
 
     // --- 4. Registry: HKCU\SOFTWARE\Webzen\Mu\Config ---
     Platform::InitialClientSettings initial;
-    std::memcpy(initial.username, SavedUsernameBuf, sizeof(initial.username));
+    memcpy(initial.username, SavedUsernameBuf, sizeof(initial.username));
     initial.sound = g_SoundOn; initial.music = gSound.GetMusicEnabled();
     initial.resolution = g_Resolution; initial.textOut = g_TextOut;
     Platform::GetClientSettings().ReadDefaults(initial, configPath);
-    std::memcpy(SavedUsernameBuf, initial.username, sizeof(initial.username));
+    memcpy(SavedUsernameBuf, initial.username, sizeof(initial.username));
     g_SoundOn = initial.sound; gSound.SetMusicEnabled(initial.music);
     g_Resolution = initial.resolution; g_TextOut = initial.textOut;
 
@@ -140,7 +144,7 @@ int Config_Load(void)
     {
         char value[16] = {};
         Platform::GetFileSystem().ReadIniString("Test", "TestScene", "0", value, sizeof(value), configPath);
-        if (std::atoi(value) != 0) { InGameModeFlag = 1; TestSceneMode = 1; }
+        if (atoi(value) != 0) { InGameModeFlag = 1; TestSceneMode = 1; }
     }
     if (gUserSettings.GetEnableSound() >= 0) g_SoundOn    = (DWORD)gUserSettings.GetEnableSound();
     if (gUserSettings.GetEnableMusic() >= 0) gSound.SetMusicEnabled((DWORD)gUserSettings.GetEnableMusic());
@@ -290,4 +294,105 @@ int Config_ReadServerAddr(void* pConfig, char* lpCmdLine, char* outIP, unsigned 
               ServerConfig::GameServerIP, (unsigned)ServerConfig::GameServerPort, v5);
     DbgLogPublic(line);
     return 1;
+}
+
+// Config_TokenParser.cpp
+
+
+extern void __cdecl operator_delete(void* ptr);
+
+#ifndef qmemcpy
+#define qmemcpy(dst,src,sz) memcpy((dst),(src),(size_t)(sz))
+#endif
+#ifndef delete__
+#define delete__(p) operator_delete((unsigned char*)(p))
+#endif
+#ifndef __OFSUB__
+#define __OFSUB__(x,y)       (0)
+#endif
+
+// IDA Hex-Rays intrinsic shims.
+#ifndef LODWORD
+#define LODWORD(x)           (*((DWORD*)&(x)))
+#define HIDWORD(x)           (*(((DWORD*)&(x))+1))
+#define SLOBYTE(x)           (*((char*)&(x)))
+#define SLOWORD(x)           (*((short*)&(x)))
+#define SLODWORD(x)          (*((int*)&(x)))
+#endif
+#ifndef LOBYTE
+#define LOBYTE(x)            (*((unsigned char*)&(x)))
+#define HIBYTE(x)            (*(((unsigned char*)&(x))+1))
+#define LOWORD(x)            (*((unsigned short*)&(x)))
+#define HIWORD(x)            (*(((unsigned short*)&(x))+1))
+#endif
+
+
+// FUN_0050E2C0 @ 0x0050E2C0 — ParseNextToken
+// Text/config file tokenizer. Reads from ParserFileHandle; output to ParserTokenString.
+// Returns: 0=string/identifier, 1=numeric, 2=EOF, or single-char code for {,};#.
+// Skips whitespace and '//' line comments. Stores token type in ParserCurrentToken,
+// numeric value in ParserTokenNumber.
+int __cdecl ParseNextToken(void) {
+    ParserTokenString[0] = '\0';
+    int c = fgetc(ParserFileHandle);
+    // Skip whitespace and '//' line comments
+    while (c != -1) {
+        if (c == '/') {
+            c = fgetc(ParserFileHandle);
+            if (c == '/') {
+                do { c = fgetc(ParserFileHandle); } while (c != '\n' && c != -1);
+                if (c != -1) c = fgetc(ParserFileHandle);
+                continue;
+            }
+            // single '/' — not a comment, handle below
+            break;
+        }
+        if (!isspace(c)) break;
+        c = fgetc(ParserFileHandle);
+    }
+    if (c == -1) return 2;
+
+    switch (c) {
+    case '"': {
+        char *p = ParserTokenString;
+        while ((c = fgetc(ParserFileHandle)) != -1 && c != '"')
+            *p++ = (char)c;
+        *p = '\0';
+        ParserCurrentToken = 0;
+        return 0;
+    }
+    case '#': ParserCurrentToken = '#'; return '#';
+    case ',': ParserCurrentToken = ','; return ',';
+    case ';': ParserCurrentToken = ';'; return ';';
+    case '{': ParserCurrentToken = '{'; return '{';
+    case '}': ParserCurrentToken = '}'; return '}';
+    }
+    // Numeric: digit, '-', or '.'
+    if (isdigit(c) || c == '-' || c == '.') {
+        char buf[100];
+        char *p = buf;
+        *p++ = (char)c;
+        int nc;
+        while ((nc = fgetc(ParserFileHandle)) != -1 && (isdigit(nc) || nc == '.' || nc == '-'))
+            *p++ = (char)nc;
+        *p = '\0';
+        if (nc != -1) ungetc(nc, ParserFileHandle);
+        ParserTokenNumber = (float)atof(buf);
+        ParserCurrentToken = 1;
+        return 1;
+    }
+    // Alpha or underscore → identifier
+    if (!isalpha(c)) {
+        ParserCurrentToken = '<';
+        return '<';
+    }
+    char *p = ParserTokenString;
+    *p++ = (char)c;
+    int nc;
+    while ((nc = fgetc(ParserFileHandle)) != -1 && (isalnum(nc) || nc == '.' || nc == '_'))
+        *p++ = (char)nc;
+    if (nc != -1) ungetc(nc, ParserFileHandle);
+    *p = '\0';
+    ParserCurrentToken = 0;
+    return 0;
 }

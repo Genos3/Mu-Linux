@@ -1,3 +1,12 @@
+// Misc.cpp — miscellaneous helpers and process exit (merged Misc + Process_Exit).
+
+#include "stdafx.h"
+#include "TextCore.h"
+#include "NetText.h"
+#include "IWindow.h"
+#include "globals.h"
+#include "functions.h"
+
 // Misc.cpp
 // Miscellaneous utility and validation functions.
 //
@@ -10,9 +19,6 @@
 // Packet_ParseReceived @ 0x00402fd0 — Packet_ParseReceived
 // MoveItems @ 0x00503760 — Entity_UpdateGravity
 
-#include "stdafx.h"
-#include "TextCore.h"
-#include "NetText.h"
 
 
 // Packet_IsValidSockType — Packet_IsValidSockType
@@ -192,4 +198,15 @@ void MoveItems(void)
     }
     Entity_UpdateSparkleEffect(AsObject(ip + 72));
   }
+}
+
+// Process_Exit.cpp
+
+
+// ExitProgram @ 0x004F6CB0 — ExitProgram
+// Shows the fatal error message at ExitErrorMsgBuf then destroys the main window.
+void __cdecl ExitProgram(void)
+{
+    Platform::GetWindow().ShowError(ExitErrorMsgBuf, NULL, true, false);
+    gWindow.RequestCloseApplication();  // WM_DESTROY
 }

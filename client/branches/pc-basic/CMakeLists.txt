@@ -89,7 +89,7 @@ set(MU_SOURCES
     src/Player_InputTick.cpp
     src/Render_Frame.cpp
     src/Net_Process.cpp
-    src/Config_Load.cpp
+    src/Config.cpp
     src/UIState.cpp
     src/ClientText.cpp
     src/Window.cpp
@@ -228,7 +228,6 @@ set(MU_SOURCES
     src/Item_Durability.cpp
     src/Item_ServerValue.cpp
     src/BMD_LegacyDraw.cpp
-    src/Config_TokenParser.cpp
     src/Entity_BoneEffects.cpp
     src/Runtime_Linker.cpp
     src/GameGuard_LegacyHealth.cpp
@@ -278,7 +277,6 @@ set(MU_SOURCES
     src/BMD_LegacyLoading.cpp
     src/Cursor_Render.cpp
     src/Input_Timing.cpp
-    src/Process_Exit.cpp
     src/Net_Bux.cpp
     src/Scene_EntityLifecycle.cpp
     src/Scene_OpenWorld.cpp
