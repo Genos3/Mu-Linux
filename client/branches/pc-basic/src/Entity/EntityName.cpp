@@ -3,7 +3,7 @@
 #include "Entity/EntityName.h"
 
 #include "Entity/EntityTypes.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 
 #include <cstdint>
 #include <cstring>

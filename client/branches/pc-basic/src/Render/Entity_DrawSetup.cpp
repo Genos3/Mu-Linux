@@ -34,7 +34,7 @@
 #include "Render/Gfx.h"
 #include "Render/EquipmentVisuals.h"
 #include "Item/ContentCatalog.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 
 void __cdecl RenderPartObjectEffect(intptr_t param_1, int param_2, float *param_3,
                            float param_4, uint param_5, byte param_6,

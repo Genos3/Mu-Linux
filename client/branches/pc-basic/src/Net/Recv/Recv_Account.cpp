@@ -14,7 +14,7 @@
 #include "UI/HealthBar.h"
 #include "Net/Recv/NetRecv.h"
 #include "Net/ServerCharacterStats.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Net/HWID.h"
 #include "Item/ContentCatalog.h"
 

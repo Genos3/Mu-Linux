@@ -2,7 +2,7 @@
 #pragma once
 #include "Platform/IDiagnostics.h"
 #include "Platform/IWindow.h"
-#include "Debug/MiniDump.h"
+#include "MiniDump.h"
 #include <windows.h>
 
 // SEH: cada paso del filtro de crash va protegido para que un fallo al

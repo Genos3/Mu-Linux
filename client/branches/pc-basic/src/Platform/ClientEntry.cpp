@@ -39,7 +39,7 @@
 #include "Item/ItemDefines.h"
 #include "resource.h"
 #ifdef _WIN32
-#include "Debug/MiniDump.h"
+#include "MiniDump.h"
 #else
 #include "Platform/SDL3/SDLPlatform.h"
 #include "Net/Ping.h"
@@ -48,7 +48,7 @@
 #include "Net/HWID.h"
 #include "Scene/Scene.h"
 #include "Sound/SoundManager.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #if defined(_DEBUG) && defined(_WIN32)
 #  define _CRTDBG_MAP_ALLOC
 #  include <crtdbg.h>

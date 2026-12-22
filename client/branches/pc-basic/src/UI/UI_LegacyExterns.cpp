@@ -2,8 +2,8 @@
 // UI_LegacyExterns.cpp
 
 #include "stdafx.h"
-#include "Text/TextAtlas.h"
-#include "Text/TextCore.h"
+#include "TextAtlas.h"
+#include "TextCore.h"
 #include "Render/Gfx.h"
 #include "Render/BufferedDraw.h"
 #include "Render/Materials.h"

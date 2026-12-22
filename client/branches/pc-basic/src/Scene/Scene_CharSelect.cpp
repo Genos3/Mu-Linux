@@ -180,7 +180,7 @@
 #include "stdafx.h"
 #include "Entity/EntityName.h"
 #include "Render/Gfx.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Platform/Text.h"
 #include "Platform/ITimer.h"
 #include "Scene/Scene_CharSelect.h"

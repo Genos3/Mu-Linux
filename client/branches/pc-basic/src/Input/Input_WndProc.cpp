@@ -6,7 +6,7 @@
 #include "UI/EmoteMenu.h"
 #include "Platform/IInput.h"
 #include "Net/NetText.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Platform/Text.h"
 #include "Render/Camera3D.h"
 #include "Input/Input.h"

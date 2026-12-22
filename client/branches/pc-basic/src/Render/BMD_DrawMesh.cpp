@@ -74,7 +74,7 @@
 
 #include "stdafx.h"
 #include "Render/BufferedDraw.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Render/MeshDraw.h"
 #include <cstring>
 #include "Render/BMDDevice.h"

@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "functions.h"
 #include "globals.h"
 

@@ -26,7 +26,7 @@
 #include "UI/ChatListBox.h"
 #include "Net/NetText.h"
 #include "Entity/EntityName.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Game/Game_CharSelectTick.h"
 #include "Net/Net.h"
 #include "Net/MuEmu.h"

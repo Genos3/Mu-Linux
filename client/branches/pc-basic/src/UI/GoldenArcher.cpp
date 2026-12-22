@@ -20,7 +20,7 @@
 
 #include "stdafx.h"
 #include "Entity/EntityName.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Net/NetText.h"
 #include "Render/Gfx.h"
 #include "Platform/Text.h"

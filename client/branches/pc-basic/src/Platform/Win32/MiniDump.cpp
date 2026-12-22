@@ -5,7 +5,7 @@
 #include "stdafx.h"
 #include "Platform/ITimer.h"
 #include "Platform/Text.h"
-#include "Debug/MiniDump.h"
+#include "MiniDump.h"
 
 #include <dbghelp.h>
 

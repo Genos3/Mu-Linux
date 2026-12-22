@@ -19,9 +19,9 @@
 // =============================================================================
 
 #include "stdafx.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Render/Gfx.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Platform/Text.h"
 #include "Platform/ITimer.h"
 #include "Item/ContentCatalog.h"

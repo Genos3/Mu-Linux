@@ -2,7 +2,7 @@
 #include "Render/Gfx.h"
 #include "Platform/ITimer.h"
 #include "Item/ContentCatalog.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Game/MapManager.h"
 #include "Render/EquipmentVisuals.h"
 #include "Entity/CharacterEffects.h"

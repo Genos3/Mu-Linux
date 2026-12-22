@@ -13,7 +13,7 @@
 #include "Item/ContentCatalog.h"
 #include "Render/Terrain_Render.h"
 #include "Render/Camera.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Game/MapManager.h"
 #include "Render/EquipmentVisuals.h"
 #include "Render/WorldEffects.h"

@@ -2,7 +2,7 @@
 
 #include "stdafx.h"
 #include "UI/ChatListBox.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Platform/Text.h"
 #include "globals.h"
 #include "functions.h"

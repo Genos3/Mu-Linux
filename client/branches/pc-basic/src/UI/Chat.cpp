@@ -19,10 +19,10 @@
 #include "Entity/EntityName.h"
 #include "Net/NetText.h"
 #include "UI/ChatTypes.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Render/Gfx.h"
 #include "Platform/Text.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ScaleGlobalTextSize — corrige el patrón `lVar = __ftol();` de Ghidra.

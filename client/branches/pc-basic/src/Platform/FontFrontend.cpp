@@ -8,13 +8,13 @@
 #define _stricmp strcasecmp
 #endif
 #include "Core/Font.h"
-#include "Config/UserSettings.h"
-#include "Text/TextCore.h"
+#include "UserSettings.h"
+#include "TextCore.h"
 #ifdef MU_SDL_FONTS
 #include "Platform/SDL3/SDLFont.h"
-#include "Text/TextCore.h"
-#include "Text/TextShaper.h"
-#include "Text/TextAtlas.h"
+#include "TextCore.h"
+#include "TextShaper.h"
+#include "TextAtlas.h"
 #include <stdexcept>
 namespace {
 Platform::SDLFont portableFonts[MAX_FONT_TYPES];

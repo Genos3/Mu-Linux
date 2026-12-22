@@ -10,7 +10,7 @@
 #include "Game/MapManager.h"
 #include "Local/ClientText.h"
 #include <array>
-#include "Util/Sha256.h"
+#include "Sha256.h"
 #include "Item/ItemDefines.h"
 #include "Net/Protocol/GameServerProtocol.h"
 #include <map>

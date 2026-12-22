@@ -26,7 +26,7 @@
 #include "stdafx.h"
 #include "UI/ChatListBox.h"
 #include "UI/ChatHistory.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Party/Party.h"
 #include "Entity/EntityName.h"
 #include "Net/NetText.h"

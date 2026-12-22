@@ -14,7 +14,7 @@
 #include "Platform/NativeBridge.h"
 #include "Platform/IWindow.h"
 #include "Platform/IGLContext.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Game/FrameLimiter.h"
 #include "Render/BufferedDraw.h"
 #include "Render/MeshDraw.h"

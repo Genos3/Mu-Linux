@@ -3,7 +3,7 @@
 #include "Scene/ObjectRegistry.h"
 #include "Platform/GuardedOperation.h"
 #include "Item/ItemDefines.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Render/Terrain_Render.h"
 #include "Entity/ObjectPose.h"
 #include "Render/WorldEffects.h"

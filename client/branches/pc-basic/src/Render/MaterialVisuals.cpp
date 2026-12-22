@@ -3,7 +3,7 @@
 #include "Render/MaterialVisuals.h"
 #include "Render/LooseWingVisuals.h"
 #include "Item/ContentCatalog.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Game/MapManager.h"
 #include <unordered_map>
 #include <vector>

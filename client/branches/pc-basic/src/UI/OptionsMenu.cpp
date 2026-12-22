@@ -3,7 +3,7 @@
 #include "Platform/Text.h"
 #include <climits>
 #include "UI/OptionsMenu.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Core/Font.h"
 #include "Core/Window.h"
 #include "Local/ClientText.h"

@@ -3,7 +3,7 @@
 // Ver Net/Recv/NetRecv.h.
 
 #include "stdafx.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Net/NetText.h"
 #include "Platform/Text.h"
 #include "Net/Protocol/GameServerProtocol.h"

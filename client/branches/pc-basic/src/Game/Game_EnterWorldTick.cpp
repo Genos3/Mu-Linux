@@ -40,7 +40,7 @@
 #include "stdafx.h"
 #include "Net/NetText.h"
 #include "Entity/EntityName.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Platform/Text.h"
 #include "Game/Game_EnterWorldTick.h"
 #include "Net/Net.h"

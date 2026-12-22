@@ -1,5 +1,5 @@
-#include "Text/TextShaper.h"
-#include "Text/TextCore.h"
+#include "TextShaper.h"
+#include "TextCore.h"
 #include "Platform/SDL3/SDLFont.h"
 #include <hb.h>
 #include <SheenBidi/SheenBidi.h>

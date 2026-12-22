@@ -20,7 +20,7 @@
 #include "Render/Camera3D.h"
 #include "Render/EquipmentVisuals.h"
 #include "Entity/ObjectPose.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Render/DrawDistance.h"
 #include "UI/HealthBar.h"
 #include "globals.h"

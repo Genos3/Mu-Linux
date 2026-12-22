@@ -2,7 +2,7 @@
 #include "Entity/CharacterEffects.h"
 #include "Render/EquipmentVisuals.h"
 #include "Item/ContentCatalog.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Game/MapManager.h"
 
 #define local_60 (scratch.light[0])

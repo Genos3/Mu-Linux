@@ -8,7 +8,7 @@
 #include "Render/Gfx.h"
 #include "Render/BMDDevice.h"
 #include "Render/MeshDraw.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "globals.h"
 #include "functions.h"
 

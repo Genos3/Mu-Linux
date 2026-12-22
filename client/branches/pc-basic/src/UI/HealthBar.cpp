@@ -2,7 +2,7 @@
 #include "Render/Gfx.h"
 #include "Platform/Text.h"
 #include "UI/HealthBar.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Entity/EntityView.h"
 
 extern "C" SIZE* __cdecl RenderCenteredText(int x, int y, const char* text);

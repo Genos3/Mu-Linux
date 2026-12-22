@@ -2,8 +2,8 @@
 #include "Platform/Text.h"
 #include "Platform/IFileSystem.h"
 #include "Local/ClientText.h"
-#include "Config/UserSettings.h"
-#include "Text/TextCore.h"
+#include "UserSettings.h"
+#include "TextCore.h"
 #include <string>
 
 extern "C" void DbgLogPublic(const char* msg);

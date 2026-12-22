@@ -123,7 +123,7 @@
 //   packet[3] == 1 → SetErrorMessage(0x91)  — guild join decline UI
 
 #include "stdafx.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Net/NetText.h"
 #include "Platform/Text.h"
 #include "Party.h"

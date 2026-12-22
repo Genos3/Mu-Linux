@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include "Model/ModelTypes.h"
 #include "Render/BufferedDraw.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Render/MeshDraw.h"
 #include "Render/BMDDevice.h"
 #include "Render/LooseWingVisuals.h"

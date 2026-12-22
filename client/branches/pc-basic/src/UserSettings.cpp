@@ -3,7 +3,7 @@
 #include "stdafx.h"
 #include "Platform/Text.h"
 #include "Platform/IFileSystem.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Game/FrameLimiter.h"
 #include "Platform/IGLContext.h"
 #include "Render/Gfx.h"

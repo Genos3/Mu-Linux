@@ -7,7 +7,7 @@
 #include "UI/EventTimer.h"
 #include "UI/MoveList.h"
 #include "UI/UIState.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Core/Font.h"
 #include "Core/Window.h"
 #include "Game/MapManager.h"

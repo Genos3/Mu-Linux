@@ -1,6 +1,6 @@
 // UI_LegacyText.cpp
 #include "stdafx.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include <string_view>
 #include "Platform/Text.h"
 #include "globals.h"

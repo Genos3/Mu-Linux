@@ -213,7 +213,7 @@
 #include "Render/BufferedDraw.h"
 #include "Platform/ITimer.h"
 #include "Item/ContentCatalog.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Render/Camera3D.h"
 #include "UI/HealthBar.h"
 #include "Render/Render.h"

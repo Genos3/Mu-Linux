@@ -6,7 +6,7 @@
 #include "Model/Model_CustomAnim.h"
 #include "UI/ChatListBox.h"
 extern "C" const char* Guild_GetMarkName(int row);
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Party/Party.h"
 #include "Entity/EntityName.h"
 #include "Net/NetText.h"
@@ -22,7 +22,7 @@ void Terrain_BeginBufferedPass();
 #include "Item/ContentCatalog.h"
 #include "Item/ItemDefines.h"
 #include "Item/RightClickMove.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Game/MapManager.h"
 #include "structs.h"
 #include "globals.h"

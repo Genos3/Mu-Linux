@@ -47,10 +47,10 @@
 #include "Platform/ClientSettings.h"
 #include "Platform/Text.h"
 #include "Platform/IFileSystem.h"
-#include "Config/Config.h"
+#include "Config.h"
 #include "Net/MuEmu.h"
-#include "Config/ServerConfig.h"
-#include "Config/UserSettings.h"
+#include "ServerConfig.h"
+#include "UserSettings.h"
 #include "Sound/SoundManager.h"
 #include "globals.h"
 

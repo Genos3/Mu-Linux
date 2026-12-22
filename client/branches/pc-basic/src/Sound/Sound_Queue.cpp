@@ -8,7 +8,7 @@
 
 #include "stdafx.h"
 #include "Game/RenderInterpolation.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 
 // Sprites stay in EffectPoolArray across render-only frames: the renderer no
 // longer consumes them (the original client drew once per simulation tick, so

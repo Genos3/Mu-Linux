@@ -39,7 +39,7 @@
 #include "Render/RenderProfile.h"
 #include "Render/TerrainDraw.h"
 #include "Render/Materials.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "Render/MaterialVisuals.h"
 static void Game_TickAmbientAudio();
 void Sprite_ClearStep();
@@ -59,7 +59,7 @@ void ItemNames_TickInput();
 #include "Net/Ping.h"
 #include "Sound/EmoteSound.h"
 #include "Game/MapManager.h"
-#include "Debug/Benchmark.h"
+#include "Benchmark.h"
 #include "Game/Game_MainLoop.h"
 #include "Game/SimulationPreparation.h"
 #include "Game/RenderSnapshots.h"

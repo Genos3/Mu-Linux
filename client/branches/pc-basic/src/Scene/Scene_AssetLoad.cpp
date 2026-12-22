@@ -2,7 +2,7 @@
 
 #include "stdafx.h"
 #include "Local/ClientText.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "globals.h"
 #include "functions.h"
 

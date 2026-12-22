@@ -17,7 +17,7 @@
 #include "Platform/ISocket.h"
 #include "Platform/IInput.h"
 #include "Platform/IFileSystem.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include "UI/HealthBar.h"
 #include "UI/MoveList.h"
 #include "UI/EventTimer.h"

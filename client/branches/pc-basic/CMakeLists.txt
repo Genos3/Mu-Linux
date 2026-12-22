@@ -89,7 +89,7 @@ set(MU_SOURCES
     src/Game/Player_InputTick.cpp
     src/Render/Render_Frame.cpp
     src/Net/Net_Process.cpp
-    src/Config/Config_Load.cpp
+    src/Config_Load.cpp
     src/UI/UIState.cpp
     src/Local/ClientText.cpp
     src/Core/Window.cpp
@@ -103,7 +103,7 @@ set(MU_SOURCES
     src/Platform/SDL3/SDLAudio.cpp
     src/Platform/SDL3/SDLSocket.cpp
     src/Platform/SDL3/SDLFont.cpp
-    src/Text/TextShaper.cpp
+    src/TextShaper.cpp
     src/Platform/Win32/Win32Audio.cpp
     src/Platform/Win32/Win32Timer.cpp
     src/Platform/Win32/Win32Input.cpp
@@ -134,12 +134,12 @@ set(MU_SOURCES
     src/Net/Recv/Recv_Viewport.cpp
     src/Net/Recv/Recv_World.cpp
     src/Input/Input_WndProc.cpp
-    src/Config/UserSettings.cpp
+    src/UserSettings.cpp
     src/Sound/Sound_Queue.cpp
     src/Monster/Monster_Data.cpp
     src/Terrain/Terrain_Utils.cpp
     src/Terrain/Terrain_RenderTerrain.cpp
-    src/Math/Math_3D.cpp
+    src/MathLib.cpp
     src/Render/Particle.cpp
     src/Render/Particle_Move.cpp
     src/Render/BMD_Anim.cpp
@@ -199,7 +199,7 @@ set(MU_SOURCES
     src/Render/HUD_Pass5.cpp
     src/Render/HUD_Pass6.cpp
     src/UI/UI_StatsPanel.cpp
-    src/Util/Misc.cpp
+    src/Misc.cpp
     src/Core/Legacy_Runtime.cpp
     src/Entity/EntityName.cpp
     src/Entity/Entity_Lookup.cpp
@@ -228,12 +228,12 @@ set(MU_SOURCES
     src/Item/Item_Durability.cpp
     src/Item/Item_ServerValue.cpp
     src/Render/BMD_LegacyDraw.cpp
-    src/Config/Config_TokenParser.cpp
+    src/Config_TokenParser.cpp
     src/Entity/Entity_BoneEffects.cpp
     src/Core/Runtime_Linker.cpp
     src/GameGuard/GameGuard_LegacyHealth.cpp
     src/Item/Item_LegacyLinker.cpp
-    src/Math/Math_LegacyTransforms.cpp
+    src/MathLib_Transforms.cpp
     src/Render/Render_LegacyLinker.cpp
     src/Scene/Scene_LegacyCleanup.cpp
     src/Scene/Scene_ObjectLegacy.cpp
@@ -276,11 +276,11 @@ set(MU_SOURCES
     src/Combat/Skills_WarriorLegacy.cpp
     src/Render/Render_LegacyDamageNumbers.cpp
     src/Render/GL_LegacyState.cpp
-    src/Math/Math_LegacyAngle.cpp
+    src/MathLib_Angle.cpp
     src/Render/BMD_LegacyLoading.cpp
     src/Input/Cursor_Render.cpp
     src/Input/Input_Timing.cpp
-    src/Util/Process_Exit.cpp
+    src/Process_Exit.cpp
     src/Net/Net_Bux.cpp
     src/Scene/Scene_EntityLifecycle.cpp
     src/Scene/Scene_OpenWorld.cpp
@@ -362,10 +362,10 @@ set(MU_SOURCES
     src/Render/Terrain_Render.cpp
     src/Render/Terrain_Water.cpp
     src/Render/Texture/ImageCodec.cpp
-    src/Text/TextCore.cpp
-    src/Text/TextAtlas.cpp
-    src/Text/UniBreak.c
-    src/Text/Utf8Proc.c
+    src/TextCore.cpp
+    src/TextAtlas.cpp
+    src/UniBreak.c
+    src/Utf8Proc.c
     src/Render/Texture/Texture.cpp
     src/Render/Trail_Render.cpp
     src/Render/Weather.cpp
@@ -398,7 +398,7 @@ set(MU_SOURCES
     src/Scene/Scene_ObjectInteraction.cpp
     src/Scene/Scene_ObjectUpdate.cpp
     src/Render/BMD_SkinUpdate.cpp
-    src/Debug/Benchmark.cpp
+    src/Benchmark.cpp
 )
 
 # <ClInclude> del .vcxproj: sólo para que aparezcan en el IDE.
@@ -427,9 +427,9 @@ set(MU_HEADERS
     src/structs.h
     src/ghidra_compat.h
     src/types.h
-    src/Config/Config.h
-    src/Config/ServerConfig.h
-    src/Config/UserSettings.h
+    src/Config.h
+    src/ServerConfig.h
+    src/UserSettings.h
     src/UI/UIState.h
     src/UI/ChatTypes.h
     src/Entity/EntityView.h
@@ -557,10 +557,10 @@ set(MU_HEADERS
     src/Render/Sprite_Draw.h
     src/Render/Terrain_Render.h
     src/Render/Texture/ImageCodec.h
-    src/Text/TextCore.h
+    src/TextCore.h
     src/Net/NetText.h
-    src/Text/TextShaper.h
-    src/Text/TextAtlas.h
+    src/TextShaper.h
+    src/TextAtlas.h
     src/Render/Texture/Texture.h
     src/Scene/Scene.h
     src/Scene/Scene_CharSelect.h
@@ -574,8 +574,8 @@ set(MU_HEADERS
     src/Trade/Trade.h
     src/UI/UI.h
     src/Game/GameEnums.h
-    src/Debug/MiniDump.h
-    src/Debug/Benchmark.h
+    src/MiniDump.h
+    src/Benchmark.h
     src/resource.h
     src/Net/Protocol/ProtocolBase.h
     src/Net/Protocol/GameServerProtocol.h
@@ -599,7 +599,7 @@ endif()
 # Las listas anteriores son el inventario común. Cada build enlaza un solo backend.
 list(FILTER MU_SOURCES EXCLUDE REGEX "src/Platform/SDL3/")
 # El shaping (HarfBuzz/SheenBidi) vive en la biblioteca de plataforma SDL3.
-list(REMOVE_ITEM MU_SOURCES src/Text/TextShaper.cpp)
+list(REMOVE_ITEM MU_SOURCES src/TextShaper.cpp)
 if(NOT WIN32)
     list(FILTER MU_SOURCES EXCLUDE REGEX "src/Platform/Win32/")
 endif()
@@ -634,7 +634,7 @@ target_include_directories(mu97k PRIVATE
     ${MU_MINIAUDIO_INCLUDE_DIR}
 )
 
-# Modo benchmark (src/Debug/Benchmark.h): siempre en Debug; en Release sólo si
+# Modo benchmark (src/Benchmark.h): siempre en Debug; en Release sólo si
 # se configura con -DMU_BENCHMARK=ON.  Las Releases publicadas no lo traen.
 option(MU_BENCHMARK "Incluir el modo benchmark tambien en Release" OFF)
 
@@ -672,7 +672,7 @@ target_compile_options(mu97k PRIVATE
 # target_precompile_headers porque ése fuerza un /FI propio; el .vcxproj
 # depende de que cada .cpp haga #include "stdafx.h".
 set(MU_PCH_USERS ${MU_SOURCES})
-list(REMOVE_ITEM MU_PCH_USERS src/Render/Backend/GL/FragmentPipeline.cpp src/Render/Gfx.cpp src/Render/Backend/GL/GfxDevice.cpp src/Render/Backend/Dispatch.cpp src/Render/RenderState.cpp src/Render/TerrainDraw.cpp src/Render/Backend/GL/TerrainRenderer.cpp src/Render/RenderProfile.cpp src/Render/Backend/GL/ProfileQueries.cpp src/stdafx.cpp src/Render/Texture/ImageCodec.cpp src/Text/TextCore.cpp src/Text/Utf8Proc.c src/Text/UniBreak.c src/Platform/GLFunctions.cpp src/Render/Backend/GL/BufferedDraw.cpp src/Render/GlyphAtlas.cpp src/Render/BufferedDraw.cpp src/Render/Skinning.cpp src/Render/MeshTopology.cpp src/Render/Backend/GL/MeshDraw.cpp src/Render/Backend/GL/Skinning.cpp src/Render/ResourceTables.cpp src/Render/Backend/GL/ShadowMap.cpp src/Render/ShadowLight.cpp)
+list(REMOVE_ITEM MU_PCH_USERS src/Render/Backend/GL/FragmentPipeline.cpp src/Render/Gfx.cpp src/Render/Backend/GL/GfxDevice.cpp src/Render/Backend/Dispatch.cpp src/Render/RenderState.cpp src/Render/TerrainDraw.cpp src/Render/Backend/GL/TerrainRenderer.cpp src/Render/RenderProfile.cpp src/Render/Backend/GL/ProfileQueries.cpp src/stdafx.cpp src/Render/Texture/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/Platform/GLFunctions.cpp src/Render/Backend/GL/BufferedDraw.cpp src/Render/GlyphAtlas.cpp src/Render/BufferedDraw.cpp src/Render/Skinning.cpp src/Render/MeshTopology.cpp src/Render/Backend/GL/MeshDraw.cpp src/Render/Backend/GL/Skinning.cpp src/Render/ResourceTables.cpp src/Render/Backend/GL/ShadowMap.cpp src/Render/ShadowLight.cpp)
 set_source_files_properties(${MU_PCH_USERS} PROPERTIES
     COMPILE_OPTIONS "/Yustdafx.h")
 # La sonda gráfica compila el backend real sin depender del PCH del ejecutable.
@@ -775,7 +775,7 @@ target_include_directories(mu_frame_pointer_set_test PRIVATE src)
 target_compile_features(mu_frame_pointer_set_test PRIVATE cxx_std_17)
 add_test(NAME frame_pointer_set COMMAND mu_frame_pointer_set_test)
 
-add_executable(mu_text_core_test EXCLUDE_FROM_ALL tests/TextCore.cpp src/Text/TextCore.cpp src/Text/Utf8Proc.c src/Text/UniBreak.c)
+add_executable(mu_text_core_test EXCLUDE_FROM_ALL tests/TextCore.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c)
 target_include_directories(mu_text_core_test PRIVATE src)
 target_compile_features(mu_text_core_test PRIVATE cxx_std_17)
 if(MSVC)
@@ -841,7 +841,7 @@ if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
 
     # Texto Unicode: el layout nuevo tiene que dar el mismo 1252 que antes.
     add_executable(mu_text_shaper_test EXCLUDE_FROM_ALL
-        tests/TextShaper.cpp src/Text/TextCore.cpp src/Text/Utf8Proc.c src/Text/UniBreak.c
+        tests/TextShaper.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c
         src/Render/Texture/ImageCodec.cpp)
     target_include_directories(mu_text_shaper_test PRIVATE src)
     target_compile_features(mu_text_shaper_test PRIVATE cxx_std_17)

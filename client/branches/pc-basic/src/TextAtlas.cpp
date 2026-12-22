@@ -1,10 +1,10 @@
 #include "stdafx.h"
-#include "Text/TextAtlas.h"
+#include "TextAtlas.h"
 #ifdef MU_SDL_FONTS
-#include "Text/TextShaper.h"
+#include "TextShaper.h"
 #include "Platform/SDL3/SDLFont.h"
 #include "Render/BufferedDraw.h"
-#include "Config/UserSettings.h"
+#include "UserSettings.h"
 #include <unordered_map>
 #include <vector>
 

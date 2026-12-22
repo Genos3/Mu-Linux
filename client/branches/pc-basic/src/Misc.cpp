@@ -11,7 +11,7 @@
 // MoveItems @ 0x00503760 — Entity_UpdateGravity
 
 #include "stdafx.h"
-#include "Text/TextCore.h"
+#include "TextCore.h"
 #include "Net/NetText.h"
 
 
