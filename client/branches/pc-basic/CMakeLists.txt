@@ -233,7 +233,6 @@ set(MU_SOURCES
     src/Runtime_Linker.cpp
     src/GameGuard_LegacyHealth.cpp
     src/Item_LegacyLinker.cpp
-    src/MathLib_Transforms.cpp
     src/Render_LegacyLinker.cpp
     src/Scene_LegacyCleanup.cpp
     src/Scene_ObjectLegacy.cpp
@@ -276,7 +275,6 @@ set(MU_SOURCES
     src/Skills_WarriorLegacy.cpp
     src/Render_LegacyDamageNumbers.cpp
     src/GL_LegacyState.cpp
-    src/MathLib_Angle.cpp
     src/BMD_LegacyLoading.cpp
     src/Cursor_Render.cpp
     src/Input_Timing.cpp
