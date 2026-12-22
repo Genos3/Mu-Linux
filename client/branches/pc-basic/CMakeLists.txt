@@ -66,8 +66,6 @@ set(MU_SOURCES
     src/MeshDraw.cpp
     src/ShadowMap.cpp
     src/ShadowLight.cpp
-    src/TerrainDraw.cpp
-    src/TerrainRenderer.cpp
     src/Materials.cpp
     src/FragmentPipeline.cpp
     src/RenderProfile.cpp
@@ -133,8 +131,6 @@ set(MU_SOURCES
     src/Recv_Viewport.cpp
     src/Recv_World.cpp
     src/UserSettings.cpp
-    src/Terrain_Utils.cpp
-    src/Terrain_RenderTerrain.cpp
     src/MathLib.cpp
     src/Particle.cpp
     src/Particle_Move.cpp
@@ -158,12 +154,8 @@ set(MU_SOURCES
     src/Crypto.cpp
     src/Timer.cpp
     src/FrameLimiter.cpp
-    src/Terrain_Tile.cpp
     src/GL_2D.cpp
     src/Effect_Tick.cpp
-    src/Terrain_Light.cpp
-    src/Terrain_RenderFace.cpp
-    src/Terrain_RenderBlocks.cpp
     src/Net_Connect.cpp
     src/Net_PacketSession.cpp
     src/MuEmu.cpp
@@ -197,7 +189,6 @@ set(MU_SOURCES
     src/Particle_Legacy.cpp
     src/EmojiPicker.cpp
     src/EmoteMenu.cpp
-    src/Terrain_RayCollision.cpp
     src/Quest_Legacy.cpp
     src/SMD_Legacy.cpp
     src/UI_LegacyWidgets.cpp
@@ -213,7 +204,6 @@ set(MU_SOURCES
     src/Render_LegacyLinker.cpp
     src/Scene_LegacyCleanup.cpp
     src/Scene_ObjectLegacy.cpp
-    src/Terrain_LegacyRender.cpp
     src/UI_LegacyText.cpp
     src/BMD_FilterData.cpp
     src/Quest_UIState.cpp
@@ -234,7 +224,6 @@ set(MU_SOURCES
     src/Render_LegacyTrails.cpp
     src/UI_LegacyGameHelpers.cpp
     src/Net_LegacyAuth.cpp
-    src/Terrain_LegacyLoad.cpp
     src/Font_LegacyFactory.cpp
     src/SMD_Parser.cpp
     src/CharacterEffects.cpp
@@ -315,8 +304,6 @@ set(MU_SOURCES
     src/SkillEffect_Render.cpp
     src/Sprite_Draw.cpp
     src/Render_SpriteHelpers.cpp
-    src/Terrain_Render.cpp
-    src/Terrain_Water.cpp
     src/ImageCodec.cpp
     src/TextCore.cpp
     src/TextAtlas.cpp
@@ -742,7 +729,7 @@ target_compile_features(mu_render_profile_flow_test PRIVATE cxx_std_17)
 add_test(NAME render_profile_flow COMMAND mu_render_profile_flow_test)
 
 # DESVIACION R3a: contrato de captura/fallback sin necesitar un driver GL.
-add_executable(mu_terrain_draw_flow_test EXCLUDE_FROM_ALL tests/TerrainDrawFlow.cpp src/TerrainDraw.cpp)
+add_executable(mu_terrain_draw_flow_test EXCLUDE_FROM_ALL tests/TerrainDrawFlow.cpp src/Terrain.cpp)
 target_include_directories(mu_terrain_draw_flow_test PRIVATE src)
 target_compile_features(mu_terrain_draw_flow_test PRIVATE cxx_std_17)
 add_test(NAME terrain_draw_flow COMMAND mu_terrain_draw_flow_test)
