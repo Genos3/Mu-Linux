@@ -133,10 +133,8 @@ set(MU_SOURCES
     src/Recv_Trade.cpp
     src/Recv_Viewport.cpp
     src/Recv_World.cpp
-    src/Input_WndProc.cpp
     src/UserSettings.cpp
     src/Sound_Queue.cpp
-    src/Monster_Data.cpp
     src/Terrain_Utils.cpp
     src/Terrain_RenderTerrain.cpp
     src/MathLib.cpp
@@ -149,7 +147,6 @@ set(MU_SOURCES
     src/MoveEffect_Helpers.cpp
     src/MoveJoint.cpp
     src/BMD_SetupRender.cpp
-    src/PathFinder.cpp
     src/Entity_Reset.cpp
     src/Entity_HeadMotion.cpp
     src/GL_State.cpp
@@ -206,11 +203,7 @@ set(MU_SOURCES
     src/EmojiPicker.cpp
     src/EmoteMenu.cpp
     src/Terrain_RayCollision.cpp
-    src/Runtime_Small.cpp
-    src/Runtime_Medium.cpp
     src/Quest_Legacy.cpp
-    src/System_Legacy.cpp
-    src/GameGuard_Packet.cpp
     src/SMD_Legacy.cpp
     src/UI_LegacyWidgets.cpp
     src/Net_LegacyRuntime.cpp
@@ -221,8 +214,6 @@ set(MU_SOURCES
     src/Item_ServerValue.cpp
     src/BMD_LegacyDraw.cpp
     src/Entity_BoneEffects.cpp
-    src/Runtime_Linker.cpp
-    src/GameGuard_LegacyHealth.cpp
     src/Item_LegacyLinker.cpp
     src/Render_LegacyLinker.cpp
     src/Scene_LegacyCleanup.cpp
@@ -234,8 +225,8 @@ set(MU_SOURCES
     src/Cloth_Simulation.cpp
     src/BMD_LegacyEffects.cpp
     src/Scene_LegacyHelpers.cpp
-    src/Path_Legacy.cpp
-    src/Runtime_Externs.cpp
+    src/Path.cpp
+    src/Runtime.cpp
     src/UI_LegacyExterns.cpp
     src/Entity_ActionLegacy.cpp
     src/Render_LegacyRotatedRect.cpp
@@ -249,7 +240,6 @@ set(MU_SOURCES
     src/UI_LegacyGameHelpers.cpp
     src/Net_LegacyAuth.cpp
     src/Terrain_LegacyLoad.cpp
-    src/Path_LegacyReset.cpp
     src/Font_LegacyFactory.cpp
     src/SMD_Parser.cpp
     src/CharacterEffects.cpp
@@ -265,14 +255,12 @@ set(MU_SOURCES
     src/Render_LegacyDamageNumbers.cpp
     src/GL_LegacyState.cpp
     src/BMD_LegacyLoading.cpp
-    src/Cursor_Render.cpp
-    src/Input_Timing.cpp
     src/Net_Bux.cpp
     src/Scene_EntityLifecycle.cpp
     src/Scene_OpenWorld.cpp
     src/Scene_AssetLoad.cpp
     src/Protocol_Check.cpp
-    src/GameGuard_InitTrampoline.cpp
+    src/GameGuard.cpp
     src/Render_WorldHelpers.cpp
     src/BMD_Load.cpp
     src/globals.cpp
@@ -293,7 +281,6 @@ set(MU_SOURCES
     src/Movement.cpp
     src/CheckGate.cpp
     src/Input.cpp
-    src/Mouse_Hover.cpp
     src/Item_Equip.cpp
     src/Item_EquipSlots.cpp
     src/Item_Move.cpp
@@ -320,7 +307,6 @@ set(MU_SOURCES
     src/Monster.cpp
     src/SecondPassword.cpp
     src/Party.cpp
-    src/Party_NameMatch.cpp
     src/Ambient_Particles.cpp
     src/Entity_DrawByType.cpp
     src/Entity_DrawAt.cpp

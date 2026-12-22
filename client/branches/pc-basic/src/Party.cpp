@@ -1,3 +1,13 @@
+// Party.cpp — merged from Party.cpp, Party_NameMatch.cpp.
+
+#include "stdafx.h"
+#include "TextCore.h"
+#include "NetText.h"
+#include "Text.h"
+#include "Party.h"
+#include "Net.h"    // Net_Disconnect, SocketClientSocket / WSAEWOULDBLOCK queue
+#include "EntityName.h"
+
 // Party.cpp
 // Sistema de Party/grupo — handlers de paquetes y datos de barras de HP
 //
@@ -122,12 +132,6 @@
 //   packet[3] == 0 → SetErrorMessage(0x90)  — guild join accept UI
 //   packet[3] == 1 → SetErrorMessage(0x91)  — guild join decline UI
 
-#include "stdafx.h"
-#include "TextCore.h"
-#include "NetText.h"
-#include "Text.h"
-#include "Party.h"
-#include "Net.h"    // Net_Disconnect, SocketClientSocket / WSAEWOULDBLOCK queue
 
 // World está declarado en globals.h.
 extern BYTE* g_PartyHPTable;           // PartyHPBarsTable  stride 0x24
@@ -479,4 +483,72 @@ void Guild_JoinToggle(BYTE* pkt)
         SetErrorMessage(0x90);
     else if (pkt[3] == 1)
         SetErrorMessage(0x91);
+}
+
+// Party_NameMatch.cpp
+// IDA: FUN_004afb00 @ 0x004afb00
+//
+// Party_MatchEntityNames — matches party slot names to live entity indices.
+//
+// Scans the entity array (base CharactersClient, stride 0x394) for entries with
+// entity_type == 0x186 (player) and pcVar7[0x84] == 1 (active/visible).
+// For each party slot starting at LegacyPartySlotArray (stride 0x24):
+//   - Compares slot name (_Str1) with entity name at pcVar7+0x1c1 via strncmp
+//   - On match: writes entity index into *(int*)(_Str1+0x1c), entity pos ptr into *(int*)(_Str1+0x20)
+// Second loop: for slots with index < 0 ("unmatched"),
+//   - Checks if hero entity name matches → writes -3 (matched hero) or -1 (no match)
+
+
+// IDA: FUN_004afb00
+void __cdecl Party_MatchEntityNames(void)
+{
+    // sub_4AFB00 scans the 400-entry CharactersClient array (0x394 bytes
+    // per entry), not the address of the CharactersClient pointer variable.
+    // The last two predicates are material: a party member that is merely
+    // allocated but not on-screen must not receive an overhead HP bar.
+    char* entity = (char*)(uintptr_t)CharactersClient;
+    if (!entity)
+        return;
+
+    for (int entityIndex = 0; entityIndex < 400; ++entityIndex, entity += CHARACTER_STRIDE) {
+        if (AsObject(entity)->Type != 390 || *(char *)&AsObject(entity)->Kind != 1 || !*(char *)&AsObject(entity)->Live ||
+            !*(char *)&AsObject(entity)->Visible || AsObject(entity)->Alpha <= 0.0f || entity[EntityOffset(765)]) {
+            continue;
+        }
+
+        for (int partyIndex = 0; partyIndex < PartyNumber; ++partyIndex) {
+            char* slot = (char*)Party + partyIndex * 36;
+            if (*(int*)(slot + 28) != -2)
+                continue;
+
+            const char* slotName = Party_NameOf(slot);
+            const size_t nameLength = strlen(EntityName::Get(entity)) ? strlen(EntityName::Get(entity)) : 1;
+            const size_t compareLength = strlen(slotName) <= nameLength
+                ? nameLength : strlen(slotName);
+            *(int*)(slot + 32) = 0;
+            if (strncmp(slotName, EntityName::Get(entity), compareLength) == 0) {
+                *(int*)(slot + 28) = entityIndex;
+                *(int*)(slot + 32) = *(int*)(entity + 120);
+                break;
+            }
+        }
+    }
+
+    // The local hero is intentionally represented by -3.  RenderPartyHP
+    // ignores it, while the party panel uses the sentinel to distinguish the
+    // hero from an entity that has not entered the viewport yet.
+    for (int partyIndex = 0; partyIndex < PartyNumber; ++partyIndex) {
+        char* slot = (char*)Party + partyIndex * 36;
+        if (*(int*)(slot + 28) >= 0)
+            continue;
+
+        const char* heroName = Hero ? EntityName::Get(Hero) : "";
+        const size_t heroLength = strlen(heroName) ? strlen(heroName) : 1;
+        const char* slotName = Party_NameOf(slot);
+        const size_t compareLength = strlen(slotName) <= heroLength
+            ? heroLength : strlen(slotName);
+        *(int*)(slot + 32) = 0;
+        *(int*)(slot + 28) = (Hero && strncmp(slot, heroName, compareLength) == 0)
+            ? -3 : -1;
+    }
 }
