@@ -159,7 +159,6 @@ set(MU_SOURCES
     src/Joint_Render.cpp
     src/Sprite.cpp
     src/Camera.cpp
-    src/Camera_Movement.cpp
     src/Entity_Render.cpp
     src/Crypto.cpp
     src/Timer.cpp
@@ -188,9 +187,6 @@ set(MU_SOURCES
     src/Scene_MapTick.cpp
     src/Scene_ServerSelect_Input.cpp
     src/Chat.cpp
-    src/Chat_Bubbles.cpp
-    src/Chat_CommandParser.cpp
-    src/ChatListBox.cpp
     src/CharMenu_Build.cpp
     src/HUD_Pass1.cpp
     src/HUD_Pass2.cpp
@@ -207,12 +203,9 @@ set(MU_SOURCES
     src/Render_MatrixStack.cpp
     src/Scene_ObjectTick.cpp
     src/Particle_Legacy.cpp
-    src/Camera_Login.cpp
-    src/Chat_Log.cpp
     src/EmojiPicker.cpp
     src/EmoteMenu.cpp
     src/Terrain_RayCollision.cpp
-    src/Combat_AttackEffect.cpp
     src/Runtime_Small.cpp
     src/Runtime_Medium.cpp
     src/Quest_Legacy.cpp
@@ -249,7 +242,6 @@ set(MU_SOURCES
     src/UI_GuildLegacy.cpp
     src/String_ResourceLegacy.cpp
     src/Entity_LegacyEffects.cpp
-    src/Combat_LegacyAnimation.cpp
     src/Render_LegacyTransforms.cpp
     src/Render_LegacyBillboards.cpp
     src/UI_LegacyWidgetSystem.cpp
@@ -265,7 +257,6 @@ set(MU_SOURCES
     src/ClothPresentation.cpp
     src/ObjectPose.cpp
     src/Entity_AnimationLegacy.cpp
-    src/Combat_LegacyAttackEffects.cpp
     src/Entity_LegacyPoolCleanup.cpp
     src/Item_LegacyGridInsert.cpp
     src/Item_TypeLegacy.cpp
@@ -280,7 +271,6 @@ set(MU_SOURCES
     src/Scene_EntityLifecycle.cpp
     src/Scene_OpenWorld.cpp
     src/Scene_AssetLoad.cpp
-    src/Camera_Unproject.cpp
     src/Protocol_Check.cpp
     src/GameGuard_InitTrampoline.cpp
     src/Render_WorldHelpers.cpp
@@ -295,9 +285,6 @@ set(MU_SOURCES
     src/Model_SkillEffects.cpp
     src/Model_Gates.cpp
     src/Combat.cpp
-    src/Combat_AttackStage.cpp
-    src/Combat_Projectiles.cpp
-    src/Combat_Targeting.cpp
     src/Skills.cpp
     src/Skills_WizardElf.cpp
     src/Game_CharSelectTick.cpp
@@ -374,18 +361,13 @@ set(MU_SOURCES
     src/UI_IME.cpp
     src/UI_TextBitmap.cpp
     src/UI_Tooltip.cpp
-    src/Chat_Gestures.cpp
     src/GoldenArcher.cpp
     src/EventTimer.cpp
     src/BuffBar.cpp
-    src/ChatHistory.cpp
     src/DataPrefetch.cpp
     src/MiniMap.cpp
-    src/Camera3D.cpp
     src/OptionsMenu.cpp
     src/MoveList.cpp
-    src/Chat_InputTick.cpp
-    src/Chat_Send.cpp
     src/UI_SkillHotkeys.cpp
     src/UI_GuildMark.cpp
     src/RenderItemInfo.cpp

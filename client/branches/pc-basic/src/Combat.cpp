@@ -1,4 +1,18 @@
+// Combat.cpp — merged from Combat.cpp, Combat_AttackEffect.cpp, Combat_AttackStage.cpp, Combat_LegacyAnimation.cpp, Combat_LegacyAttackEffects.cpp, Combat_Projectiles.cpp, Combat_Targeting.cpp.
+
 #include <cstdint>
+#include "stdafx.h"
+#include "Party.h"
+#include "EntityName.h"
+#include "ITimer.h"
+#include "ContentCatalog.h"
+#include "Item_Equip.h"
+#include "Combat.h"
+#include "Net.h"
+#include "globals.h"
+#include "functions.h"
+#include "EntityView.h"
+
 // Combat.cpp
 // Sistema de combate — ataques, animaciones, muerte, skills, ítems en suelo
 //
@@ -414,16 +428,6 @@
 //   Inventory_Reset     @ 0x004cd3b0
 //   CharData_RecalcStats @ 0x0047e3c0
 
-#include "stdafx.h"
-#include "Party.h"
-#include "EntityName.h"
-#include "ITimer.h"
-#include "ContentCatalog.h"
-#include "Item_Equip.h"
-#include "Combat.h"
-#include "Net.h"
-#include "globals.h"
-#include "functions.h"
 
 
 static BYTE Combat_ResolveQueuedSkillId97k();
@@ -2568,3 +2572,3485 @@ void __cdecl Action(intptr_t c, intptr_t o)
     }
 }
 
+// Combat_AttackEffect.cpp
+//
+// AttackEffect (IDA 0x00445230) -- los efectos visuales del ataque de los
+// MONSTRUOS.  Es el port crudo del decompile (la macro IDA_PORT_00445230 está
+// definida en globals.h, así que este código está vivo).
+//
+// El selector del switch es `Owner+747`, el TIPO DE MONSTRUO de Monster.txt.
+// Para el heroe ese byte vale 0xFF, asi que no matchea ningun case: la funcion
+// es un no-op para el jugador POR DISENO del binario.  Los efectos de los
+// skills del jugador viven en los tres switches de MoveCharacter.
+//
+// Los `AE_*` de abajo son shims que neutralizan el ruido anti-tamper del
+// decompile (hash-table, CErrorReport, operator_new) sin tocar la logica.
+
+
+
+// === AttackEffect (0x00445230) ===
+// Gateada por IDA_PORT_00445230, que esta definida.
+extern "C" void DbgLogPublic(const char* msg);   // probe AEDBG (temporal)
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Shims de compatibilidad para el port crudo de AttackEffect.
+//
+// El decompile de IDA trae el ruido anti-tamper tal cual (hash-table +
+// CErrorReport + operator_new/delete alrededor de CADA lectura del byte de
+// skill en Owner+770). Por policy del proyecto ese ruido no se ejecuta.
+//
+// Camino real en nuestro build: g_HashTableCtx tiene capacity=1 con el slot 0
+// como centinela (key=0), asi que el primer `memcmp(&v245 /*0*/, keys[0] /*0*/)`
+// da match, rompe el while y cae directo al `LABEL_*: Ownerx = *vN;` que lee el
+// byte EN CLARO — que es exactamente lo que queremos (todo el resto del port
+// escribe/lee Owner+770 sin encriptar). El segundo bloque (re-encrypt) no entra
+// al while por la misma razon y no toca nada.
+//
+// Estos shims neutralizan las llamadas para que compile sin editar los ~60
+// bloques a mano (menos riesgo de romper la logica de gameplay al reescribir).
+// Se hace #undef de todo justo despues del #endif de esta funcion.
+// ─────────────────────────────────────────────────────────────────────────────
+namespace CErrorReport { inline void Write(void*, const char*) {} }
+static const char aHashTableFullG[] = "hash table full";
+static DWORD      g_ErrorReport = 0;
+
+// Scratch fijo: el "nodo" que crea el ruido anti-tamper nunca se lee (el insert
+// es no-op), asi que devolver un buffer estatico evita el leak de operator_new.
+static BYTE g_AE_HashScratch[16];
+static inline uintptr_t AE_new(size_t)        { return (uintptr_t)g_AE_HashScratch; }
+static inline void  AE_delete(uintptr_t)      {}
+// Reemplaza el dispatch inline `(*(int(**)(int*,DWORD))(MAIN_HASH_CLASS+12))(...)`.
+// En nuestro build ese slot es HashFn_Sentinel (globals.cpp) y devuelve 0; el
+// shim evita el deref de vtable sin cambiar el comportamiento.
+static inline int AE_ht_hash(uintptr_t) { return 0; }
+static inline unsigned int AE_ht_index(const void*, DWORD) { return 0xFFFFFFFFu; }
+// DESVIACION: los sondeos inline buscan `Owner+770` en la tabla compartida.
+// Si otra inserción del port dejó esa clave en el slot, la rama de descifrado
+// leía el nodo con AE_ht_index == -1 (puntero nulo): crash con el anillo de
+// transformación. Acá la tabla se ve vacía; el byte del skill ya está en claro.
+static inline unsigned int AE_ht_capacity() { return 0; }
+static inline void  AE_ht_noop2(const void*, uintptr_t)        {}
+static inline void  AE_ht_noop3(const void*, uintptr_t, uintptr_t) {}
+static inline unsigned char AE_SkillRead(const void* ctx, const void* p)
+{ return AE_SkillRead((DWORD)(uintptr_t)ctx, (unsigned char*)p); }
+
+// Wrappers de tipo: Hex-Rays pasa enteros/DWORD donde functions.h declara
+// float*/void*. Se castea aca en vez de tocar los ~50 call sites.
+static inline float* AE_CreateEffect(int type, float* p1, float* p2, float* p3,
+                                     int a4, intptr_t a5, int a6, int a7, int flag)
+{ return CreateEffect(type, p1, p2, p3, (float*)(intptr_t)a4, (float*)(intptr_t)a5,
+                      (float*)(intptr_t)a6, (float*)(intptr_t)a7, (byte)flag); }
+static inline float* AE_CreateEffect(int type, float* p1, float* p2, float* p3,
+                                     int a4, intptr_t a5, float* a6, int a7, int flag)
+{ return CreateEffect(type, p1, p2, p3, (float*)(intptr_t)a4, (float*)(intptr_t)a5,
+                      a6, (float*)(intptr_t)a7, (byte)flag); }
+static inline void* AE_CreateJoint(int type, float* p1, float* p2, float* p3,
+                                   int sub, intptr_t owner, double scale, int a, int b)
+{ return CreateJoint(type, p1, p2, p3, (unsigned int)sub, owner, (float)scale,
+                      (short)a, (unsigned char)b); }
+static inline void AE_TransformPosition(uintptr_t model, const void* mat,
+                                        float* pos, float* out, int flag)
+{ BMD_TransformPosition((void*)(uintptr_t)model, (float*)mat, pos, out, (char)flag); }
+
+#define Models                        ModelsBase
+#define Matrix                        TempBoneMatrixA   // IDA `Matrix` @ 0x07ABF444
+#define operator_new(n)               AE_new((size_t)(n))
+#undef  delete__
+#define delete__(p)                   AE_delete((DWORD)(uintptr_t)(p))
+#define AE_HashLookup(ctx, key)        AE_ht_index((const void*)(ctx), (DWORD)(key))
+#pragma push_macro("HashTableCapacity")
+#undef  HashTableCapacity
+#define HashTableCapacity                  AE_ht_capacity()
+#define HashTable_Insert(ctx, node, key)  AE_ht_noop3((const void*)(ctx), (DWORD)(uintptr_t)(node), (DWORD)(key))
+#define Packet_EncryptByte(node, key)       AE_ht_noop2((const void*)(uintptr_t)(node), (DWORD)(uintptr_t)(key))
+#define PACKET_ENCRYPT(ctx, key)      AE_ht_noop2((const void*)(ctx), (DWORD)(uintptr_t)(key))
+#define AE_SkillRead(ctx, p)          AE_SkillRead((const void*)(ctx), (const void*)(p))
+#define Effect_SpawnBombRingCompat(pos)             Effect_SpawnBombRingCompat((float*)(uintptr_t)(pos))
+#define CreateJoint                   AE_CreateJoint
+#define TransformPosition(a,b,c,d,e)  AE_TransformPosition((uintptr_t)(a), (const void*)(b), (c), (d), (e))
+#undef  CreateEffect
+#define CreateEffect                  AE_CreateEffect
+
+void __cdecl AttackEffect(intptr_t Owner)
+{
+  // Guard de port (no esta en IDA): si la tabla de modelos todavia no esta
+  // cargada, `Models + 188*type` seria un puntero basura que TransformPosition
+  // deferenciaria. La version parcial de Combat_LegacyAttackEffects.cpp tenia el mismo guard.
+  if (!Owner || !ModelsBase) return;
+
+  intptr_t v2; // edi
+  char v3; // al
+  char *v4; // ebx
+  unsigned int v5; // eax
+  bool v6; // cf
+  intptr_t v7; // eax
+  unsigned int v8; // eax
+  char *v9; // esi
+  unsigned char v10; // al
+  char *v11; // eax
+  char v12; // cl
+  char v13; // cl
+  unsigned int v14; // eax
+  BYTE *v15; // edi
+  char v16; // al
+  BYTE *v17; // esi
+  char v18; // al
+  bool v19; // zf
+  signed int v20; // eax
+  double v21; // st7
+  int v22; // edi
+  intptr_t v23; // eax
+  float *v24; // ebx
+  float *v25; // esi
+  char v26; // al
+  char *v27; // ebx
+  unsigned int v28; // edx
+  const char *v29; // edi
+  intptr_t v30; // eax
+  unsigned int v31; // eax
+  char *v32; // esi
+  unsigned char v33; // al
+  char *v34; // eax
+  char v35; // cl
+  char v36; // cl
+  unsigned int v37; // eax
+  BYTE *v38; // edi
+  char v39; // al
+  BYTE *v40; // esi
+  char v41; // al
+  int v42; // esi
+  int v43; // eax
+  char v44; // al
+  int v45; // esi
+  float v46; // eax
+  double v47; // st7
+  float v48; // ecx
+  float v49; // edx
+  float v50; // eax
+  int v51; // eax
+  float v52; // eax
+  float v53; // ecx
+  double v54; // st7
+  intptr_t v55; // edx
+  float v56; // ecx
+  float v57; // edx
+  float v58; // eax
+  double v59; // st7
+  intptr_t v60; // ecx
+  char *v61; // ebx
+  unsigned int v62; // edx
+  const char *v63; // edi
+  intptr_t v64; // eax
+  unsigned int v65; // eax
+  char *v66; // esi
+  unsigned char v67; // al
+  char *v68; // eax
+  char v69; // cl
+  char v70; // cl
+  unsigned int v71; // eax
+  BYTE *v72; // edi
+  char v73; // al
+  BYTE *v74; // esi
+  char v75; // al
+  char v76; // al
+  int v77; // esi
+  int v78; // eax
+  char v79; // al
+  char *v80; // ebx
+  unsigned int v81; // edx
+  const char *v82; // edi
+  intptr_t v83; // eax
+  unsigned int v84; // eax
+  char *v85; // esi
+  unsigned char v86; // al
+  char *v87; // eax
+  char v88; // cl
+  char v89; // cl
+  unsigned int v90; // eax
+  BYTE *v91; // edi
+  char v92; // al
+  BYTE *v93; // esi
+  char v94; // al
+  int v95; // esi
+  float v96; // ecx
+  double v97; // st7
+  char *v98; // ebx
+  unsigned int v99; // edx
+  const char *v100; // edi
+  intptr_t v101; // eax
+  unsigned int v102; // eax
+  char *v103; // esi
+  unsigned char v104; // al
+  char *v105; // eax
+  char v106; // cl
+  char v107; // cl
+  unsigned int v108; // eax
+  BYTE *v109; // edi
+  char v110; // al
+  BYTE *v111; // esi
+  char v112; // al
+  intptr_t v113; // ebx
+  int v114; // eax
+  float v115; // eax
+  float v116; // ecx
+  char *v117; // ebx
+  intptr_t v118; // eax
+  unsigned int v119; // eax
+  char *v120; // esi
+  unsigned char v121; // al
+  char *v122; // eax
+  char v123; // cl
+  char v124; // cl
+  unsigned int v125; // eax
+  BYTE *v126; // eax
+  char v127; // cl
+  int v128; // esi
+  float v129; // eax
+  double v130; // st7
+  char *v131; // ebx
+  unsigned int v132; // edx
+  const char *v133; // edi
+  intptr_t v134; // eax
+  unsigned int v135; // eax
+  char *v136; // esi
+  unsigned char v137; // al
+  char *v138; // eax
+  char v139; // cl
+  char v140; // cl
+  unsigned int v141; // eax
+  BYTE *v142; // edi
+  char v143; // al
+  BYTE *v144; // esi
+  char v145; // al
+  double v146; // st7
+  float v147; // ecx
+  float v148; // edx
+  float v149; // eax
+  double v150; // st7
+  int v151; // esi
+  char *v152; // ebx
+  unsigned int v153; // edx
+  const char *v154; // edi
+  intptr_t v155; // eax
+  unsigned int v156; // eax
+  char *v157; // esi
+  unsigned char v158; // al
+  char *v159; // eax
+  char v160; // cl
+  char v161; // cl
+  unsigned int v162; // eax
+  BYTE *v163; // edi
+  char v164; // al
+  BYTE *v165; // esi
+  char v166; // al
+  float v167; // eax
+  float v168; // ecx
+  double v169; // st7
+  float v170; // ecx
+  char *v171; // ebx
+  unsigned int v172; // edx
+  const char *v173; // edi
+  intptr_t v174; // eax
+  unsigned int v175; // eax
+  char *v176; // esi
+  unsigned char v177; // al
+  char *v178; // eax
+  char v179; // cl
+  char v180; // cl
+  unsigned int v181; // eax
+  BYTE *v182; // edi
+  char v183; // al
+  BYTE *v184; // esi
+  char v185; // al
+  int v186; // esi
+  unsigned int v187; // ebx
+  intptr_t v188; // eax
+  char *v189; // edi
+  char v190; // bl
+  double v191; // st7
+  unsigned int v192; // eax
+  char *v193; // esi
+  unsigned char v194; // al
+  char *v195; // eax
+  char v196; // cl
+  char v197; // cl
+  double v198; // st7
+  int v199; // ebx
+  int v200; // eax
+  intptr_t v201; // ecx
+  short v202; // ax
+  intptr_t v203; // esi
+  float v204; // ecx
+  float v205; // edx
+  float v206; // ecx
+  float v207; // edx
+  float v208; // edx
+  float v209; // eax
+  float v210; // ecx
+  double v211; // st7
+  intptr_t v212; // edx
+  float *v213; // ebp
+  int v214; // edi
+  int k; // ebx
+  int m; // ebx
+  int j; // edi
+  int i; // edi
+  int v219; // edi
+  int v220; // edi
+  int v221; // edi
+  int ii; // edi
+  int n; // edi
+  int jj; // edi
+  intptr_t v225; // edi
+  int v226; // eax
+  float v227; // eax
+  float (*v228)[4]; // eax
+  float v229; // ecx
+  float (*v230)[4]; // [esp-10h] [ebp-7Ch]
+  float (*v231)[4]; // [esp-10h] [ebp-7Ch]
+  float (*v232)[4]; // [esp-10h] [ebp-7Ch]
+  intptr_t This; // [esp+10h] [ebp-5Ch]
+  unsigned int v234; // [esp+14h] [ebp-58h]
+  unsigned int v235; // [esp+14h] [ebp-58h]
+  unsigned int v236; // [esp+14h] [ebp-58h]
+  unsigned int v237; // [esp+14h] [ebp-58h]
+  unsigned int v238; // [esp+14h] [ebp-58h]
+  unsigned int v239; // [esp+14h] [ebp-58h]
+  unsigned int v240; // [esp+14h] [ebp-58h]
+  unsigned int v241; // [esp+14h] [ebp-58h]
+  unsigned int v242; // [esp+14h] [ebp-58h]
+  intptr_t v243; // [esp+18h] [ebp-54h] BYREF
+  const char *v244; // [esp+1Ch] [ebp-50h] BYREF
+  intptr_t v245; // [esp+20h] [ebp-4Ch] BYREF
+  float v246[3]; // [esp+24h] [ebp-48h] BYREF
+  float TargetPosition[3]; // [esp+30h] [ebp-3Ch] BYREF
+  float v248[3]; // [esp+3Ch] [ebp-30h] BYREF
+  float Light[3]; // [esp+48h] [ebp-24h] BYREF
+  float Angle[3]; // [esp+54h] [ebp-18h] BYREF
+  float Position[3]; // [esp+60h] [ebp-Ch] BYREF
+  DWORD Ownera; // [esp+70h] [ebp+4h]
+  char Ownerb; // [esp+70h] [ebp+4h]
+  DWORD Ownerc; // [esp+70h] [ebp+4h]
+  char Ownerd; // [esp+70h] [ebp+4h]
+  DWORD Ownere; // [esp+70h] [ebp+4h]
+  char Ownerf; // [esp+70h] [ebp+4h]
+  DWORD Ownerg; // [esp+70h] [ebp+4h]
+  char Ownerh; // [esp+70h] [ebp+4h]
+  int Ownery; // [esp+70h] [ebp+4h]
+  signed int Owneri; // [esp+70h] [ebp+4h]
+  DWORD Ownerj; // [esp+70h] [ebp+4h]
+  char Ownerk; // [esp+70h] [ebp+4h]
+  unsigned int Ownerl; // [esp+70h] [ebp+4h]
+  char Ownerm; // [esp+70h] [ebp+4h]
+  signed int Ownern; // [esp+70h] [ebp+4h]
+  DWORD Ownero; // [esp+70h] [ebp+4h]
+  char Ownerp; // [esp+70h] [ebp+4h]
+  DWORD Ownerq; // [esp+70h] [ebp+4h]
+  char Ownerr; // [esp+70h] [ebp+4h]
+  DWORD Owners; // [esp+70h] [ebp+4h]
+  char Ownert; // [esp+70h] [ebp+4h]
+  signed int Owneru; // [esp+70h] [ebp+4h]
+  DWORD Ownerv; // [esp+70h] [ebp+4h]
+  float Ownerw; // [esp+70h] [ebp+4h]
+  float Ownerx; // [esp+70h] [ebp+4h]
+
+  v2 = Models + BMD_STRIDE * AsCharacter(Owner)->Object.Type;
+  This = v2;
+  rand();
+  v3 = AsCharacter(Owner)->MonsterIndex;
+  memset(v248, 0, sizeof(v248));
+  Light[0] = 1.0;
+  Light[1] = 1.0;
+  Light[2] = 1.0;
+  switch ( v3 )
+  {
+    case 35:
+      v171 = (char *)(Owner + EntityOffset(770));
+      v243 = Owner + EntityOffset(770);
+      v172 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      Owners = 0;
+      if ( HashTableCapacity )
+      {
+        while ( 1 )
+        {
+          v173 = (const char *)(HashTableKeys + 4 * v172);
+          v244 = v173;
+          if ( !memcmp((const char *)&v245, v173, 4) )
+          {
+            break;
+          }
+          if ( !memcmp((const char *)&v243, v244, 4) )
+          {
+            if ( v172 == -1 )
+            {
+              break;
+            }
+            v175 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+            if ( v175 == -1 ) return;
+            v176 = *(char **)(HashTableValues + 4 * v175);
+            if ( v176 == 0 ) return;
+            v177 = v176[1] + 1;
+            v176[1] = v177;
+            if ( v177 < 2u )
+            {
+              v178 = (char *)operator_new(1u);
+              v179 = *v176;
+              *v178 = *v176;
+              v179 -= 35;
+              *v178 = v179;
+              v180 = (PacketXorKey16[0] ^ v179) - 71;
+              *v178 = v180;
+              *v171 = v180;
+              delete__(v178);
+            }
+            goto LABEL_265;
+          }
+          v172 = (v172 + 1) % HashTableCapacity;
+          if ( ++Owners >= HashTableCapacity )
+          {
+            goto LABEL_263;
+          }
+        }
+      }
+      else
+      {
+LABEL_263:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      v174 = operator_new(2u);
+      *(BYTE *)(v174 + 1) = 1;
+      HashTable_Insert(&MAIN_HASH_CLASS, v174, Owner + EntityOffset(770));
+LABEL_265:
+      Ownert = *v171;
+      v244 = (const char *)(Owner + EntityOffset(770));
+      v242 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      v243 = 0;
+      if ( HashTableCapacity )
+      {
+        while ( memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * v242), 4) )
+        {
+          if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v242), 4) )
+          {
+            if ( v242 != -1 )
+            {
+              v181 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+              if ( v181 == -1 ) return;
+              v182 = *(BYTE **)(HashTableValues + 4 * v181);
+              if ( v182 == 0 ) return;
+              v183 = v182[1] - 1;
+              v182[1] = v183;
+              if ( !v183 )
+              {
+                v184 = (BYTE *)operator_new(1u);
+                v185 = *v171 + 71;
+                *v184 = v185;
+                *v184 = (PacketXorKey16[0] ^ v185) + 35;
+                *v171 = rand();
+                *v182 = *v184;
+                delete__(v184);
+              }
+            }
+            break;
+          }
+          v6 = ++v243 < HashTableCapacity;
+          v242 = (v242 + 1) % HashTableCapacity;
+          if ( !v6 )
+          {
+            goto LABEL_269;
+          }
+        }
+      }
+      else
+      {
+LABEL_269:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      if ( Ownert == 50 && AsCharacter(Owner)->SkillStage == 1 )
+      {
+        v186 = 0;
+        Owneru = 0;
+        do
+        {
+          v246[2] = (double)Owneru * 20.0;
+          v246[0] = 0.0;
+          v246[1] = 0.0;
+          CreateEffect(191, (float *)(Owner + 16), v246, (float *)(Owner + 232), 1, Owner, -1, 0, 0);
+          Owneru = ++v186;
+        }
+        while ( v186 < 18 );
+        PlayBuffer(46, 0, 0);
+      }
+      break;
+    case 38:
+    case 67:
+      v244 = (const char *)(Owner + EntityOffset(770));
+      v187 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      Ownerv = 0;
+      if ( HashTableCapacity )
+      {
+        while ( memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * v187), 4) )
+        {
+          if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v187), 4) )
+          {
+            if ( v187 == -1 )
+            {
+              break;
+            }
+            v189 = (char *)(Owner + EntityOffset(770));
+            v192 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+            if ( v192 == -1 ) return;
+            v193 = *(char **)(HashTableValues + 4 * v192);
+            if ( v193 == 0 ) return;
+            v194 = v193[1] + 1;
+            v193[1] = v194;
+            if ( v194 < 2u )
+            {
+              v195 = (char *)operator_new(1u);
+              v196 = *v193;
+              *v195 = *v193;
+              v196 -= 35;
+              *v195 = v196;
+              v197 = (PacketXorKey16[0] ^ v196) - 71;
+              *v195 = v197;
+              *v189 = v197;
+              delete__(v195);
+            }
+            goto LABEL_293;
+          }
+          v6 = ++Ownerv < HashTableCapacity;
+          v187 = (v187 + 1) % HashTableCapacity;
+          if ( !v6 )
+          {
+            goto LABEL_291;
+          }
+        }
+      }
+      else
+      {
+LABEL_291:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      v188 = operator_new(2u);
+      v189 = (char *)(Owner + EntityOffset(770));
+      *(BYTE *)(v188 + 1) = 1;
+      HashTable_Insert(&MAIN_HASH_CLASS, v188, Owner + EntityOffset(770));
+LABEL_293:
+      v190 = *v189;
+      PACKET_ENCRYPT(&MAIN_HASH_CLASS, v189);
+      if ( v190 == 50 )
+      {
+        if ( AsCharacter(Owner)->SkillStage == 1 )
+        {
+          CreateEffect(200, (float *)(Owner + 16), (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+          CreateEffect(201, (float *)(Owner + 16), (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+          PlayBuffer(89, 0, 0);
+        }
+        TargetPosition[0] = (double)(rand() % 1024) + AsCharacter(Owner)->Object.Position[0] - 512.0;
+        v191 = (double)(rand() % 1024) + AsCharacter(Owner)->Object.Position[1];
+        TargetPosition[2] = AsCharacter(Owner)->Object.Position[2];
+        TargetPosition[1] = v191 - 512.0;
+        CreateEffect(191, TargetPosition, (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+        goto LABEL_75;
+      }
+      break;
+    case 42:
+      v152 = (char *)(Owner + EntityOffset(770));
+      v243 = Owner + EntityOffset(770);
+      v153 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      Ownerq = 0;
+      if ( HashTableCapacity )
+      {
+        while ( 1 )
+        {
+          v154 = (const char *)(HashTableKeys + 4 * v153);
+          v244 = v154;
+          if ( !memcmp((const char *)&v245, v154, 4) )
+          {
+            break;
+          }
+          if ( !memcmp((const char *)&v243, v244, 4) )
+          {
+            if ( v153 == -1 )
+            {
+              break;
+            }
+            v156 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+            if ( v156 == -1 ) return;
+            v157 = *(char **)(HashTableValues + 4 * v156);
+            if ( v157 == 0 ) return;
+            v158 = v157[1] + 1;
+            v157[1] = v158;
+            if ( v158 < 2u )
+            {
+              v159 = (char *)operator_new(1u);
+              v160 = *v157;
+              *v159 = *v157;
+              v160 -= 35;
+              *v159 = v160;
+              v161 = (PacketXorKey16[0] ^ v160) - 71;
+              *v159 = v161;
+              *v152 = v161;
+              delete__(v159);
+            }
+            goto LABEL_238;
+          }
+          v153 = (v153 + 1) % HashTableCapacity;
+          if ( ++Ownerq >= HashTableCapacity )
+          {
+            goto LABEL_236;
+          }
+        }
+      }
+      else
+      {
+LABEL_236:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      v155 = operator_new(2u);
+      *(BYTE *)(v155 + 1) = 1;
+      HashTable_Insert(&MAIN_HASH_CLASS, v155, Owner + EntityOffset(770));
+LABEL_238:
+      Ownerr = *v152;
+      v244 = (const char *)(Owner + EntityOffset(770));
+      v241 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      v243 = 0;
+      if ( HashTableCapacity )
+      {
+        while ( memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * v241), 4) )
+        {
+          if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v241), 4) )
+          {
+            if ( v241 != -1 )
+            {
+              v162 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+              if ( v162 == -1 ) return;
+              v163 = *(BYTE **)(HashTableValues + 4 * v162);
+              if ( v163 == 0 ) return;
+              v164 = v163[1] - 1;
+              v163[1] = v164;
+              if ( !v164 )
+              {
+                v165 = (BYTE *)operator_new(1u);
+                v166 = *v152 + 71;
+                *v165 = v166;
+                *v165 = (PacketXorKey16[0] ^ v166) + 35;
+                *v152 = rand();
+                *v163 = *v165;
+                delete__(v165);
+              }
+            }
+            break;
+          }
+          v6 = ++v243 < HashTableCapacity;
+          v241 = (v241 + 1) % HashTableCapacity;
+          if ( !v6 )
+          {
+            goto LABEL_242;
+          }
+        }
+      }
+      else
+      {
+LABEL_242:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      if ( Ownerr == 50 )
+      {
+        if ( AsCharacter(Owner)->SkillStage == 1 )
+        {
+          v230 = (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 528);
+          memset(v248, 0, sizeof(v248));
+          TransformPosition(This, v230, v248, TargetPosition, 1);
+          v167 = AsCharacter(Owner)->Object.Angle[1];
+          v246[0] = AsCharacter(Owner)->Object.Angle[0] - 20.0;
+          v246[2] = AsCharacter(Owner)->Object.Angle[2] - 30.0;
+          v246[1] = v167;
+          CreateEffect(191, TargetPosition, v246, (float *)(Owner + 232), 2, 0, -1, 0, 0);
+          v168 = AsCharacter(Owner)->Object.Angle[2];
+          v169 = AsCharacter(Owner)->Object.Angle[0] - 30.0;
+          v246[1] = AsCharacter(Owner)->Object.Angle[1];
+          v246[0] = v169;
+          v246[2] = v168;
+          CreateEffect(191, TargetPosition, v246, (float *)(Owner + 232), 2, 0, -1, 0, 0);
+          v170 = AsCharacter(Owner)->Object.Angle[1];
+          v246[0] = AsCharacter(Owner)->Object.Angle[0] - 20.0;
+          v246[2] = AsCharacter(Owner)->Object.Angle[2] + 30.0;
+          v246[1] = v170;
+          CreateEffect(191, TargetPosition, v246, (float *)(Owner + 232), 2, 0, -1, 0, 0);
+          PlayBuffer(46, 0, 0);
+        }
+        goto LABEL_31;
+      }
+      break;
+    case 45:
+      v199 = 4;
+      do
+      {
+        v248[0] = (float)(rand() % 32 - 16);
+        v248[1] = (float)(rand() % 32 - 16);
+        v200 = rand() % 32;
+        v201 = (intptr_t)AsCharacter(Owner)->Object.BoneMatrices;
+        v248[2] = (float)(v200 - 16);
+        TransformPosition(v2, (float (*)[4])(v201 + 96), v248, TargetPosition, 1);
+        Particle_Spawn(1241, TargetPosition, (float *)(Owner + 28), Light, 0, 1.0, 0);
+        Particle_Spawn(1206, TargetPosition, (float *)(Owner + 28), Light, 0, 1.0, 0);
+        --v199;
+      }
+      while ( v199 );
+      break;
+    case 49:
+      if ( AsCharacter(Owner)->SkillStage % 5 == 1 )
+      {
+        TransformPosition(v2, (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 3024), v248, TargetPosition, 1);
+        CreateEffect(1211, TargetPosition, (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+      }
+      v131 = (char *)(Owner + EntityOffset(770));
+      v243 = Owner + EntityOffset(770);
+      v132 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      Ownero = 0;
+      if ( HashTableCapacity )
+      {
+        while ( 1 )
+        {
+          v133 = (const char *)(HashTableKeys + 4 * v132);
+          v244 = v133;
+          if ( !memcmp((const char *)&v245, v133, 4) )
+          {
+            break;
+          }
+          if ( !memcmp((const char *)&v243, v244, 4) )
+          {
+            if ( v132 == -1 )
+            {
+              break;
+            }
+            v135 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+            if ( v135 == -1 ) return;
+            v136 = *(char **)(HashTableValues + 4 * v135);
+            if ( v136 == 0 ) return;
+            v137 = v136[1] + 1;
+            v136[1] = v137;
+            if ( v137 < 2u )
+            {
+              v138 = (char *)operator_new(1u);
+              v139 = *v136;
+              *v138 = *v136;
+              v139 -= 35;
+              *v138 = v139;
+              v140 = (PacketXorKey16[0] ^ v139) - 71;
+              *v138 = v140;
+              *v131 = v140;
+              delete__(v138);
+            }
+            goto LABEL_210;
+          }
+          v132 = (v132 + 1) % HashTableCapacity;
+          if ( ++Ownero >= HashTableCapacity )
+          {
+            goto LABEL_208;
+          }
+        }
+      }
+      else
+      {
+LABEL_208:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      v134 = operator_new(2u);
+      *(BYTE *)(v134 + 1) = 1;
+      HashTable_Insert(&MAIN_HASH_CLASS, v134, Owner + EntityOffset(770));
+LABEL_210:
+      Ownerp = *v131;
+      v244 = (const char *)(Owner + EntityOffset(770));
+      v240 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      v243 = 0;
+      if ( HashTableCapacity )
+      {
+        while ( memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * v240), 4) )
+        {
+          if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v240), 4) )
+          {
+            if ( v240 != -1 )
+            {
+              v141 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+              if ( v141 == -1 ) return;
+              v142 = *(BYTE **)(HashTableValues + 4 * v141);
+              if ( v142 == 0 ) return;
+              v143 = v142[1] - 1;
+              v142[1] = v143;
+              if ( !v143 )
+              {
+                v144 = (BYTE *)operator_new(1u);
+                v145 = *v131 + 71;
+                *v144 = v145;
+                *v144 = (PacketXorKey16[0] ^ v145) + 35;
+                *v131 = rand();
+                *v142 = *v144;
+                delete__(v144);
+              }
+            }
+            break;
+          }
+          v6 = ++v243 < HashTableCapacity;
+          v240 = (v240 + 1) % HashTableCapacity;
+          if ( !v6 )
+          {
+            goto LABEL_214;
+          }
+        }
+      }
+      else
+      {
+LABEL_214:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      if ( Ownerp == 50 && AsCharacter(Owner)->SkillStage == 1 )
+      {
+        v146 = AsCharacter(Owner)->Object.Angle[2] + 20.0;
+        v147 = AsCharacter(Owner)->Object.Angle[1];
+        v148 = AsCharacter(Owner)->Object.Position[0];
+        v246[0] = AsCharacter(Owner)->Object.Angle[0];
+        v149 = AsCharacter(Owner)->Object.Position[1];
+        v246[1] = v147;
+        v246[2] = v146;
+        v150 = AsCharacter(Owner)->Object.Position[2] + 50.0;
+        v248[0] = v148;
+        v248[1] = v149;
+        Light[0] = 0.42000002;
+        Light[1] = 0.84000003;
+        Light[2] = 1.4;
+        v151 = 9;
+        v248[2] = v150;
+        do
+        {
+          v246[2] = v246[2] + 40.0;
+          CreateEffect(1210, v248, v246, Light, 0, 0, (float *)-1, 0, 0);
+          --v151;
+        }
+        while ( v151 );
+      }
+      break;
+    case 53:
+    case 58:
+    case 59:
+      if ( AsCharacter(Owner)->SkillStage == 1 )
+      {
+        Effect_SpawnBombRingCompat(Owner + 16);
+      }
+      if ( AsCharacter(Owner)->SkillStage == 14 && AsCharacter(Owner)->MonsterIndex == 59 )
+      {
+        v117 = (char *)(Owner + EntityOffset(770));
+        v244 = (const char *)(Owner + EntityOffset(770));
+        Ownerl = AE_ht_hash(Owner + EntityOffset(770));
+        v245 = 0;
+        v243 = 0;
+        if ( HashTableCapacity )
+        {
+          while ( memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * Ownerl), 4) )
+          {
+            if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * Ownerl), 4) )
+            {
+              if ( Ownerl == -1 )
+              {
+                break;
+              }
+              v119 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+              if ( v119 == -1 ) return;
+              v120 = *(char **)(HashTableValues + 4 * v119);
+              if ( v120 == 0 ) return;
+              v121 = v120[1] + 1;
+              v120[1] = v121;
+              if ( v121 < 2u )
+              {
+                v122 = (char *)operator_new(1u);
+                v123 = *v120;
+                *v122 = *v120;
+                v123 -= 35;
+                *v122 = v123;
+                v124 = (PacketXorKey16[0] ^ v123) - 71;
+                *v122 = v124;
+                *v117 = v124;
+                delete__(v122);
+              }
+              goto LABEL_181;
+            }
+            v6 = ++v243 < HashTableCapacity;
+            Ownerl = (Ownerl + 1) % HashTableCapacity;
+            if ( !v6 )
+            {
+              goto LABEL_179;
+            }
+          }
+        }
+        else
+        {
+LABEL_179:
+          CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+        }
+        v118 = operator_new(2u);
+        *(BYTE *)(v118 + 1) = 1;
+        HashTable_Insert(&MAIN_HASH_CLASS, v118, Owner + EntityOffset(770));
+LABEL_181:
+        Ownerm = *v117;
+        v244 = (const char *)(Owner + EntityOffset(770));
+        v239 = AE_ht_hash(Owner + EntityOffset(770));
+        v245 = 0;
+        v243 = 0;
+        if ( HashTableCapacity )
+        {
+          while ( memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * v239), 4) )
+          {
+            if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v239), 4) )
+            {
+              if ( v239 != -1 )
+              {
+                v125 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+                if ( v125 == -1 ) return;
+                v126 = *(BYTE **)(HashTableValues + 4 * v125);
+                if ( v126 == 0 ) return;
+                v127 = v126[1] - 1;
+                v126[1] = v127;
+                if ( !v127 )
+                {
+                  Packet_EncryptByte(v126, (BYTE *)(Owner + EntityOffset(770)));
+                }
+              }
+              break;
+            }
+            v6 = ++v243 < HashTableCapacity;
+            v239 = (v239 + 1) % HashTableCapacity;
+            if ( !v6 )
+            {
+              goto LABEL_185;
+            }
+          }
+        }
+        else
+        {
+LABEL_185:
+          CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+        }
+        if ( Ownerm == 50 )
+        {
+          v128 = 0;
+          Ownern = 0;
+          do
+          {
+            v129 = AsCharacter(Owner)->Object.Angle[1];
+            v130 = (double)Ownern * 20.0 + AsCharacter(Owner)->Object.Angle[2];
+            v246[0] = AsCharacter(Owner)->Object.Angle[0];
+            v246[1] = v129;
+            v246[2] = v130;
+            CreateEffect(568, (float *)(Owner + 16), v246, (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+            Ownern = ++v128;
+          }
+          while ( v128 < 18 );
+        }
+      }
+      break;
+    case 54:
+    case 57:
+    case -105:
+      if ( AsCharacter(Owner)->SkillStage == 1 )
+      {
+        v113 = (intptr_t)AsCharacter(Owner)->Object.BoneMatrices;
+        v114 = AsCharacter(Owner)->Weapon[0].LinkBone;
+        v248[0] = 60.0;
+        v248[1] = -110.0;
+        v248[2] = 0.0;
+        TransformPosition(v2, (float (*)[4])(v113 + 48 * v114), v248, TargetPosition, 1);
+        CreateEffect(223, (float *)(Owner + 16), (float *)(Owner + 28), (float *)(Owner + 232), 0, Owner, -1, 0, 0);
+        if ( AsCharacter(Owner)->MonsterIndex == 57 )
+        {
+          v115 = AsCharacter(Owner)->Object.Angle[0];
+          v116 = AsCharacter(Owner)->Object.Angle[1];
+          Angle[2] = AsCharacter(Owner)->Object.Angle[2] + 20.0;
+          Angle[0] = v115;
+          Angle[1] = v116;
+          CreateEffect(223, (float *)(Owner + 16), Angle, (float *)(Owner + 232), 0, Owner, -1, 0, 0);
+          Angle[2] = Angle[2] - 40.0;
+          CreateEffect(223, (float *)(Owner + 16), Angle, (float *)(Owner + 232), 0, Owner, -1, 0, 0);
+        }
+      }
+      break;
+    case 61:
+    case 63:
+      v19 = v3 == 63;
+      v79 = AsCharacter(Owner)->SkillStage;
+      if ( v19 )
+      {
+        if ( v79 == 1 )
+        {
+          Effect_SpawnBombRingCompat(Owner + 16);
+          CreateEffect(241, (float *)(Owner + 16), (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+        }
+        v80 = (char *)(Owner + EntityOffset(770));
+        v243 = Owner + EntityOffset(770);
+        v81 = AE_ht_hash(Owner + EntityOffset(770));
+        v245 = 0;
+        Ownerg = 0;
+        if ( HashTableCapacity )
+        {
+          while ( 1 )
+          {
+            v82 = (const char *)(HashTableKeys + 4 * v81);
+            v244 = v82;
+            if ( !memcmp((const char *)&v245, v82, 4) )
+            {
+              break;
+            }
+            if ( !memcmp((const char *)&v243, v244, 4) )
+            {
+              if ( v81 == -1 )
+              {
+                break;
+              }
+              v84 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+              if ( v84 == -1 ) return;
+              v85 = *(char **)(HashTableValues + 4 * v84);
+              if ( v85 == 0 ) return;
+              v86 = v85[1] + 1;
+              v85[1] = v86;
+              if ( v86 < 2u )
+              {
+                v87 = (char *)operator_new(1u);
+                v88 = *v85;
+                *v87 = *v85;
+                v88 -= 35;
+                *v87 = v88;
+                v89 = (PacketXorKey16[0] ^ v88) - 71;
+                *v87 = v89;
+                *v80 = v89;
+                delete__(v87);
+              }
+              goto LABEL_116;
+            }
+            v81 = (v81 + 1) % HashTableCapacity;
+            if ( ++Ownerg >= HashTableCapacity )
+            {
+              goto LABEL_114;
+            }
+          }
+        }
+        else
+        {
+LABEL_114:
+          CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+        }
+        v83 = operator_new(2u);
+        *(BYTE *)(v83 + 1) = 1;
+        HashTable_Insert(&MAIN_HASH_CLASS, v83, Owner + EntityOffset(770));
+LABEL_116:
+        Ownerh = *v80;
+        v244 = (const char *)(Owner + EntityOffset(770));
+        v237 = AE_ht_hash(Owner + EntityOffset(770));
+        v245 = 0;
+        v243 = 0;
+        if ( HashTableCapacity )
+        {
+          while ( memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * v237), 4) )
+          {
+            if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v237), 4) )
+            {
+              if ( v237 != -1 )
+              {
+                v90 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+                if ( v90 == -1 ) return;
+                v91 = *(BYTE **)(HashTableValues + 4 * v90);
+                if ( v91 == 0 ) return;
+                v92 = v91[1] - 1;
+                v91[1] = v92;
+                if ( !v92 )
+                {
+                  v93 = (BYTE *)operator_new(1u);
+                  v94 = *v80 + 71;
+                  *v93 = v94;
+                  *v93 = (PacketXorKey16[0] ^ v94) + 35;
+                  *v80 = rand();
+                  *v91 = *v93;
+                  delete__(v93);
+                }
+              }
+              break;
+            }
+            v6 = ++v243 < HashTableCapacity;
+            v237 = (v237 + 1) % HashTableCapacity;
+            if ( !v6 )
+            {
+              goto LABEL_120;
+            }
+          }
+        }
+        else
+        {
+LABEL_120:
+          CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+        }
+        if ( Ownerh == 50 )
+        {
+          if ( AsCharacter(Owner)->MonsterIndex == 63 )
+          {
+            TargetPosition[0] = (double)(rand() % 800) + AsCharacter(Owner)->Object.Position[0] - 400.0;
+            Ownery = rand() % 800;
+            TargetPosition[2] = AsCharacter(Owner)->Object.Position[2];
+            TargetPosition[1] = (double)Ownery + AsCharacter(Owner)->Object.Position[1] - 400.0;
+            CreateEffect(240, TargetPosition, (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+          }
+          if ( AsCharacter(Owner)->SkillStage == 14 )
+          {
+            v95 = 0;
+            Owneri = 0;
+            do
+            {
+              v96 = AsCharacter(Owner)->Object.Angle[1];
+              v97 = (double)Owneri * 20.0 + AsCharacter(Owner)->Object.Angle[2];
+              v246[0] = AsCharacter(Owner)->Object.Angle[0];
+              v246[1] = v96;
+              v246[2] = v97;
+              CreateEffect(568, (float *)(Owner + 16), v246, (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+              Owneri = ++v95;
+            }
+            while ( v95 < 18 );
+          }
+        }
+      }
+      else if ( v79 == 1 )
+      {
+        CreateEffect(241, (float *)(Owner + 16), (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+      }
+      break;
+    case 66:
+      v98 = (char *)(Owner + EntityOffset(770));
+      v243 = Owner + EntityOffset(770);
+      v99 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      Ownerj = 0;
+      if ( HashTableCapacity )
+      {
+        while ( 1 )
+        {
+          v100 = (const char *)(HashTableKeys + 4 * v99);
+          v244 = v100;
+          if ( !memcmp((const char *)&v245, v100, 4) )
+          {
+            break;
+          }
+          if ( !memcmp((const char *)&v243, v244, 4) )
+          {
+            if ( v99 == -1 )
+            {
+              break;
+            }
+            v102 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+            if ( v102 == -1 ) return;
+            v103 = *(char **)(HashTableValues + 4 * v102);
+            if ( v103 == 0 ) return;
+            v104 = v103[1] + 1;
+            v103[1] = v104;
+            if ( v104 < 2u )
+            {
+              v105 = (char *)operator_new(1u);
+              v106 = *v103;
+              *v105 = *v103;
+              v106 -= 35;
+              *v105 = v106;
+              v107 = (PacketXorKey16[0] ^ v106) - 71;
+              *v105 = v107;
+              *v98 = v107;
+              delete__(v105);
+            }
+            goto LABEL_148;
+          }
+          v99 = (v99 + 1) % HashTableCapacity;
+          if ( ++Ownerj >= HashTableCapacity )
+          {
+            goto LABEL_146;
+          }
+        }
+      }
+      else
+      {
+LABEL_146:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      v101 = operator_new(2u);
+      *(BYTE *)(v101 + 1) = 1;
+      HashTable_Insert(&MAIN_HASH_CLASS, v101, Owner + EntityOffset(770));
+LABEL_148:
+      Ownerk = *v98;
+      v244 = (const char *)(Owner + EntityOffset(770));
+      v238 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      v243 = 0;
+      if ( HashTableCapacity )
+      {
+        while ( memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * v238), 4) )
+        {
+          if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v238), 4) )
+          {
+            if ( v238 != -1 )
+            {
+              v108 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+              if ( v108 == -1 ) return;
+              v109 = *(BYTE **)(HashTableValues + 4 * v108);
+              if ( v109 == 0 ) return;
+              v110 = v109[1] - 1;
+              v109[1] = v110;
+              if ( !v110 )
+              {
+                v111 = (BYTE *)operator_new(1u);
+                v112 = *v98 + 71;
+                *v111 = v112;
+                *v111 = (PacketXorKey16[0] ^ v112) + 35;
+                *v98 = rand();
+                *v109 = *v111;
+                delete__(v111);
+              }
+            }
+            break;
+          }
+          v6 = ++v243 < HashTableCapacity;
+          v238 = (v238 + 1) % HashTableCapacity;
+          if ( !v6 )
+          {
+            goto LABEL_152;
+          }
+        }
+      }
+      else
+      {
+LABEL_152:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      if ( Ownerk == 50 && AsCharacter(Owner)->SkillStage == 1 )
+      {
+        goto LABEL_30;
+      }
+      break;
+    case 70:
+      if ( AsCharacter(Owner)->SkillStage == 5 && CharactersClient )  // guard de port
+      {
+        v22 = 20;
+        v23 = CharactersClient + CHARACTER_STRIDE * AsCharacter(Owner)->TargetCharacter;
+        v24 = (float *)(v23 + 28);
+        v25 = (float *)(v23 + 16);
+        do
+        {
+          CreateEffect(1271, v25, v24, Light, 0, 0, (float *)-1, 0, 0);
+          --v22;
+        }
+        while ( v22 );
+      }
+      break;
+    case 71:
+    case 74:
+      v26 = AsCharacter(Owner)->Object.CurrentAction;
+      if ( (v26 == 3 || v26 == 4) && AsCharacter(Owner)->SkillStage == 5 )
+      {
+        Effect_SpawnBombRingCompat(Owner + 16);
+        CreateEffect(241, (float *)(Owner + 16), (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+      }
+      break;
+    case 72:
+      v27 = (char *)(Owner + EntityOffset(770));
+      v243 = Owner + EntityOffset(770);
+      v28 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      Ownerc = 0;
+      if ( HashTableCapacity )
+      {
+        while ( 1 )
+        {
+          v29 = (const char *)(HashTableKeys + 4 * v28);
+          v244 = v29;
+          if ( !memcmp((const char *)&v245, v29, 4) )
+          {
+            break;
+          }
+          if ( !memcmp((const char *)&v243, v244, 4) )
+          {
+            if ( v28 == -1 )
+            {
+              break;
+            }
+            v31 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+            if ( v31 == -1 ) return;
+            v32 = *(char **)(HashTableValues + 4 * v31);
+            if ( v32 == 0 ) return;
+            v33 = v32[1] + 1;
+            v32[1] = v33;
+            if ( v33 < 2u )
+            {
+              v34 = (char *)operator_new(1u);
+              v35 = *v32;
+              *v34 = *v32;
+              v35 -= 35;
+              *v34 = v35;
+              v36 = (PacketXorKey16[0] ^ v35) - 71;
+              *v34 = v36;
+              *v27 = v36;
+              delete__(v34);
+            }
+            goto LABEL_46;
+          }
+          v28 = (v28 + 1) % HashTableCapacity;
+          if ( ++Ownerc >= HashTableCapacity )
+          {
+            goto LABEL_44;
+          }
+        }
+      }
+      else
+      {
+LABEL_44:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      v30 = operator_new(2u);
+      *(BYTE *)(v30 + 1) = 1;
+      HashTable_Insert(&MAIN_HASH_CLASS, v30, Owner + EntityOffset(770));
+LABEL_46:
+      Ownerd = *v27;
+      v244 = (const char *)(Owner + EntityOffset(770));
+      v235 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      v243 = 0;
+      if ( HashTableCapacity )
+      {
+        while ( memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * v235), 4) )
+        {
+          if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v235), 4) )
+          {
+            if ( v235 != -1 )
+            {
+              v37 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+              if ( v37 == -1 ) return;
+              v38 = *(BYTE **)(HashTableValues + 4 * v37);
+              if ( v38 == 0 ) return;
+              v39 = v38[1] - 1;
+              v38[1] = v39;
+              if ( !v39 )
+              {
+                v40 = (BYTE *)operator_new(1u);
+                v41 = *v27 + 71;
+                *v40 = v41;
+                *v40 = (PacketXorKey16[0] ^ v41) + 35;
+                *v27 = rand();
+                *v38 = *v40;
+                delete__(v40);
+              }
+            }
+            break;
+          }
+          v6 = ++v243 < HashTableCapacity;
+          v235 = (v235 + 1) % HashTableCapacity;
+          if ( !v6 )
+          {
+            goto LABEL_50;
+          }
+        }
+      }
+      else
+      {
+LABEL_50:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      if ( Ownerd == 50 && AsCharacter(Owner)->SkillStage == 14 )
+      {
+        memset(Angle, 0, sizeof(Angle));
+        v42 = 36;
+        do
+        {
+          Angle[0] = (float)(rand() % 360);
+          Angle[1] = (float)(rand() % 360);
+          v43 = rand();
+          Position[1] = AsCharacter(Owner)->Object.Position[1];
+          Position[0] = AsCharacter(Owner)->Object.Position[0];
+          Angle[2] = (float)(v43 % 360);
+          Position[2] = AsCharacter(Owner)->Object.Position[2] + 100.0;
+          CreateJoint(1253, Position, Position, Angle, 1, 0, 60.0, 0, 0);
+          --v42;
+        }
+        while ( v42 );
+      }
+      break;
+    case 73:
+    case 75:
+      v44 = AsCharacter(Owner)->SkillStage;
+      if ( AsCharacter(Owner)->Object.CurrentAction == 3 )
+      {
+        if ( v44 == 11 )
+        {
+          Effect_SpawnBombRingCompat(Owner + 16);
+          CreateEffect(241, (float *)(Owner + 16), (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+          v45 = 5;
+          do
+          {
+            v46 = AsCharacter(Owner)->Object.Angle[2];
+            v47 = AsCharacter(Owner)->Object.Angle[0] + 45.0;
+            v48 = AsCharacter(Owner)->Object.Position[0];
+            v246[1] = AsCharacter(Owner)->Object.Angle[1];
+            v49 = AsCharacter(Owner)->Object.Position[1];
+            v246[2] = v46;
+            v50 = AsCharacter(Owner)->Object.Position[2];
+            Light[0] = 1.0;
+            v246[0] = v47;
+            Light[1] = 0.5;
+            Light[2] = 0.0;
+            TargetPosition[0] = v48;
+            TargetPosition[1] = v49;
+            TargetPosition[2] = v50;
+            TargetPosition[0] = (double)(rand() % 1001 - 500) + v48;
+            v51 = rand();
+            *(float *)&((OBJECT*)(uintptr_t)(Owner))->StartPosition[0] = TargetPosition[0];
+            TargetPosition[1] = (double)(v51 % 1001 - 500) + TargetPosition[1];
+            TargetPosition[2] = TargetPosition[2] + 500.0;
+            v52 = TargetPosition[2];
+            *(float *)&((OBJECT*)(uintptr_t)(Owner))->StartPosition[1] = TargetPosition[1];
+            *(float *)&((OBJECT*)(uintptr_t)(Owner))->StartPosition[2] = v52;
+            CreateEffect(256, TargetPosition, v246, Light, 1, Owner, -1, 0, 0);
+            --v45;
+          }
+          while ( v45 );
+        }
+      }
+      else
+      {
+        if ( v44 == 13 )
+        {
+          v53 = AsCharacter(Owner)->Object.Angle[1];
+          v54 = AsCharacter(Owner)->Object.Angle[0] + 45.0;
+          v246[2] = AsCharacter(Owner)->Object.Angle[2];
+          v55 = (intptr_t)AsCharacter(Owner)->Object.BoneMatrices;
+          v246[1] = v53;
+          v246[0] = v54;
+          Light[0] = 1.0;
+          Light[1] = 0.5;
+          Light[2] = 0.0;
+          v248[0] = -50.0;
+          v248[1] = 100.0;
+          v248[2] = 0.0;
+          TransformPosition(v2, (float (*)[4])(v55 + 528), v248, TargetPosition, 1);
+          v56 = TargetPosition[1];
+          v57 = TargetPosition[2];
+          *(float *)&((OBJECT*)(uintptr_t)(Owner))->StartPosition[0] = TargetPosition[0];
+          *(float *)&((OBJECT*)(uintptr_t)(Owner))->StartPosition[1] = v56;
+          *(float *)&((OBJECT*)(uintptr_t)(Owner))->StartPosition[2] = v57;
+          CreateEffect(256, TargetPosition, v246, Light, 1, Owner, -1, 0, 0);
+          goto LABEL_75;
+        }
+        if ( v44 == 9 )
+        {
+          v58 = AsCharacter(Owner)->Object.Angle[1];
+          v59 = AsCharacter(Owner)->Object.Angle[0] + 45.0;
+          v246[2] = AsCharacter(Owner)->Object.Angle[2];
+          v60 = (intptr_t)AsCharacter(Owner)->Object.BoneMatrices;
+          v246[1] = v58;
+          v246[0] = v59;
+          Light[0] = 1.0;
+          Light[1] = 0.5;
+          Light[2] = 0.0;
+          memset(v248, 0, sizeof(v248));
+          TransformPosition(v2, (float (*)[4])(v60 + 528), v248, TargetPosition, 1);
+        }
+      }
+      break;
+    case 77:
+      v61 = (char *)(Owner + EntityOffset(770));
+      v243 = Owner + EntityOffset(770);
+      v62 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      Ownere = 0;
+      if ( HashTableCapacity )
+      {
+        while ( 1 )
+        {
+          v63 = (const char *)(HashTableKeys + 4 * v62);
+          v244 = v63;
+          if ( !memcmp((const char *)&v245, v63, 4) )
+          {
+            break;
+          }
+          if ( !memcmp((const char *)&v243, v244, 4) )
+          {
+            if ( v62 == -1 )
+            {
+              break;
+            }
+            v65 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+            if ( v65 == -1 ) return;
+            v66 = *(char **)(HashTableValues + 4 * v65);
+            if ( v66 == 0 ) return;
+            v67 = v66[1] + 1;
+            v66[1] = v67;
+            if ( v67 < 2u )
+            {
+              v68 = (char *)operator_new(1u);
+              v69 = *v66;
+              *v68 = *v66;
+              v69 -= 35;
+              *v68 = v69;
+              v70 = (PacketXorKey16[0] ^ v69) - 71;
+              *v68 = v70;
+              *v61 = v70;
+              delete__(v68);
+            }
+            goto LABEL_84;
+          }
+          v62 = (v62 + 1) % HashTableCapacity;
+          if ( ++Ownere >= HashTableCapacity )
+          {
+            goto LABEL_82;
+          }
+        }
+      }
+      else
+      {
+LABEL_82:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      v64 = operator_new(2u);
+      *(BYTE *)(v64 + 1) = 1;
+      HashTable_Insert(&MAIN_HASH_CLASS, v64, Owner + EntityOffset(770));
+LABEL_84:
+      Ownerf = *v61;
+      v244 = (const char *)(Owner + EntityOffset(770));
+      v236 = AE_ht_hash(Owner + EntityOffset(770));
+      v245 = 0;
+      v243 = 0;
+      if ( HashTableCapacity )
+      {
+        while ( memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * v236), 4) )
+        {
+          if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v236), 4) )
+          {
+            if ( v236 != -1 )
+            {
+              v71 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+              if ( v71 == -1 ) return;
+              v72 = *(BYTE **)(HashTableValues + 4 * v71);
+              if ( v72 == 0 ) return;
+              v73 = v72[1] - 1;
+              v72[1] = v73;
+              if ( !v73 )
+              {
+                v74 = (BYTE *)operator_new(1u);
+                v75 = *v61 + 71;
+                *v74 = v75;
+                *v74 = (PacketXorKey16[0] ^ v75) + 35;
+                *v61 = rand();
+                *v72 = *v74;
+                delete__(v74);
+              }
+            }
+            break;
+          }
+          v6 = ++v243 < HashTableCapacity;
+          v236 = (v236 + 1) % HashTableCapacity;
+          if ( !v6 )
+          {
+            goto LABEL_88;
+          }
+        }
+      }
+      else
+      {
+LABEL_88:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      if ( Ownerf == 50 )
+      {
+        v76 = AsCharacter(Owner)->SkillStage;
+        if ( v76 == 2 || v76 == 6 )
+        {
+          memset(Angle, 0, sizeof(Angle));
+          v77 = 40;
+          do
+          {
+            Angle[0] = (float)(rand() % 360);
+            Angle[1] = (float)(rand() % 360);
+            v78 = rand();
+            Position[1] = AsCharacter(Owner)->Object.Position[1];
+            Position[0] = AsCharacter(Owner)->Object.Position[0];
+            Angle[2] = (float)(v78 % 360);
+            Position[2] = AsCharacter(Owner)->Object.Position[2] + 100.0;
+            CreateJoint(1253, Position, Position, Angle, 3, 0, 50.0, 0, 0);
+            --v77;
+          }
+          while ( v77 );
+        }
+      }
+      break;
+    case 89:
+    case 95:
+    case 112:
+    case 118:
+    case 124:
+    case -126:
+    case -120:
+      v4 = (char *)(Owner + EntityOffset(770));
+      v244 = (const char *)(Owner + EntityOffset(770));
+      v5 = AE_ht_hash(Owner + EntityOffset(770));
+      v243 = 0;
+      Ownera = 0;
+      if ( HashTableCapacity )
+      {
+        while ( memcmp((const char *)&v243, (const char *)(HashTableKeys + 4 * v5), 4) )
+        {
+          if ( !memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v5), 4) )
+          {
+            if ( v5 == -1 )
+            {
+              break;
+            }
+            v8 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+            if ( v8 == -1 ) return;
+            v9 = *(char **)(HashTableValues + 4 * v8);
+            if ( v9 == 0 ) return;
+            v10 = v9[1] + 1;
+            v9[1] = v10;
+            if ( v10 < 2u )
+            {
+              v11 = (char *)operator_new(1u);
+              v12 = *v9;
+              *v11 = *v9;
+              v12 -= 35;
+              *v11 = v12;
+              v13 = (PacketXorKey16[0] ^ v12) - 71;
+              *v11 = v13;
+              *v4 = v13;
+              delete__(v11);
+            }
+            goto LABEL_8;
+          }
+          v6 = ++Ownera < HashTableCapacity;
+          v5 = (v5 + 1) % HashTableCapacity;
+          if ( !v6 )
+          {
+            goto LABEL_6;
+          }
+        }
+      }
+      else
+      {
+LABEL_6:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      v7 = operator_new(2u);
+      *(BYTE *)(v7 + 1) = 1;
+      HashTable_Insert(&MAIN_HASH_CLASS, v7, Owner + EntityOffset(770));
+LABEL_8:
+      Ownerb = *v4;
+      v245 = Owner + EntityOffset(770);
+      v234 = AE_ht_hash(Owner + EntityOffset(770));
+      v244 = 0;
+      v243 = 0;
+      if ( HashTableCapacity )
+      {
+        while ( memcmp((const char *)&v244, (const char *)(HashTableKeys + 4 * v234), 4) )
+        {
+          if ( !memcmp((const char *)&v245, (const char *)(HashTableKeys + 4 * v234), 4) )
+          {
+            if ( v234 != -1 )
+            {
+              v14 = AE_HashLookup(&MAIN_HASH_CLASS, Owner + EntityOffset(770));
+              if ( v14 == -1 ) return;
+              v15 = *(BYTE **)(HashTableValues + 4 * v14);
+              if ( v15 == 0 ) return;
+              v16 = v15[1] - 1;
+              v15[1] = v16;
+              if ( !v16 )
+              {
+                v17 = (BYTE *)operator_new(1u);
+                v18 = *v4 + 71;
+                *v17 = v18;
+                *v17 = (PacketXorKey16[0] ^ v18) + 35;
+                *v4 = rand();
+                *v15 = *v17;
+                delete__(v17);
+              }
+            }
+            break;
+          }
+          v6 = ++v243 < HashTableCapacity;
+          v234 = (v234 + 1) % HashTableCapacity;
+          if ( !v6 )
+          {
+            goto LABEL_12;
+          }
+        }
+      }
+      else
+      {
+LABEL_12:
+        CErrorReport::Write(&g_ErrorReport, aHashTableFullG);
+      }
+      if ( Ownerb == 50 )
+      {
+        v20 = rand() & 0x80000001;
+        v19 = v20 == 0;
+        if ( v20 < 0 )
+        {
+          v19 = (((BYTE)v20 - 1) | 0xFFFFFFFE) == -1;
+        }
+        if ( !v19 )
+        {
+LABEL_31:
+          TargetPosition[0] = (double)(rand() % 1024) + AsCharacter(Owner)->Object.Position[0] - 512.0;
+          v21 = (double)(rand() % 1024) + AsCharacter(Owner)->Object.Position[1];
+          TargetPosition[2] = AsCharacter(Owner)->Object.Position[2];
+          TargetPosition[1] = v21 - 512.0;
+          CreateEffect(191, TargetPosition, (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+          goto LABEL_75;
+        }
+        if ( AsCharacter(Owner)->SkillStage == 1 )
+        {
+LABEL_30:
+          CreateEffect(241, (float *)(Owner + 16), (float *)(Owner + 28), (float *)(Owner + 232), 1, 0, -1, 0, 0);
+        }
+      }
+      break;
+    case 103:
+      if ( AE_SkillRead(&MAIN_HASH_CLASS, (BYTE *)(Owner + EntityOffset(770))) == 50 )
+      {
+        TargetPosition[0] = (double)(rand() % 1024) + AsCharacter(Owner)->Object.Position[0] - 512.0;
+        v198 = (double)(rand() % 1024) + AsCharacter(Owner)->Object.Position[1];
+        TargetPosition[2] = AsCharacter(Owner)->Object.Position[2];
+        TargetPosition[1] = v198 - 512.0;
+        CreateEffect(191, TargetPosition, (float *)(Owner + 28), (float *)(Owner + 232), 0, 0, (float *)-1, 0, 0);
+LABEL_75:
+        PlayBuffer(46, 0, 0);
+      }
+      break;
+    default:
+      break;
+  }
+  v202 = *(WORD *)&AsCharacter(Owner)->TargetCharacter;
+  // `&& CharactersClient` no esta en IDA: en nuestro build el pool arranca en 0
+  // hasta que se aloca, y `0 + 916*idx` seria un puntero basura. Mismo guard que
+  // Render_Frame.cpp:395.
+  if ( v202 >= 0 && v202 < 400 && CharactersClient )
+  {
+    v203 = CharactersClient + CHARACTER_STRIDE * v202;
+    if ( AE_SkillRead(&MAIN_HASH_CLASS, (BYTE *)(Owner + EntityOffset(770))) == 17 )
+    {
+      switch ( AsCharacter(Owner)->MonsterIndex )
+      {
+        case 0x25:
+          if ( AsCharacter(Owner)->SkillStage == 1 )
+          {
+            PlayBuffer(87, 0, 0);
+          }
+          for ( i = 0; i < 4; ++i )
+          {
+            TransformPosition(
+              This,
+              (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 48 * *(unsigned char *)(Owner + EntityOffset(628 + 24 * (i >= 2)))),
+              v248,
+              TargetPosition,
+              1);
+            v246[0] = 0.0;
+            v246[1] = 0.0;
+            v246[2] = (float)(rand() % 360);
+            CreateJoint(1261, TargetPosition, (float *)(v203 + 16), v246, 0, v203, 50.0, -1, 0);
+            Particle_Spawn(1195, TargetPosition, (float *)(Owner + 28), (float *)(Owner + 232), 0, 1.0, 0);
+          }
+          break;
+        case 0x2E:
+          if ( AsCharacter(Owner)->SkillStage == 1 )
+          {
+            PlayBuffer(87, 0, 0);
+          }
+          for ( j = 0; j < 4; ++j )
+          {
+            memset(v246, 0, sizeof(v246));
+            TransformPosition(
+              This,
+              (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 48 * *(unsigned char *)(Owner + EntityOffset(628 + 24 * (j >= 2)))),
+              v248,
+              TargetPosition,
+              1);
+            CreateJoint(1166, TargetPosition, (float *)(v203 + 16), v246, 1, v203, 50.0, -1, 0);
+            CreateJoint(1166, TargetPosition, (float *)(v203 + 16), v246, 1, v203, 10.0, -1, 0);
+          }
+          break;
+        case 0x3D:
+          for ( k = 0; k < 6; ++k )
+          {
+            TransformPosition(
+              This,
+              (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 48 * *(unsigned char *)(Owner + EntityOffset(628 + 24 * (k >= 3)))),
+              v248,
+              TargetPosition,
+              1);
+            v246[0] = 0.0;
+            v246[1] = 0.0;
+            v246[2] = (float)(rand() % 360);
+            CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 2, v203, 50.0, -1, 0);
+            CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 2, v203, 10.0, -1, 0);
+          }
+          if ( AsCharacter(Owner)->SkillStage == 1 )
+          {
+            PlayBuffer(87, 0, 0);
+          }
+          for ( m = 0; m < 4; ++m )
+          {
+            TransformPosition(
+              This,
+              (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 48 * *(unsigned char *)(Owner + EntityOffset(628 + 24 * (m >= 2)))),
+              v248,
+              TargetPosition,
+              1);
+            v246[0] = 0.0;
+            v246[1] = 0.0;
+            v246[2] = (float)(rand() % 360);
+            CreateJoint(1261, TargetPosition, (float *)(v203 + 16), v246, 0, v203, 50.0, -1, 0);
+            Particle_Spawn(1195, TargetPosition, (float *)(Owner + 28), (float *)(Owner + 232), 0, 1.0, 0);
+          }
+          break;
+        case 0x42:
+          if ( AsCharacter(Owner)->SkillStage == 1 )
+          {
+            PlayBuffer(60, 0, 0);
+          }
+          v219 = 0;
+          Ownerw = 45.0 - (double)((int)((std::int64_t)WorldTime / 10 + 3 * AsCharacter(Owner)->SkillStage) % 90) + 180.0;
+          do
+          {
+            TransformPosition(
+              This,
+              (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 48 * *(unsigned char *)(Owner + EntityOffset(628 + 24 * (v219 % 2)))),
+              v248,
+              TargetPosition,
+              1);
+            v246[0] = 0.0;
+            v246[1] = 0.0;
+            v246[2] = Ownerw;
+            CreateJoint(1261, TargetPosition, (float *)(v203 + 16), v246, 1, v203, 50.0, -1, 0);
+            Particle_Spawn(1195, TargetPosition, (float *)(Owner + 28), (float *)(Owner + 232), 0, 1.0, 0);
+            ++v219;
+            Ownerw = Ownerw + 270.0;
+          }
+          while ( v219 < 4 );
+          break;
+        case 0x45:
+          if ( AsCharacter(Owner)->SkillStage == 1 )
+          {
+            // DESVIACION DOCUMENTADA (bug del binario original).
+            // Este case (Alquamos, MonsterID 69) usa `TargetPosition` y `v246`
+            // SIN inicializarlos: son locales del frame que en IDA arrastran lo
+            // que dejo un case anterior.  En nuestro build el CRT de Debug los
+            // llena con 0xCCCCCCCC (= -1.07e8 como float), asi que la mitad de
+            // los joints nacia en una coordenada absurda y sus lineas salian
+            // disparadas al lado contrario del personaje.
+            // Se anclan al propio monstruo, que es lo unico coherente con el
+            // resto del case: `v213` ya es Owner+16 y el segundo CreateJoint
+            // usa el mismo SubType 7, cuyo re-anclado de LABEL_182 deja la
+            // Position pegada a la TargetPosition.
+            TargetPosition[0] = AsCharacter(Owner)->Object.Position[0];
+            TargetPosition[1] = AsCharacter(Owner)->Object.Position[1];
+            TargetPosition[2] = AsCharacter(Owner)->Object.Position[2];
+            v246[0] = AsCharacter(Owner)->Object.Angle[0];
+            v246[1] = AsCharacter(Owner)->Object.Angle[1];
+            v246[2] = AsCharacter(Owner)->Object.Angle[2];
+            v213 = (float *)(Owner + 16);
+            v214 = 4;
+            do
+            {
+              CreateJoint(1249, v213, v213, v246, 7, v203, 50.0, -1, 0);
+              CreateJoint(1249, TargetPosition, TargetPosition, v246, 7, v203, 50.0, -1, 0);
+              --v214;
+            }
+            while ( v214 );
+          }
+          break;
+        case 0x49:
+        case 0x4B:
+          if ( AsCharacter(Owner)->Object.CurrentAction == 4 && AsCharacter(Owner)->SkillStage == 13 )
+          {
+            v210 = AsCharacter(Owner)->Object.Angle[1];
+            v211 = AsCharacter(Owner)->Object.Angle[0] + 45.0;
+            v246[2] = AsCharacter(Owner)->Object.Angle[2];
+            v212 = (intptr_t)AsCharacter(Owner)->Object.BoneMatrices;
+            v246[1] = v210;
+            v246[0] = v211;
+            Light[0] = 1.0;
+            Light[1] = 0.5;
+            Light[2] = 0.0;
+            v248[0] = -50.0;
+            v248[1] = 100.0;
+            v248[2] = 0.0;
+            TransformPosition(This, (float (*)[4])(v212 + 528), v248, TargetPosition, 1);
+            CreateEffect(256, TargetPosition, v246, Light, 1, 0, -1, 0, 0);
+            CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 2, v203, 50.0, -1, 0);
+          }
+          break;
+        case 0x4D:
+          if ( AsCharacter(Owner)->SkillStage == 14 )
+          {
+            memset(v248, 0, sizeof(v248));
+            TransformPosition(This, (float (*)[4])Matrix, v248, TargetPosition, 1);
+            v208 = AsCharacter(Owner)->Object.Angle[1];
+            v209 = AsCharacter(Owner)->Object.Angle[2];
+            v246[0] = AsCharacter(Owner)->Object.Angle[0];
+            v246[1] = v208;
+            v246[2] = v209;
+            CreateEffect(256, TargetPosition, v246, Light, 1, 0, -1, 0, 0);
+            CreateJoint(1254, TargetPosition, TargetPosition, v246, 2, v203, 50.0, -1, 0);
+          }
+          break;
+        case 0x57:
+        case 0x5D:
+        case 0x63:
+        case 0x74:
+        case 0x7A:
+        case 0x80:
+        case 0x86:
+          if ( AsCharacter(Owner)->SkillStage == 13 )
+          {
+            v232 = (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 288);
+            Light[0] = 1.0;
+            Light[1] = 1.0;
+            Light[2] = 1.0;
+            v248[0] = 60.0;
+            v248[1] = 30.0;
+            v248[2] = 0.0;
+            TransformPosition(This, v232, v248, TargetPosition, 1);
+            v206 = AsCharacter(Owner)->Object.Angle[1];
+            v207 = AsCharacter(Owner)->Object.Angle[2];
+            v246[0] = AsCharacter(Owner)->Object.Angle[0];
+            v246[1] = v206;
+            v246[2] = v207;
+            CreateEffect(191, TargetPosition, v246, (float *)(Owner + 232), 5, 0, -1, 0, 0);
+          }
+          break;
+        case 0x59:
+        case 0x5F:
+        case 0x70:
+        case 0x76:
+        case 0x7C:
+        case 0x82:
+        case 0x88:
+          if ( AsCharacter(Owner)->SkillStage == 14 )
+          {
+            v231 = (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 1584);
+            memset(v248, 0, sizeof(v248));
+            TransformPosition(This, v231, v248, TargetPosition, 1);
+            v204 = AsCharacter(Owner)->Object.Angle[1];
+            v205 = AsCharacter(Owner)->Object.Angle[2];
+            v246[0] = AsCharacter(Owner)->Object.Angle[0];
+            v246[1] = v204;
+            v246[2] = v205;
+            CreateEffect(256, TargetPosition, v246, Light, 1, 0, -1, 0, 0);
+            CreateJoint(1254, TargetPosition, TargetPosition, v246, 2, v203, 50.0, -1, 0);
+          }
+          break;
+        default:
+          return;
+      }
+    }
+    else if ( AE_SkillRead(&MAIN_HASH_CLASS, (BYTE *)(Owner + EntityOffset(770))) == 3 )
+    {
+      switch ( AsCharacter(Owner)->MonsterIndex )
+      {
+        case 0x22:
+          for ( n = 0; n < 4; ++n )
+          {
+            TransformPosition(
+              This,
+              (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 48 * *(unsigned char *)(Owner + EntityOffset(628 + 24 * (n >= 2)))),
+              v248,
+              TargetPosition,
+              1);
+            v246[0] = 0.0;
+            v246[1] = 0.0;
+            v246[2] = (float)(rand() % 360);
+            CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 0, v203, 50.0, -1, 0);
+            CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 0, v203, 10.0, -1, 0);
+            Particle_Spawn(1180, TargetPosition, (float *)(Owner + 28), Light, 0, 1.0, 0);
+          }
+          break;
+        case 0x25:
+          if ( AsCharacter(Owner)->SkillStage == 1 )
+          {
+            PlayBuffer(87, 0, 0);
+          }
+          for ( ii = 0; ii < 4; ++ii )
+          {
+            TransformPosition(
+              This,
+              (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 48 * *(unsigned char *)(Owner + EntityOffset(628 + 24 * (ii >= 2)))),
+              v248,
+              TargetPosition,
+              1);
+            v246[0] = 0.0;
+            v246[1] = 0.0;
+            v246[2] = (float)(rand() % 360);
+            CreateJoint(1261, TargetPosition, (float *)(v203 + 16), v246, 0, v203, 50.0, -1, 0);
+            Particle_Spawn(1195, TargetPosition, (float *)(Owner + 28), (float *)(Owner + 232), 0, 1.0, 0);
+          }
+          break;
+        case 0x27:
+          v19 = *(WORD *)&AsCharacter(Owner)->Object.Type == 390;
+          v248[0] = 0.0;
+          v248[1] = 0.0;
+          if ( !v19 )
+          {
+            v248[1] = -130.0;
+          }
+          v225 = (intptr_t)AsCharacter(Owner)->Object.BoneMatrices;
+          v226 = AsCharacter(Owner)->Weapon[0].LinkBone;
+          v248[2] = 0.0;
+          TransformPosition(This, (float (*)[4])(v225 + 48 * v226), v248, TargetPosition, 1);
+          v227 = AsCharacter(Owner)->Object.Angle[2];
+          v246[0] = -60.0;
+          v246[1] = 0.0;
+          v246[2] = v227;
+          CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 0, v203, 50.0, -1, 0);
+          CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 0, v203, 10.0, -1, 0);
+          Particle_Spawn(1180, TargetPosition, (float *)(Owner + 28), Light, 0, 1.0, 0);
+          break;
+        case 0x30:
+          for ( jj = 0; jj < 6; ++jj )
+          {
+            TransformPosition(
+              This,
+              (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 48 * *(unsigned char *)(Owner + EntityOffset(628 + 24 * (jj >= 3)))),
+              v248,
+              TargetPosition,
+              1);
+            v246[0] = 0.0;
+            v246[1] = 0.0;
+            v246[2] = (float)(rand() % 360);
+            CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 2, v203, 50.0, -1, 0);
+            CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 2, v203, 10.0, -1, 0);
+          }
+          break;
+        case 0x4D:
+          if ( AsCharacter(Owner)->SkillStage >= 8u )
+          {
+            memset(v248, 0, sizeof(v248));
+            TransformPosition(This, (float (*)[4])TempBoneMatrixB, v248, TargetPosition, 1);
+            v221 = 4;
+            do
+            {
+              v246[0] = 0.0;
+              v246[1] = 0.0;
+              v246[2] = (float)(rand() % 360);
+              CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 0, v203, 80.0, -1, 0);
+              --v221;
+            }
+            while ( v221 );
+          }
+          break;
+        case 0x59:
+        case 0x5F:
+        case 0x70:
+        case 0x76:
+        case 0x7C:
+        case 0x82:
+        case 0x88:
+          if ( AsCharacter(Owner)->SkillStage == 1 )
+          {
+            PlayBuffer(60, 0, 0);
+          }
+          v220 = 0;
+          Ownerx = 45.0 - (double)((int)((std::int64_t)WorldTime / 10 + 3 * AsCharacter(Owner)->SkillStage) % 90) + 180.0;
+          do
+          {
+            TransformPosition(
+              This,
+              (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 48 * *(unsigned char *)(Owner + EntityOffset(628 + 24 * (v220 % 2)))),
+              v248,
+              TargetPosition,
+              1);
+            v246[0] = 0.0;
+            v246[1] = 0.0;
+            v246[2] = Ownerx;
+            CreateJoint(1261, TargetPosition, (float *)(v203 + 16), v246, 1, v203, 50.0, -1, 0);
+            Particle_Spawn(1195, TargetPosition, (float *)(Owner + 28), (float *)(Owner + 232), 0, 1.0, 0);
+            ++v220;
+            Ownerx = Ownerx + 270.0;
+          }
+          while ( v220 < 4 );
+          break;
+        default:
+          v19 = *(WORD *)&AsCharacter(Owner)->Object.Type == 390;
+          v248[0] = 0.0;
+          v248[1] = 0.0;
+          if ( !v19 )
+          {
+            v248[1] = -130.0;
+          }
+          v228 = (float (*)[4])((intptr_t)AsCharacter(Owner)->Object.BoneMatrices + 48 * AsCharacter(Owner)->Weapon[0].LinkBone);
+          v248[2] = 0.0;
+          TransformPosition(This, v228, v248, TargetPosition, 1);
+          v229 = AsCharacter(Owner)->Object.Angle[2];
+          v246[0] = -60.0;
+          v246[1] = 0.0;
+          v246[2] = v229;
+          CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 0, v203, 50.0, -1, 0);
+          CreateJoint(1254, TargetPosition, (float *)(v203 + 16), v246, 0, v203, 10.0, -1, 0);
+          Particle_Spawn(1180, TargetPosition, (float *)(Owner + 28), Light, 0, 1.0, 0);
+          break;
+      }
+    }
+  }
+}
+
+// Fin de los shims de AttackEffect — restaurar el estado global de macros.
+#undef Models
+#undef Matrix
+#undef operator_new
+#undef delete__
+#undef AE_HashLookup
+#pragma pop_macro("HashTableCapacity")
+#undef HashTable_Insert
+#undef Packet_EncryptByte
+#undef PACKET_ENCRYPT
+#undef AE_SkillRead
+#undef Effect_SpawnBombRingCompat
+#undef CreateJoint
+#undef TransformPosition
+#undef PlayBuffer
+#undef CreateEffect
+
+// Combat_AttackStage.cpp
+
+
+// AttackStage @ 0x00448930 (~866 lines) — main attack animation/effect handler
+// Decompiled from Ghidra. Anti-tamper hash table ops (HashTable_Insert/4041e0/404280/404330) skipped.
+// Phantom params: unaff_EBX/ESI/EDI/EBP/retaddr are anti-tamper artifacts, not real args.
+// The function reads c->Skill (c+0x302), dispatches on its value to spawn
+// effects, joints, sounds per weapon/skill type. Each case creates visual FX
+// via CreateEffect or Joint_Create (CreateJoint).
+static bool __cdecl AttackStage_legacy_mismatched(intptr_t c, intptr_t o) {
+    int Hand = GetHandOfWeapon((intptr_t)o);
+
+    // anti-tamper hash table — skipped (encrypt/decrypt c->Skill)
+    BYTE skillByte = AsCharacter(c)->Skill;
+
+    g_iLimitAttackTime = 15; // g_iLimitAttackTime = 15
+
+    // Models base
+    intptr_t modelsBase = ModelsBase;
+
+    switch (skillByte) {
+
+    // ── case '+' (0x2B) — sword trail / CreateJoint(0x10a) ──────────────
+    case 0x2B: {
+        short oType = AsObject(o)->Type;
+        int modelIdx = (int)oType;
+        // BMD* = Models + type * sizeof(BMD_entry)
+        // model stride = type*0x2C (from LEA EDX,[EAX+EAX*2]; SHL EDX,4; SUB EDX,EAX => type*47 => *4 bytes)
+        intptr_t pModel = modelsBase + modelIdx * BMD_STRIDE;
+
+        BYTE attackTime = AsCharacter(c)->SkillStage;
+
+        if (attackTime == 8) {
+            PlayBuffer(0x53, 0, 0);
+        }
+
+        // Spawn 3 CreateJoint(0x10a) lightning/beam joints when attackTime in [2..8]
+        if (attackTime > 1 && attackTime < 9) {
+            for (int i = 0; i < 3; i++) {
+                float pos[3];
+                pos[0] = AsObject(o)->Position[0];
+                pos[1] = AsObject(o)->Position[1];
+                pos[2] = AsObject(o)->Position[2] + 120.0f;
+
+                // Random offsets (-300..+300)
+                pos[0] += (float)(rand() % 601 - 300);
+                pos[1] += (float)(rand() % 601 - 300);
+                pos[2] += (float)(rand() % 601 - 300);
+
+                // Sin/cos offset from facing angle
+                float angleZ = AsObject(o)->Angle[2];
+                float rad = angleZ * DegToRad;
+                pos[0] -= sinf(rad) * SwordTrailRadius;
+                pos[1] += cosf(rad) * SwordTrailRadius;
+
+                float* oAngle = (float*)(o + 0x1C);
+                Joint_Create(0x10a, pos, pos, oAngle, 2, o, 40.0f, -1, 0);  // IDA L125
+            }
+        }
+
+        // BMD::TransformPosition for sword trail (attackTime < 9)
+        if (attackTime < 9) {
+            float localPos[3] = {0.0f, 0.0f, 0.0f};
+            // ExtOption index: c->Weapon[Hand].ExtOption = *(BYTE*)(c + Hand*0x18 + 0x274)
+            BYTE extOpt = *(BYTE*)(c + EntityOffset(Hand * 0x18 + 0x274));
+            intptr_t boneTransform2 = (intptr_t)AsObject(o)->BoneMatrices;
+            float (*boneMat)[4] = (float(*)[4])(boneTransform2 + extOpt * 0x30);
+            float worldPos[3];
+            float* swordPos = (float*)(o + EntityOffset(0x188)); // o->m_vPosSword
+            BMD__TransformPosition((void*)pModel, boneMat, localPos, worldPos, true);
+            // Result stored in worldPos — used by trail system
+            (void)swordPos; // referenced by original but result consumed internally
+        }
+
+        // Second transform for extended trail (attackTime in [6..12])
+        if (attackTime > 5 && attackTime < 13) {
+            float localPos2[3] = {0.0f, 0.0f, 0.0f};
+            BYTE extOpt = *(BYTE*)(c + EntityOffset(Hand * 0x18 + 0x274));
+            intptr_t boneTransform2 = (intptr_t)AsObject(o)->BoneMatrices;
+            float (*boneMat)[4] = (float(*)[4])(boneTransform2 + extOpt * 0x30);
+            float worldPos2[3];
+            BMD__TransformPosition((void*)pModel, boneMat, localPos2, worldPos2, true);
+        }
+        break;
+    }
+
+    // ── default — early return checks, then set attackTime=15 ────────────
+    default: {
+        // Various early-return checks based on AnimationFrame, Type, CurrentAction
+        float animFrame = AsObject(o)->AnimationFrame;
+        short oType = AsObject(o)->Type;
+        BYTE curAction = AsObject(o)->CurrentAction;
+
+        if (animFrame < 1.0f && oType == 0x186 && curAction == '>') {
+            // pass through to set attackTime = 15
+        }
+        else if (animFrame < 5.0f) {
+            return true;
+        }
+        else {
+            if (oType == 0x186 && curAction >= 0x22 && curAction <= 0x5B) {
+                // pass through
+            }
+            else if (oType >= 0x10E && oType <= 0x14E && curAction >= 3 && curAction <= 4) {
+                // pass through (monster attack actions)
+            }
+            else {
+                return true;
+            }
+        }
+        // Fall through: set attackTime = 15
+        AsCharacter(c)->SkillStage = 0x0F;
+        break;
+    }
+
+    // ── case '/' (0x2F) — slash effect with CreateEffect(0x1F0) + projectiles ──
+    case 0x2F: {
+        BYTE attackTime = AsCharacter(c)->SkillStage;
+        short oType = AsObject(o)->Type;
+        intptr_t pModel = modelsBase + (int)oType * BMD_STRIDE;
+
+        if (attackTime == 0x0A) {
+            PlayBuffer(0x5F, 0, 0);
+        }
+        else {
+            // Transform at attackTime == 4 (light color = 1.0, 1.0, 0.5)
+            if (attackTime == 0x04) {
+                float light[3] = {1.0f, 1.0f, 0.5f};
+                float localPos[3] = {0.0f, 0.0f, 0.0f};
+                BYTE extOpt = *(BYTE*)(c + EntityOffset(Hand * 0x18 + 0x274));
+                intptr_t bt2 = (intptr_t)AsObject(o)->BoneMatrices;
+                float (*boneMat)[4] = (float(*)[4])(bt2 + extOpt * 0x30);
+                float worldPos[3];
+                BMD__TransformPosition((void*)pModel, boneMat, localPos, worldPos, true);
+                (void)light; // consumed by transform chain
+            }
+
+            // Spawn 2x CreateEffect(0x1F0) at attackTime == 8
+            if (attackTime == 0x08) {
+                float angleZ = AsObject(o)->Angle[2];
+                float rad = angleZ * DegToRad;
+                float pos[3];
+                pos[0] = AsObject(o)->Position[0] + sinf(rad) * 50.0f;
+                pos[1] = AsObject(o)->Position[1] - cosf(rad) * 50.0f;
+                pos[2] = AsObject(o)->Position[2] + MoveJointZOffset;
+                float light[3] = {1.0f, 1.0f, 1.0f};
+
+                CreateEffect(0x1F0, pos, (float*)(o + 0x1C), light,
+                             NULL, (float*)o, NULL, NULL, 0);
+                CreateEffect(0x1F0, pos, (float*)(o + 0x1C), light,
+                             NULL, (float*)o, NULL, NULL, 0);
+            }
+        }
+
+        // Spawn 3x CreateEffect(0x10A) when attackTime in [13..14]
+        if (attackTime > 0x0C && attackTime < 0x0F) {
+            // Weapon type from c->Weapon[Hand].Type
+            int weapType = (int)*(short*)(c + EntityOffset(Hand * 0x18 + 0x270));
+
+            for (int i = 0; i < 3; i++) {
+                float rad = AsObject(o)->Angle[2] * DegToRad;
+                float light[3] = {0.3f, 0.3f, 0.3f};
+                float pos[3];
+                pos[0] = AsObject(o)->Position[0] + sinf(rad) * SlashProjRadius;
+                pos[1] = AsObject(o)->Position[1] - cosf(rad) * SlashProjRadius;
+                pos[2] = AsObject(o)->Position[2] + MoveJointZOffset;
+
+                // Random scatter when attackTime != 11
+                if (attackTime != 0x0B) {
+                    pos[0] += (float)(rand() % 60 - 30);
+                    pos[1] += (float)(rand() % 60 - 30);
+                    pos[2] += (float)(rand() % 60 - 30);
+                }
+
+                CreateEffect(0x10A, pos, (float*)(o + 0x1C), light,
+                             (float*)(intptr_t)weapType, (float*)o, NULL, NULL, 0);
+            }
+            return true;
+        }
+        break;
+    }
+
+    // ── case '0' (0x30) — early attackTime check ────────────────────────
+    case 0x30: {
+        if (AsCharacter(c)->SkillStage > 9
+            && AsObject(o)->Type == 0x186
+            && AsObject(o)->CurrentAction == 0x3F) {
+            AsCharacter(c)->SkillStage = 0x0F;
+            return true;
+        }
+        break;
+    }
+
+    // ── case '1' (0x31) — set attackTime to 15 if conditions met ────────
+    case 0x31: {
+        float animFrame = AsObject(o)->AnimationFrame;
+        if (animFrame < 5.0f) return true;
+        if (AsObject(o)->Type != 0x186) return true;
+        BYTE curAction = AsObject(o)->CurrentAction;
+        if (curAction == 0x40 || curAction == 0x41) {
+            AsCharacter(c)->SkillStage = 0x0F;
+            return true;
+        }
+        // Fall through to default: attackTime = 15
+        AsCharacter(c)->SkillStage = 0x0F;
+        break;
+    }
+
+    // ── case '4' (0x34) — combo effect CreateEffect(0x4F3) ─────────────
+    case 0x34: {
+        short oType = AsObject(o)->Type;
+        BYTE curAction = AsObject(o)->CurrentAction;
+
+        // Force animation frame when in attack action range
+        if (oType == 0x186 && curAction > 0x21 && curAction < 0x5C) {
+            if (AsObject(o)->AnimationFrame >= 5.0f) {
+                AsObject(o)->PriorAnimationFrame = 4.0f; // PriorAnimationFrame
+                AsObject(o)->AnimationFrame = 5.0f; // AnimationFrame
+            }
+        }
+
+        if (AsCharacter(c)->SkillStage == 0x03) {
+            CreateEffect(0x4F3, (float*)(o + 0x10), (float*)(o + 0x1C),
+                         (float*)(o + 0xE8), NULL, (float*)o, NULL, NULL, 0);
+            PlayBuffer(100, AsObject(o), 0);
+        }
+
+        g_iLimitAttackTime = 5; // g_iLimitAttackTime = 5
+        return true;
+    }
+
+    // ── case '7' (0x37) — summoner/special skill: CreateEffect(0x4F3) + CreateEffect(0x490) ──
+    case 0x37: {
+        if (AsObject(o)->Type != 0x186) {
+            g_iLimitAttackTime = 15;
+            return true;
+        }
+        if (AsObject(o)->CurrentAction != 0x3D) {
+            g_iLimitAttackTime = 15;
+            return true;
+        }
+
+        BYTE attackTime = AsCharacter(c)->SkillStage;
+
+        // Spawn effect when attackTime in [1..2]
+        if (attackTime != 0 && attackTime < 3) {
+            CreateEffect(0x4F3, (float*)(o + 0x10), (float*)(o + 0x1C),
+                         (float*)(o + 0xE8), (float*)1, (float*)o, NULL, NULL, 0);
+        }
+
+        if (AsObject(o)->AnimationFrame < 3.0f) {
+            g_iLimitAttackTime = 15;
+            return true;
+        }
+
+        PlayBuffer(0x54, 0, 0);
+
+        // FindHotKey(0x37) — find hotkey slot for skill '7'
+        int hotKey = FindHotKey(0x37);
+        WORD pkKey = *(WORD *)&AsObject(o)->PKKey;
+
+        CreateEffect(0x490, (float*)(o + 0x10), (float*)(o + 0x1C),
+                     (float*)(o + 0xE8), (float*)(intptr_t)hotKey, (float*)o,
+                     (float*)(intptr_t)(int)pkKey, nullptr, (byte)0);
+
+        // anti-tamper hash table — skipped (CharacterMachine encrypt/decrypt)
+
+        // Final: update Models[0x186] bone data and set attackTime = 15
+        intptr_t modelData = (intptr_t)AsModel(modelsBase + 0x186 * BMD_STRIDE)->Actions;
+        *(float*)(modelData + ModelActionByte(0x3D4)) = (float)(int)c + ComboAnimOffset;
+        AsCharacter(c)->SkillStage = 0x0F;
+        g_iLimitAttackTime = 15;
+        return true;
+    }
+
+    // ── case '8' (0x38) — five-fold energy blast: 5x CreateEffect(0xCB) ──
+    case 0x38: {
+        if (AsObject(o)->Type == 0x186 && AsObject(o)->CurrentAction == 0x51) {
+            float angleDir[3];
+            angleDir[0] = AsObject(o)->Angle[0];
+            angleDir[1] = AsObject(o)->Angle[1];
+            angleDir[2] = AsObject(o)->Angle[2] - 40.0f;
+
+            float* oPos = (float*)(o + 0x10);
+            float* oLight = (float*)(o + 0xE8);
+
+            // 5x CreateEffect(0xCB) at different angle offsets
+            CreateEffect(0xCB, oPos, angleDir, oLight,
+                         (float*)2, (float*)o, NULL, NULL, 0);
+            angleDir[2] += 20.0f;
+            CreateEffect(0xCB, oPos, angleDir, oLight,
+                         (float*)2, (float*)o, NULL, NULL, 0);
+            angleDir[2] += 20.0f;
+            CreateEffect(0xCB, oPos, angleDir, oLight,
+                         (float*)2, (float*)o, NULL, NULL, 0);
+            angleDir[2] += 20.0f;
+            CreateEffect(0xCB, oPos, angleDir, oLight,
+                         (float*)2, (float*)o, NULL, NULL, 0);
+            angleDir[2] += 20.0f;
+            CreateEffect(0xCB, oPos, angleDir, oLight,
+                         (float*)2, (float*)o, NULL, NULL, 0);
+
+            PlayBuffer(0x54, 0, 0);
+            AsCharacter(c)->SkillStage = 0x0F;
+        }
+        g_iLimitAttackTime = 15;
+        return true;
+    }
+
+    } // end switch
+
+    return true;
+}
+
+// IDA: FUN_00451f30 @ 0x00451F30 (~52 lines) — death particle burst (20 dust particles)
+// When entity is dead (anim==6) and animation frame is in range [8.0f, DeathFrameMax),
+// spawn 20 dust particles (type 0x4c5) at random offsets (-32..+31) from entity position.
+// Sets entity light to (1.0, 1.0, 1.0) before each particle spawn.
+// Combat_SpawnDeathDustParticles (IDA-activated)
+// 00448930 AttackStage — direct IDA switch (raw/00448930_AttackStage.c).
+// The older AttackStage_legacy_mismatched above is intentionally not called.
+bool __cdecl AttackStage(intptr_t c, intptr_t o)
+{
+    const int hand = GetHandOfWeapon((intptr_t)o);
+    const BYTE skill = AsCharacter(c)->Skill, stage = AsCharacter(c)->SkillStage;
+    const short type = AsObject(o)->Type;
+    const intptr_t model = ModelsBase + type * BMD_STRIDE;
+    g_iLimitAttackTime = 15;
+    if (skill == 43) {
+        if (stage == 8) PlayBuffer(83, 0, 0);
+        if (stage >= 2 && stage <= 8) {
+            const float r = AsObject(o)->Angle[2] * 0.017453292f;
+            for (int i = 0; i < 3; ++i) {
+                float p[3] = {AsObject(o)->Position[0]+(float)(rand()%601-300)-sinf(r)*1400.0f, AsObject(o)->Position[1]+(float)(rand()%601-300)+cosf(r)*1400.0f, AsObject(o)->Position[2]+120.0f+(float)(rand()%601-300)};
+                Joint_Create(266, p, p, (float*)(o+28), 2, (intptr_t)o, 40.0f, -1, 0);
+            }
+        }
+        if (stage <= 8) {
+            float z[3] = {};
+            BMD_TransformPosition((void*)model, (float*)((intptr_t)AsObject(o)->BoneMatrices+48**(BYTE*)(c+24*hand+628)), z, (float*)(o+EntityOffset(392)), 1);
+            const float r = AsObject(o)->Angle[2]*0.017453292f; *(float*)&((OBJECT*)(uintptr_t)(o))->PosSword[0]+=sinf(r)*300.0f; *(float*)&((OBJECT*)(uintptr_t)(o))->PosSword[1]-=cosf(r)*300.0f;
+        }
+        if (stage >= 6 && stage <= 12) {
+            float z[3]={}, p[3], l[3]={1,1,1};
+            BMD_TransformPosition((void*)model, (float*)((intptr_t)AsObject(o)->BoneMatrices+48**(BYTE*)(c+24*hand+628)), z, p, 1);
+            const float r=AsObject(o)->Angle[2]*0.017453292f, d=(float)(stage-8)*10.0f+100.0f; p[0]+=sinf(r)*d; p[1]-=cosf(r)*d;
+            CreateEffect(496,p,(float*)(o+28),l,(float*)1,(float*)o,(float*)-1,nullptr,0); CreateEffect(496,p,(float*)(o+28),l,(float*)1,(float*)o,(float*)-1,nullptr,0);
+            const short target=AsCharacter(c)->TargetCharacter; if(target!=-1 && stage>=10) { BYTE* v=(BYTE*)(uintptr_t)CharactersClient+target* CHARACTER_STRIDE; if(*v) v[404]=35; }
+        }
+    } else if (skill == 47) {
+        if(stage==10) PlayBuffer(95,0,0);
+        else if(stage==4) { float z[3]={},p[3],l[3]={1,1,0.5f}; BMD_TransformPosition((void*)model,(float*)((intptr_t)AsObject(o)->BoneMatrices+48**(BYTE*)(c+24*hand+628)),z,p,1); CreateEffect(497,p,(float*)(o+28),l,(float*)(intptr_t)*(short*)(c+8*(3*hand+78)),(float*)o,(float*)-1,nullptr,0); }
+        else if(stage==8) { const float r=AsObject(o)->Angle[2]*0.017453292f; float p[3]={AsObject(o)->Position[0]+sinf(r)*50.0f,AsObject(o)->Position[1]-cosf(r)*50.0f,AsObject(o)->Position[2]+110.0f},l[3]={1,1,1}; CreateEffect(496,p,(float*)(o+28),l,nullptr,(float*)o,(float*)-1,nullptr,0); CreateEffect(496,p,(float*)(o+28),l,nullptr,(float*)o,(float*)-1,nullptr,0); }
+        if(stage>=13 && stage<=14) { const float r=AsObject(o)->Angle[2]*0.017453292f; for(int i=0;i<3;++i) { float p[3]={AsObject(o)->Position[0]+sinf(r)*145.0f+(float)(rand()%60-30),AsObject(o)->Position[1]-cosf(r)*145.0f+(float)(rand()%60-30),AsObject(o)->Position[2]+110.0f+(float)(rand()%60-30)},l[3]={0.3f,0.3f,0.3f}; CreateEffect(266,p,(float*)(o+28),l,(float*)(intptr_t)*(short*)(c+8*(3*hand+78)),(float*)o,(float*)-1,nullptr,0); } }
+    } else if(skill==48) { if(stage>9 && type==390 && AsObject(o)->CurrentAction==63) AsCharacter(c)->SkillStage=15; }
+    else if(skill==49) { if(AsObject(o)->AnimationFrame>=5.0f && type==390 && (AsObject(o)->CurrentAction==64 || AsObject(o)->CurrentAction==65)) AsCharacter(c)->SkillStage=15; }
+    else if(skill==52) { if(type==390 && AsObject(o)->CurrentAction>=34 && AsObject(o)->CurrentAction<=91 && AsObject(o)->AnimationFrame>=5.0f){AsObject(o)->PriorAnimationFrame=4.0f;AsObject(o)->AnimationFrame=5.0f;} if(stage==3){CreateEffect(1267,(float*)(o+16),(float*)(o+28),(float*)(o+232),nullptr,(float*)o,(float*)-1,nullptr,0);PlayBuffer(100, AsObject(o),0);} g_iLimitAttackTime=5; }
+    else if(skill==55) { if(type==390 && AsObject(o)->CurrentAction==61) { if(stage && stage<=2) CreateEffect(1267,(float*)(o+16),(float*)(o+28),(float*)(o+232),(float*)1,(float*)o,(float*)-1,nullptr,0); if(AsObject(o)->AnimationFrame>=3.0f){PlayBuffer(84,0,0); CreateEffect(1168,(float*)(o+16),(float*)(o+28),(float*)(o+232),nullptr,(float*)o,(float*)(intptr_t)AsObject(o)->PKKey,(float*)(intptr_t)FindHotKey(55),0); const intptr_t modelState=ModelsBase?(intptr_t)AsModel(ModelsBase+390*BMD_STRIDE)->Actions:0; if(modelState && CharacterAttribute) *(float*)(modelState+ModelActionByte(980))=*(WORD*)((BYTE*)CharacterAttribute+56)*0.0040000002f+0.54000002f; AsCharacter(c)->SkillStage=15;} } }
+    else if(skill==56) { if(type==390 && AsObject(o)->CurrentAction==81){float a[3]={AsObject(o)->Angle[0],AsObject(o)->Angle[1],AsObject(o)->Angle[2]-40.0f};for(int i=0;i<5;++i){CreateEffect(203,(float*)(o+16),a,(float*)(o+232),(float*)2,(float*)o,(float*)-1,nullptr,0);a[2]+=20.0f;}PlayBuffer(84,0,0);AsCharacter(c)->SkillStage=15;} }
+    // IDA: AttackStage (0x00448930). DESVIACION DLL: adelantar magia sólo en jugadores.
+    // Los monstruos conservan las etapas intermedias que consume AttackEffect (Alquamos 1, Queen Rainer 5).
+    else if (EntityView((const void*)(uintptr_t)c).Kind() == EntityView::PlayerKind && type == 390 &&
+             ((skill>=1 && skill<=5) || (skill>=7 && skill<=9) || skill==11 || skill==13 || skill==14 || skill==17)) AsCharacter(c)->SkillStage=15;
+    // Aqua Beam conserva el frame 5; CharacterAnimation detecta el cruce incluso si el avance da una vuelta.
+    // default de IDA (0x00448930 L356-364).
+    else if((AsObject(o)->AnimationFrame>=1.0f && type==390 && AsObject(o)->CurrentAction==62) || (AsObject(o)->AnimationFrame>=5.0f && ((type==390 && AsObject(o)->CurrentAction>=34 && AsObject(o)->CurrentAction<=91) || (type>=270 && type<335 && AsObject(o)->CurrentAction>=3 && AsObject(o)->CurrentAction<=4)))) AsCharacter(c)->SkillStage=15;
+    return true;
+}
+
+void __cdecl Combat_SpawnDeathDustParticles(OBJECT* object)
+{
+  BYTE* a1 = reinterpret_cast<BYTE*>(object);
+  int v1; // ebx
+  float Position[3]; // [esp+4h] [ebp-Ch] BYREF
+
+  if ( AsObject(a1)->CurrentAction == 6 && AsObject(a1)->AnimationFrame >= 8.0 && AsObject(a1)->AnimationFrame < 9.0 )
+  {
+    v1 = 20;
+    do
+    {
+      *(DWORD *)&AsObject(a1)->Light[0] = 1065353216;
+      *(DWORD *)&AsObject(a1)->Light[1] = 1065353216;
+      *(DWORD *)&AsObject(a1)->Light[2] = 1065353216;
+      Position[0] = (double)(rand() % 64 - 32) + AsObject(a1)->Position[0];
+      Position[1] = (double)(rand() % 64 - 32) + AsObject(a1)->Position[1];
+      Position[2] = (double)(rand() % 32 - 16) + AsObject(a1)->Position[2];
+      Particle_Spawn(1221, Position, (float *)(a1 + 28), (float *)(a1 + 232), 1, 1.0, 0);
+      --v1;
+    }
+    while ( v1 );
+  }
+}
+
+
+// IDA: FUN_00452030 @ 0x00452030 (~30 lines) — idle ambient particle (single spark)
+// When entity anim state == 2 (combat/active), spawn one particle (type 0x4c5)
+// at random offset (0..199) minus grid scale from entity X/Y position.
+void __cdecl Combat_SpawnIdleAmbientParticle(OBJECT* object) {
+    BYTE* param_1 = reinterpret_cast<BYTE*>(object);
+    if (*(char*)&((OBJECT*)(uintptr_t)(param_1))->CurrentAction != '\x02') return;
+
+    int r1 = rand();
+    float fX = ((float)(r1 % 200) + *(float*)(param_1 + 0x10)) - GridToWorldScale;
+
+    int r2 = rand();
+    float fZ = ((float)(r2 % 200) + *(float*)(param_1 + 0x14)) - GridToWorldScale;
+
+    float pos[3] = { fX, *(float*)(param_1 + 0x14), *(float*)(param_1 + 0x18) };
+    float scale[3] = { 1.0f, 1.0f, 0.0f };
+    float light[3] = { fX, fZ, 0.0f };
+    Particle_Spawn(0x4c5, (float*)pos, (float*)scale, (float*)light,
+                 *(int*)(param_1 + 0x18), 0.0f, r2 % 200);
+}
+
+// Combat_LegacyAnimation.cpp
+
+void __fastcall FUN_0045aaa0_impl(void *_this, char flags);
+void __cdecl    ClothNode_ScalarDtor(void *_this, char flags);
+
+void __fastcall Cloth_Integrate(int*, float);
+int  __cdecl    Cloth_Solve(DWORD *a1);
+
+
+extern "C" BYTE OffsetInventoryItems[];
+extern void __cdecl operator_delete(void* ptr);
+extern void MapFileDecrypt(BYTE* buf, int size);
+
+#ifndef qmemcpy
+#define qmemcpy(dst,src,sz) memcpy((dst),(src),(size_t)(sz))
+#endif
+#ifndef delete__
+#define delete__(p) operator_delete((unsigned char*)(p))
+#endif
+#ifndef __OFSUB__
+#define __OFSUB__(x,y)       (0)
+#endif
+
+#ifndef LODWORD
+#define LODWORD(x)           (*((DWORD*)&(x)))
+#define HIDWORD(x)           (*(((DWORD*)&(x))+1))
+#define SLOBYTE(x)           (*((char*)&(x)))
+#define SLOWORD(x)           (*((short*)&(x)))
+#define SLODWORD(x)          (*((int*)&(x)))
+#endif
+#ifndef LOBYTE
+#define LOBYTE(x)            (*((unsigned char*)&(x)))
+#define HIBYTE(x)            (*(((unsigned char*)&(x))+1))
+#define LOWORD(x)            (*((unsigned short*)&(x)))
+#define HIWORD(x)            (*(((unsigned short*)&(x))+1))
+#endif
+
+
+// ── Particle / animation / bone math ─────────────────────────────────────────
+
+// SetAction — replaced by full implementation above (line ~6057)
+
+// IDA: SetAttackSpeed (0x00443E70)
+// SetAttackSpeed @ 0x00443E70 — set player animation speeds based on
+// CharacterAttribute stats. Port FIEL desde IDA decompile.
+//
+// Reads CharacterAttribute[+0x38] (AttackSpeed) and [+0x44] (MagicSpeed),
+// computes scale factors, then writes per-animation speed floats into the
+// player model's animation table (Models[Player=390].Data[+0x30]).
+//
+// Anti-tamper hash table operations (sub_403F80/sub_4041E0/sub_404370/etc
+// wrapping CharacterMachine encrypt/decrypt) are skipped per project policy.
+//
+// v33 = AttackSpeed*0.004 y v38 = MagicSpeed*0.004 (ver la nota en el cuerpo).
+//
+// Animation table layout (from Models[390]+0x30 base, P):
+//   P+548   FIST          v33 + 0.6
+//   P+560..880 (stride 16, at i-12)  SWORD/RIDE attacks v33 + 0.25
+//   P+900,916 SWORD1/2 magic         v33 + 0.3
+//   P+932   SWORD3                   v33 + 0.27
+//   P+948   SWORD4                   v33 + 0.3
+//   P+964,980 SWORD5/WHEEL           v33 + 0.24
+//   P+996   FURY_STRIKE              0.38 (constant 0x3EC28F5C)
+//   P+1012  VITALITY                 0.34 (constant 0x3EAE147B)
+//   P+1028  RIDER                    v33 + 0.3
+//   P+1044  RIDER_FLY                v33 + 0.3
+//   P+1060  SPEAR                    v33 + 0.3
+//   P+1076  ONE_TO_ONE               v33 + 0.3
+//   P+736..784 (stride 16, at i-12)  BOW attacks  v33 + 0.3
+//   P+864..880 (stride 16)           RIDE BOW     v33 + 0.3
+//   P+1300  TWO_HAND_SWORD_TWO       v33 + 0.25
+//   P+1312..1360 (stride 16)         HAND/WEAPON  v34 + 0.29
+//   P+1380  ELF1                     v38 + 0.25
+//   P+1396  TELEPORT                 v34 + 0.3
+//   P+1412  FLASH                    v34 + 0.4
+//   P+1428  INFERNO                  v34 + 0.6
+//   P+1444  HELL                     v34 + 0.5
+//   P+1460  RIDE_SKILL               v34 + 0.3
+extern DWORD CharacterAttribute_var;     // alias - already in our globals
+void __cdecl SetAttackSpeed(void) {
+    const BYTE* ca = static_cast<const BYTE*>(CharacterAttributePtr);
+    if (ca == 0) return;
+    const BYTE* models = reinterpret_cast<const BYTE*>(ModelsBase);
+    if (models == 0) return;
+
+    // Read stats (16-bit unsigned)
+    int  attackSpeed = (int)(*(unsigned short*)(ca + 0x38));
+    int  magicSpeed  = (int)(*(unsigned short*)(ca + 0x44));
+
+    float v34 = (float)attackSpeed * 0.004f;  // = AttackSpeed * 0.004
+    float v39 = (float)magicSpeed  * 0.004f;  // = MagicSpeed  * 0.004
+
+    // Que v33/v38 aparezcan sin inicializar en el decompile es un artefacto de
+    // Hex-Rays, no del binario: `v34` (= AttackSpeed*0.004) y `v39` (=
+    // MagicSpeed*0.004) SI se calculan y despues no se usan para nada, mientras
+    // v33/v38 se usan sin origen. Los slots intermedios (v34/v35/v36) estan
+    // declarados BYREF porque se los pasa al hash-table anti-tamper — o sea el
+    // valor real se guarda, pasa por el encrypt/decrypt y se recupera, y el
+    // decompile perdio el vinculo entre el que se guarda y el que se lee.
+    //
+    // El emparejamiento se confirma por el USO: v33 alimenta todas las anims de
+    // ATAQUE (FIST +0.6, SWORD +0.25, SKILL_SWORD3 +0.27...) y v38 la de
+    // PLAYER_SKILL_ELF1 (+0.25), que es magia.
+    float v33 = v34;   // AttackSpeed * 0.004
+    float v38 = v39;   // MagicSpeed  * 0.004
+
+    // Models[Player(390)] base animation table pointer at offset 0x11E18
+    // (= 188*390 + 48 = entry +0x30 = animation array ptr).
+    // El campo BMD conserva 32 bits hasta la migración de su layout en B2.
+    char* P = (char*)AsModel(models + BMD_STRIDE * 390)->Actions;
+    if (!P) return;
+
+    // FIST
+    *(float*)(P + ModelActionByte(548)) = v33 + 0.6f;
+
+    // SWORD/RIDE attacks.  IDA L189-191:
+    //   for (i = 560; i <= 880; *(P + i - 12) = v24) i += 16;
+    // El cuerpo (i += 16) corre ANTES de la asignacion, asi que los offsets son
+    // 564..884 = acciones 35 (SWORD_RIGHT1) .. 55 (RIDE_CROSSBOW).  El port
+    // asignaba 548..868: pisaba FIST (34) y dejaba la 55 sin velocidad.
+    float swordSpeed = v33 + 0.25f;
+    for (int i = 560; i <= 880; ) {
+        i += 16;
+        *(float*)(P + ModelActionByte(i - 12)) = swordSpeed;
+    }
+
+    // Magic sword skills
+    float skillSpeed3 = v33 + 0.3f;
+    *(float*)(P + ModelActionByte(900))  = skillSpeed3;   // SKILL_SWORD1
+    *(float*)(P + ModelActionByte(916))  = skillSpeed3;   // SKILL_SWORD2
+    *(float*)(P + ModelActionByte(932))  = v33 + 0.27f;   // SKILL_SWORD3
+    *(float*)(P + ModelActionByte(948))  = skillSpeed3;   // SKILL_SWORD4
+    float skillSpeed5 = v33 + 0.24f;
+    *(float*)(P + ModelActionByte(964))  = skillSpeed5;   // SKILL_SWORD5
+    *(float*)(P + ModelActionByte(980))  = skillSpeed5;   // SKILL_WHEEL
+    *(float*)(P + ModelActionByte(1076)) = skillSpeed3;   // ATTACK_ONETOONE
+    *(DWORD*)(P + ModelActionByte(996))  = 0x3EC28F5C;    // FURY_STRIKE = 0.38
+    *(DWORD*)(P + ModelActionByte(1012)) = 0x3EAE147B;    // VITALITY    = 0.34
+    *(float*)(P + ModelActionByte(1060)) = skillSpeed3;   // SKILL_SPEAR
+    *(float*)(P + ModelActionByte(1028)) = skillSpeed3;   // SKILL_RIDER
+    *(float*)(P + ModelActionByte(1044)) = skillSpeed3;   // SKILL_RIDER_FLY
+
+    // Two-hand sword2
+    *(float*)(P + ModelActionByte(1300)) = swordSpeed;
+
+    // BOW attacks: P+i-12 for i ∈ {752,768,784} (loop starts at 736+16).
+    // Usan la velocidad de SKILL_SWORD1: IDA L195 reasigna `v35 = v26`
+    // (= AttackSpeed*0.004 + 0.3) antes de los dos bucles; el MagicSpeed*0.002
+    // que v35 tenia antes se descarta.
+    int v28 = 736;
+    do {
+        v28 += 16;
+        *(float*)(P + ModelActionByte(v28 - 12)) = skillSpeed3;
+    } while (v28 <= 784);
+
+    // RIDE BOW (IDA L216-218, mismo patron): offsets 868, 884 = acciones 54, 55.
+    for (int j = 864; j <= 880; ) {
+        j += 16;
+        *(float*)(P + ModelActionByte(j - 12)) = skillSpeed3;
+    }
+
+    // Skills
+    *(float*)(P + ModelActionByte(1380)) = v38 + 0.25f;        // ELF1
+    float magicSkill = v34 + 0.29f;
+    // HAND1..WEAPON2 (IDA L222-224, mismo patron): offsets 1316..1364 =
+    // acciones 82..85.  El port asignaba 81..84: pisaba TWO_HAND_SWORD_TWO (81)
+    // y dejaba la 85 con la velocidad del archivo — el mago quedaba congelado
+    // en esa animacion despues de atacar.
+    for (int k = 1312; k <= 1360; ) {
+        k += 16;
+        *(float*)(P + ModelActionByte(k - 12)) = magicSkill;
+    }
+
+    float teleportSpeed = v34 + 0.3f;
+    *(float*)(P + ModelActionByte(1396)) = teleportSpeed;       // TELEPORT
+    *(float*)(P + ModelActionByte(1412)) = v34 + 0.4f;          // FLASH
+    *(float*)(P + ModelActionByte(1428)) = v34 + 0.6f;          // INFERNO
+    *(float*)(P + ModelActionByte(1444)) = v34 + 0.5f;          // HELL
+    *(float*)(P + ModelActionByte(1460)) = teleportSpeed;       // RIDE_SKILL
+}
+
+extern void __cdecl operator_delete(void* ptr);
+
+#ifndef qmemcpy
+#define qmemcpy(dst,src,sz) memcpy((dst),(src),(size_t)(sz))
+#endif
+#ifndef delete__
+#define delete__(p) operator_delete((unsigned char*)(p))
+#endif
+#ifndef __OFSUB__
+#define __OFSUB__(x,y)       (0)
+#endif
+
+#ifndef LODWORD
+#define LODWORD(x)           (*((DWORD*)&(x)))
+#define HIDWORD(x)           (*(((DWORD*)&(x))+1))
+#define SLOBYTE(x)           (*((char*)&(x)))
+#define SLOWORD(x)           (*((short*)&(x)))
+#define SLODWORD(x)          (*((int*)&(x)))
+#endif
+#ifndef LOBYTE
+#define LOBYTE(x)            (*((unsigned char*)&(x)))
+#define HIBYTE(x)            (*(((unsigned char*)&(x))+1))
+#define LOWORD(x)            (*((unsigned short*)&(x)))
+#define HIWORD(x)            (*(((unsigned short*)&(x))+1))
+#endif
+
+
+// IDA: AttackEffect (0x00445230)
+// Spawns attack-hit effects and plays sounds based on the attacker's entity type.
+// Signature in original binary: __stdcall AttackEffect(CHARACTER *c) — 1 param.
+// Declared in functions.h as 3 ints; callers must use that convention.
+//
+// Main switch on *(short*)(entity+0x02) (Object.Type / MonsterIndex):
+//   0x23 '#' DK melee    → CreateEffect(0xBF, pos) + PlayBuffer(0x2E)
+//   0x26 '&' DK sword    → CreateEffect(0xC8/0xC9, pos) + PlayBuffer(0x59)
+//   0x2A '*' Elf bow     → BMD_TransformPosition(bone 0xB, pos)
+//   0x2D '-' Elf arrow   → BMD_TransformPosition(bone 2, pos)
+//   0x35 '5' DW          → CreateEffect(0x238, pos)×18 + PlayBuffer
+//   0x3D '=' Summoner    → CreateEffect(0xF1, pos) + CreateEffect(0xF0/0x238, pos)
+//   0x42 'B'             → CreateEffect(0xF1, pos)
+//   0x46 'F' AoE         → CreateEffect(0x4F7, targetPos)×20
+//   0x48 'H' Lightning   → CreateJoint(0x4E5, ...)×36
+//   0x4D 'M' Lightning   → CreateJoint(0x4E5, ...)×40
+//   (most others)        → CreateEffect(0xBF, pos) + PlayBuffer(0x2E)
+// Second section: target effects for skill category 0x11 (direct) and 0x03 (magic).
+// Versión PARCIAL, desactivada: IDA_PORT_00445230 está definida en globals.h y
+// rige el port fiel de Combat_AttackEffect.cpp.
+#if !defined(IDA_PORT_00445230)
+void __cdecl AttackEffect(intptr_t entity)
+{
+    if (!entity) return;
+    const BYTE attackEffectKind = AsCharacter(entity)->MonsterIndex;
+    float* pos   = (float*)(entity + 0x10);  // world position
+    float* angle = (float*)(entity + 0x1c);  // world angle
+    float* light = (float*)(entity + 0xe8);  // light/color
+
+    // 00445230 reads the queued skill through AE_SkillRead. +770 is a
+    // hash-table protected byte in the original client; comparing its storage
+    // directly made this path depend on the encoded value instead of the skill.
+    const BYTE queuedSkill = AE_SkillRead((DWORD)&MAIN_HASH_CLASS,
+                                          (BYTE*)(entity + EntityOffset(770)));
+
+    // First switch of 00445230 (lines 293..1689): this selector is +747,
+    // not the model type. `frame` is +757 and `action` is +261.
+    const BYTE frame = AsCharacter(entity)->SkillStage;
+    const BYTE action = AsCharacter(entity)->Object.CurrentAction;
+    const intptr_t boneMatricesTop = (intptr_t)AsCharacter(entity)->Object.BoneMatrices;
+    const int modelTypeTop = AsCharacter(entity)->Object.Type;
+    void* modelTop = (modelTypeTop >= 0 && ModelsBase)
+        ? (void*)(ModelsBase + modelTypeTop * BMD_STRIDE) : 0;
+    float zero[3] = { 0.0f, 0.0f, 0.0f };
+    float world[3] = { 0.0f, 0.0f, 0.0f };
+    float effectAngle[3] = { 0.0f, 0.0f, 0.0f };
+    float whiteTop[3] = { 1.0f, 1.0f, 1.0f };
+
+    switch (attackEffectKind) {
+    case 35:
+        if (queuedSkill == 50 && frame == 1) {
+            for (int n = 0; n < 18; ++n) {
+                effectAngle[0] = 0.0f; effectAngle[1] = 0.0f; effectAngle[2] = n * 20.0f;
+                CreateEffect(191, pos, effectAngle, light, (float*)1, (float*)entity, (float*)-1, 0, 0);
+            }
+            PlayBuffer(46, 0, 0);
+        }
+        break;
+    case 38:
+    case 67:
+        if (queuedSkill == 50) {
+            if (frame == 1) {
+                CreateEffect(200, pos, angle, light, 0, 0, (float*)-1, 0, 0);
+                CreateEffect(201, pos, angle, light, 0, 0, (float*)-1, 0, 0);
+                PlayBuffer(89, 0, 0);
+            }
+            world[0] = pos[0] + (float)(rand() % 1024) - 512.0f;
+            world[1] = pos[1] + (float)(rand() % 1024) - 512.0f;
+            world[2] = pos[2];
+            CreateEffect(191, world, angle, light, 0, 0, (float*)-1, 0, 0);
+            PlayBuffer(46, 0, 0);
+        }
+        break;
+    case 42:
+        if (queuedSkill == 50 && frame == 1 && modelTop && boneMatricesTop) {
+            BMD_TransformPosition(modelTop, (float*)(boneMatricesTop + 528), zero, world, 1);
+            effectAngle[0] = angle[0] - 20.0f; effectAngle[1] = angle[1]; effectAngle[2] = angle[2] - 30.0f;
+            CreateEffect(191, world, effectAngle, light, (float*)2, 0, (float*)-1, 0, 0);
+            effectAngle[0] = angle[0] - 30.0f; effectAngle[2] = angle[2];
+            CreateEffect(191, world, effectAngle, light, (float*)2, 0, (float*)-1, 0, 0);
+            effectAngle[0] = angle[0] - 20.0f; effectAngle[2] = angle[2] + 30.0f;
+            CreateEffect(191, world, effectAngle, light, (float*)2, 0, (float*)-1, 0, 0);
+            PlayBuffer(46, 0, 0);
+        }
+        break;
+    case 45:
+        if (modelTop && boneMatricesTop) for (int n = 0; n < 4; ++n) {
+            zero[0] = (float)(rand() % 32 - 16); zero[1] = (float)(rand() % 32 - 16); zero[2] = (float)(rand() % 32 - 16);
+            BMD_TransformPosition(modelTop, (float*)(boneMatricesTop + 96), zero, world, 1);
+            Particle_Spawn(1241, world, angle, whiteTop, 0, 1.0f, 0);
+            Particle_Spawn(1206, world, angle, whiteTop, 0, 1.0f, 0);
+        }
+        break;
+    case 49:
+        if (frame % 5 == 1 && modelTop && boneMatricesTop) {
+            zero[0] = zero[1] = zero[2] = 0.0f;
+            BMD_TransformPosition(modelTop, (float*)(boneMatricesTop + 3024), zero, world, 1);
+            CreateEffect(1211, world, angle, light, 0, 0, (float*)-1, 0, 0);
+        }
+        if (queuedSkill == 50 && frame == 1) {
+            float boltAngle[3] = { angle[0], angle[1], angle[2] + 20.0f };
+            float boltPosition[3] = { pos[0], pos[1], pos[2] + 50.0f };
+            float boltLight[3] = { 0.42000002f, 0.84000003f, 1.4f };
+            for (int n = 0; n < 9; ++n) {
+                boltAngle[2] += 40.0f;
+                CreateEffect(1210, boltPosition, boltAngle, boltLight, 0, 0, (float*)-1, 0, 0);
+            }
+        }
+        break;
+    case 53: case 58: case 59:
+        if (frame == 1) Effect_SpawnBombRing(pos);
+        if (attackEffectKind == 59 && queuedSkill == 50 && frame == 14) {
+            for (int n = 0; n < 18; ++n) {
+                effectAngle[0] = angle[0]; effectAngle[1] = angle[1]; effectAngle[2] = angle[2] + n * 20.0f;
+                CreateEffect(568, pos, effectAngle, light, 0, 0, (float*)-1, 0, 0);
+            }
+        }
+        break;
+    case 54: case 57: case 151:
+        if (frame == 1) {
+            CreateEffect(223, pos, angle, light, 0, (float*)entity, (float*)-1, 0, 0);
+            if (attackEffectKind == 57) {
+                effectAngle[0] = angle[0]; effectAngle[1] = angle[1]; effectAngle[2] = angle[2] + 20.0f;
+                CreateEffect(223, pos, effectAngle, light, 0, (float*)entity, (float*)-1, 0, 0);
+                effectAngle[2] -= 40.0f;
+                CreateEffect(223, pos, effectAngle, light, 0, (float*)entity, (float*)-1, 0, 0);
+            }
+        }
+        break;
+    case 61:
+        if (frame == 1) CreateEffect(241, pos, angle, light, 0, 0, (float*)-1, 0, 0);
+        break;
+    case 63:
+        if (frame == 1) {
+            Effect_SpawnBombRing(pos);
+            CreateEffect(241, pos, angle, light, 0, 0, (float*)-1, 0, 0);
+        }
+        if (queuedSkill == 50) {
+            world[0] = pos[0] + (float)(rand() % 800) - 400.0f;
+            world[1] = pos[1] + (float)(rand() % 800) - 400.0f; world[2] = pos[2];
+            CreateEffect(240, world, angle, light, 0, 0, (float*)-1, 0, 0);
+            if (frame == 14) for (int n = 0; n < 18; ++n) {
+                effectAngle[0] = angle[0]; effectAngle[1] = angle[1]; effectAngle[2] = angle[2] + n * 20.0f;
+                CreateEffect(568, pos, effectAngle, light, 0, 0, (float*)-1, 0, 0);
+            }
+        }
+        break;
+    case 66:
+        if (queuedSkill == 50 && frame == 1)
+            CreateEffect(241, pos, angle, light, (float*)1, 0, (float*)-1, 0, 0);
+        break;
+    case 70:
+        if (frame == 5 && AsCharacter(entity)->TargetCharacter >= 0 && AsCharacter(entity)->TargetCharacter < 400) {
+            BYTE* targetTop = (BYTE*)(uintptr_t)CharactersClient + AsCharacter(entity)->TargetCharacter * CHARACTER_STRIDE;
+            for (int n = 0; n < 20; ++n) CreateEffect(1271, (float*)(targetTop + 16), (float*)(targetTop + 28), whiteTop, 0, 0, (float*)-1, 0, 0);
+        }
+        break;
+    case 71: case 74:
+        if ((action == 3 || action == 4) && frame == 5) {
+            Effect_SpawnBombRing(pos); CreateEffect(241, pos, angle, light, 0, 0, (float*)-1, 0, 0);
+        }
+        break;
+    case 72:
+        if (queuedSkill == 50 && frame == 14) for (int n = 0; n < 36; ++n) {
+            effectAngle[0] = (float)(rand() % 360); effectAngle[1] = (float)(rand() % 360); effectAngle[2] = (float)(rand() % 360);
+            world[0] = pos[0]; world[1] = pos[1]; world[2] = pos[2] + 100.0f;
+            Joint_Create(1253, world, world, effectAngle, 1, 0, 60.0f, 0, 0);
+        }
+        break;
+    case 73: case 75:
+        if (action == 3 && frame == 11) {
+            effectAngle[0] = angle[0] + 45.0f; effectAngle[1] = angle[1]; effectAngle[2] = angle[2];
+            float orange[3] = { 1.0f, 0.5f, 0.0f };
+            for (int n = 0; n < 5; ++n) {
+                world[0] = pos[0] + (float)(rand() % 1001 - 500); world[1] = pos[1] + (float)(rand() % 1001 - 500); world[2] = pos[2] + 500.0f;
+                *(float*)&((OBJECT*)(uintptr_t)(entity))->StartPosition[0] = world[0]; *(float*)&((OBJECT*)(uintptr_t)(entity))->StartPosition[1] = world[1]; *(float*)&((OBJECT*)(uintptr_t)(entity))->StartPosition[2] = world[2];
+                CreateEffect(256, world, effectAngle, orange, (float*)1, (float*)entity, (float*)-1, 0, 0);
+            }
+        }
+        break;
+    case 77:
+        if (queuedSkill == 50 && (frame == 2 || frame == 6)) for (int n = 0; n < 40; ++n) {
+            effectAngle[0] = (float)(rand() % 360); effectAngle[1] = (float)(rand() % 360); effectAngle[2] = (float)(rand() % 360);
+            world[0] = pos[0]; world[1] = pos[1]; world[2] = pos[2] + 100.0f;
+            Joint_Create(1253, world, world, effectAngle, 3, 0, 50.0f, 0, 0);
+        }
+        break;
+    case 89: case 95: case 112: case 118: case 124: case 130: case 136:
+        if (queuedSkill == 50) {
+            if (rand() & 1) {
+                world[0] = pos[0] + (float)(rand() % 1024) - 512.0f;
+                world[1] = pos[1] + (float)(rand() % 1024) - 512.0f; world[2] = pos[2];
+                CreateEffect(191, world, angle, light, 0, 0, (float*)-1, 0, 0);
+                PlayBuffer(46, 0, 0);
+            } else if (frame == 1) {
+                CreateEffect(241, pos, angle, light, (float*)1, 0, (float*)-1, 0, 0);
+            }
+        }
+        break;
+    case 103:
+        if (queuedSkill == 50) {
+            world[0] = pos[0] + (float)(rand() % 1024) - 512.0f;
+            world[1] = pos[1] + (float)(rand() % 1024) - 512.0f; world[2] = pos[2];
+            CreateEffect(191, world, angle, light, 0, 0, (float*)-1, 0, 0);
+            PlayBuffer(46, 0, 0);
+        }
+        break;
+    default: break;
+    }
+
+    if (queuedSkill != 3 && queuedSkill != 17) return;
+    const short targetSlot = AsCharacter(entity)->TargetCharacter;
+    if (targetSlot < 0 || targetSlot >= 400 || !CharactersClient) return;
+
+    BYTE* target = (BYTE*)(uintptr_t)CharactersClient + targetSlot * CHARACTER_STRIDE;
+    const int modelType = AsCharacter(entity)->Object.Type;
+    if (modelType < 0 || !ModelsBase || !(intptr_t)AsCharacter(entity)->Object.BoneMatrices) return;
+
+    // The following switch is the skill-3 switch at 00445230:1898.  The
+    // apparent `TargetPosition` in IDA is the transformed hand-bone position;
+    // it is deliberately not the target's world position.
+    float local[3] = { 0.0f, 0.0f, 0.0f };
+    float source[3] = { 0.0f, 0.0f, 0.0f };
+    float jointAngle[3] = { 0.0f, 0.0f, 0.0f };
+    float white[3] = { 1.0f, 1.0f, 1.0f };
+    void* model = (void*)(ModelsBase + modelType * BMD_STRIDE);
+    const intptr_t boneMatrices = (intptr_t)AsCharacter(entity)->Object.BoneMatrices;
+    const auto handPosition = [&](int handIndex, float offsetY, int secondHandAt = 2) {
+        local[0] = 0.0f;
+        local[1] = offsetY;
+        local[2] = 0.0f;
+        const BYTE bone = *(BYTE*)(entity + EntityOffset(628) + (handIndex >= secondHandAt ? (int)sizeof(PART_t) : 0));
+        BMD_TransformPosition(model, (float*)(boneMatrices + 48 * bone), local, source, 1);
+    };
+
+    // 00445230:1696.  Skill 17 has a distinct, preceding switch; it is not a
+    // variant of the skill-3 default.  Keep the two dispatches separated just
+    // as they are in IDA so their stage guards and joint actions stay intact.
+    if (queuedSkill == 17) {
+        switch (attackEffectKind) {
+        case 0x25:
+            if (AsCharacter(entity)->SkillStage == 1) PlayBuffer(87, 0, 0);
+            for (int n = 0; n < 4; ++n) {
+                handPosition(n, 0.0f);
+                jointAngle[0] = 0.0f; jointAngle[1] = 0.0f; jointAngle[2] = (float)(rand() % 360);
+                Joint_Create(1261, source, (float*)(target + 16), jointAngle, 0, (intptr_t)target, 50.0f, -1, 0);
+                Particle_Spawn(1195, source, (float*)(entity + 28), light, 0, 1.0f, 0);
+            }
+            break;
+        case 0x2E:
+            if (AsCharacter(entity)->SkillStage == 1) PlayBuffer(87, 0, 0);
+            for (int n = 0; n < 4; ++n) {
+                handPosition(n, 0.0f);
+                jointAngle[0] = 0.0f; jointAngle[1] = 0.0f; jointAngle[2] = 0.0f;
+                Joint_Create(1166, source, (float*)(target + 16), jointAngle, 1, (intptr_t)target, 50.0f, -1, 0);
+                Joint_Create(1166, source, (float*)(target + 16), jointAngle, 1, (intptr_t)target, 10.0f, -1, 0);
+            }
+            break;
+        case 0x3D:
+            for (int n = 0; n < 6; ++n) {
+                handPosition(n, 0.0f, 3);
+                jointAngle[0] = 0.0f; jointAngle[1] = 0.0f; jointAngle[2] = (float)(rand() % 360);
+                Joint_Create(1254, source, (float*)(target + 16), jointAngle, 2, (intptr_t)target, 50.0f, -1, 0);
+                Joint_Create(1254, source, (float*)(target + 16), jointAngle, 2, (intptr_t)target, 10.0f, -1, 0);
+            }
+            if (AsCharacter(entity)->SkillStage == 1) PlayBuffer(87, 0, 0);
+            for (int n = 0; n < 4; ++n) {
+                handPosition(n, 0.0f);
+                jointAngle[0] = 0.0f; jointAngle[1] = 0.0f; jointAngle[2] = (float)(rand() % 360);
+                Joint_Create(1261, source, (float*)(target + 16), jointAngle, 0, (intptr_t)target, 50.0f, -1, 0);
+                Particle_Spawn(1195, source, (float*)(entity + 28), light, 0, 1.0f, 0);
+            }
+            break;
+        case 0x42: {
+            if (AsCharacter(entity)->SkillStage == 1) PlayBuffer(60, 0, 0);
+            float spin = 225.0f - (float)(((long long)WorldTime / 10 +
+                                           3 * AsCharacter(entity)->SkillStage) % 90);
+            for (int n = 0; n < 4; ++n, spin += 270.0f) {
+                handPosition(n % 2, 0.0f);
+                jointAngle[0] = 0.0f; jointAngle[1] = 0.0f; jointAngle[2] = spin;
+                Joint_Create(1261, source, (float*)(target + 16), jointAngle, 1, (intptr_t)target, 50.0f, -1, 0);
+                Particle_Spawn(1195, source, (float*)(entity + 28), light, 0, 1.0f, 0);
+            }
+            break;
+        }
+        case 0x49:
+        case 0x4B:
+            if (AsCharacter(entity)->Object.CurrentAction == 4 && AsCharacter(entity)->SkillStage == 13) {
+                float offset[3] = { -50.0f, 100.0f, 0.0f };
+                float effectAngle[3] = { AsCharacter(entity)->Object.Angle[0] + 45.0f,
+                                          AsCharacter(entity)->Object.Angle[1], AsCharacter(entity)->Object.Angle[2] };
+                float orange[3] = { 1.0f, 0.5f, 0.0f };
+                BMD_TransformPosition(model, (float*)(boneMatrices + 528), offset, source, 1);
+                CreateEffect(256, source, effectAngle, orange, (float*)1, 0, (float*)-1, 0, 0);
+                Joint_Create(1254, source, (float*)(target + 16), effectAngle, 2, (intptr_t)target, 50.0f, -1, 0);
+            }
+            break;
+        case 0x4D:
+            if (AsCharacter(entity)->SkillStage == 14) {
+                float zero[3] = { 0.0f, 0.0f, 0.0f };
+                float effectAngle[3] = { AsCharacter(entity)->Object.Angle[0], AsCharacter(entity)->Object.Angle[1], AsCharacter(entity)->Object.Angle[2] };
+                BMD_TransformPosition(model, (float*)g_AttackEffectMatrix_04D, zero, source, 1);
+                CreateEffect(256, source, effectAngle, white, (float*)1, 0, (float*)-1, 0, 0);
+                Joint_Create(1254, source, source, effectAngle, 2, (intptr_t)target, 50.0f, -1, 0);
+            }
+            break;
+        case 0x57: case 0x5D: case 0x63: case 0x74: case 0x7A: case 0x80: case 0x86:
+            if (AsCharacter(entity)->SkillStage == 13) {
+                float offset[3] = { 60.0f, 30.0f, 0.0f };
+                float effectAngle[3] = { AsCharacter(entity)->Object.Angle[0], AsCharacter(entity)->Object.Angle[1], AsCharacter(entity)->Object.Angle[2] };
+                BMD_TransformPosition(model, (float*)(boneMatrices + 288), offset, source, 1);
+                CreateEffect(191, source, effectAngle, light, (float*)5, 0, (float*)-1, 0, 0);
+            }
+            break;
+        case 0x59: case 0x5F: case 0x70: case 0x76: case 0x7C: case 0x82: case 0x88:
+            if (AsCharacter(entity)->SkillStage == 14) {
+                float zero[3] = { 0.0f, 0.0f, 0.0f };
+                float effectAngle[3] = { AsCharacter(entity)->Object.Angle[0], AsCharacter(entity)->Object.Angle[1], AsCharacter(entity)->Object.Angle[2] };
+                BMD_TransformPosition(model, (float*)(boneMatrices + 1584), zero, source, 1);
+                CreateEffect(256, source, effectAngle, white, (float*)1, 0, (float*)-1, 0, 0);
+                Joint_Create(1254, source, source, effectAngle, 2, (intptr_t)target, 50.0f, -1, 0);
+            }
+            break;
+        // 0x45 uses IDA's uninitialised/reused scratch position.  It remains
+        // deferred instead of inventing a source point.
+        default:
+            break;
+        }
+        return;
+    }
+
+    switch (attackEffectKind) {
+    case 0x22:
+        for (int n = 0; n < 4; ++n) {
+            handPosition(n, 0.0f);
+            jointAngle[0] = 0.0f; jointAngle[1] = 0.0f; jointAngle[2] = (float)(rand() % 360);
+            Joint_Create(1254, source, (float*)(target + 16), jointAngle, 0, (intptr_t)target, 50.0f, -1, 0);
+            Joint_Create(1254, source, (float*)(target + 16), jointAngle, 0, (intptr_t)target, 10.0f, -1, 0);
+            Particle_Spawn(1180, source, (float*)(entity + 28), white, 0, 1.0f, 0);
+        }
+        break;
+    case 0x25:
+        if (AsCharacter(entity)->SkillStage == 1) PlayBuffer(87, 0, 0);
+        for (int n = 0; n < 4; ++n) {
+            handPosition(n, 0.0f);
+            jointAngle[0] = 0.0f; jointAngle[1] = 0.0f; jointAngle[2] = (float)(rand() % 360);
+            Joint_Create(1261, source, (float*)(target + 16), jointAngle, 0, (intptr_t)target, 50.0f, -1, 0);
+            Particle_Spawn(1195, source, (float*)(entity + 28), light, 0, 1.0f, 0);
+        }
+        break;
+    case 0x27:
+        handPosition(0, AsCharacter(entity)->Object.Type == 390 ? 0.0f : -130.0f);
+        jointAngle[0] = -60.0f; jointAngle[1] = 0.0f; jointAngle[2] = AsCharacter(entity)->Object.Angle[2];
+        Joint_Create(1254, source, (float*)(target + 16), jointAngle, 0, (intptr_t)target, 50.0f, -1, 0);
+        Joint_Create(1254, source, (float*)(target + 16), jointAngle, 0, (intptr_t)target, 10.0f, -1, 0);
+        Particle_Spawn(1180, source, (float*)(entity + 28), white, 0, 1.0f, 0);
+        break;
+    case 0x30:
+        for (int n = 0; n < 6; ++n) {
+            handPosition(n, 0.0f, 3);
+            jointAngle[0] = 0.0f; jointAngle[1] = 0.0f; jointAngle[2] = (float)(rand() % 360);
+            Joint_Create(1254, source, (float*)(target + 16), jointAngle, 2, (intptr_t)target, 50.0f, -1, 0);
+            Joint_Create(1254, source, (float*)(target + 16), jointAngle, 2, (intptr_t)target, 10.0f, -1, 0);
+        }
+        break;
+    case 0x59: case 0x5F: case 0x70: case 0x76: case 0x7C: case 0x82: case 0x88: {
+        if (AsCharacter(entity)->SkillStage == 1) PlayBuffer(60, 0, 0);
+        float spin = 225.0f - (float)(((long long)WorldTime / 10 +
+                                       3 * AsCharacter(entity)->SkillStage) % 90);
+        for (int n = 0; n < 4; ++n, spin += 270.0f) {
+            handPosition(n % 2, 0.0f);
+            jointAngle[0] = 0.0f; jointAngle[1] = 0.0f; jointAngle[2] = spin;
+            Joint_Create(1261, source, (float*)(target + 16), jointAngle, 1, (intptr_t)target, 50.0f, -1, 0);
+            Particle_Spawn(1195, source, (float*)(entity + 28), light, 0, 1.0f, 0);
+        }
+        break;
+    }
+    case 0x4D:
+        if (AsCharacter(entity)->SkillStage >= 8) {
+            float zero[3] = { 0.0f, 0.0f, 0.0f };
+            BMD_TransformPosition(model, (float*)g_AttackEffectMatrix_04D_Alt, zero, source, 1);
+            for (int n = 0; n < 4; ++n) {
+                jointAngle[0] = 0.0f; jointAngle[1] = 0.0f; jointAngle[2] = (float)(rand() % 360);
+                Joint_Create(1254, source, (float*)(target + 16), jointAngle, 0, (intptr_t)target, 80.0f, -1, 0);
+            }
+        }
+        break;
+    default:
+        handPosition(0, AsCharacter(entity)->Object.Type == 390 ? 0.0f : -130.0f);
+        jointAngle[0] = -60.0f; jointAngle[1] = 0.0f; jointAngle[2] = AsCharacter(entity)->Object.Angle[2];
+        Joint_Create(1254, source, (float*)(target + 16), jointAngle, 0, (intptr_t)target, 50.0f, -1, 0);
+        Joint_Create(1254, source, (float*)(target + 16), jointAngle, 0, (intptr_t)target, 10.0f, -1, 0);
+        Particle_Spawn(1180, source, (float*)(entity + 28), white, 0, 1.0f, 0);
+        break;
+    }
+}
+#endif  // !IDA_PORT_00445230
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Funciones chicas que faltaban, cruzadas con Offsets.h del DLL companion.
+// Tamaños según el decompile de IDA.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Combat_Projectiles.cpp
+
+
+// IDA: CreateArrow @ 0x00474370 (2050 bytes) — crea un proyectil flecha/virote.
+// El nombre lo trae el propio binario (no es un alias del port).
+// Decompiled from Ghidra. Anti-tamper hash table ops skipped.
+// Phantom params (unaff_EBX/ESI/EDI/EBP/retaddr) are obfuscation artifacts.
+// Reads weapon type from character's equipment slots, determines projectile
+// visual effect, plays sound, sets CurrentSkill, then dispatches through
+// two switch tables: first by weapon-type for the projectile, second by
+// adjusted weapon-type (+400) for the trail effect.
+void __cdecl CreateArrow(intptr_t c, intptr_t o, intptr_t to, WORD SkillIndex, WORD Skill, WORD SKKey) {
+    // Read weapon types from character equipment slots
+    int weaponType0 = (int)AsCharacter(c)->Weapon[0].Type;  // Weapon[0].Type
+    int weaponType1 = (int)AsCharacter(c)->Weapon[1].Type;  // Weapon[1].Type
+
+    bool isHero = (reinterpret_cast<const void*>(static_cast<std::uintptr_t>(c)) == Hero);
+
+    if (isHero) {
+        // anti-tamper hash table — skipped (CharacterMachine encrypt/decrypt/lookup)
+        // Read weapon types from CharacterMachine instead
+        const BYTE* cm = static_cast<const BYTE*>(CharacterMachinePtr);
+        // The projectile switch uses CharacterMachine+536; its companion
+        // trail switch uses +604.
+        weaponType0 = (int)*(short*)(cm + 0x218);
+        weaponType1 = (int)*(short*)(cm + 0x25C);
+    }
+
+    // IDA 0x474370: el +400 se suma SOLO en la rama del héroe, porque
+    // CharacterMachine guarda el tipo de item; las armas de otra entidad
+    // (c+624/c+648) ya son el modelo vanilla que imita el item.  Sumarlo
+    // siempre dejaba sin flecha a la elfa vista desde otro cliente.
+    int adjType0 = weaponType0;
+    int adjType1 = weaponType1;
+    if (isHero && weaponType0 != -1)
+        adjType0 = gContentCatalog.GetItemBehavior(weaponType0) + ITEM_MODEL_BASE;   // 0.97.20
+    if (isHero && weaponType1 != -1)
+        adjType1 = gContentCatalog.GetItemBehavior(weaponType1) + ITEM_MODEL_BASE;
+
+    // Play sound based on SKKey
+    DWORD effectFlags = 0;
+    if ((char)SKKey == '4') {
+        effectFlags = 2;
+        PlayBuffer(0x41, AsObject(o), 0);
+    }
+
+    // Set CurrentSkill
+    CurrentSkill = (DWORD)(SKKey & 0xFF);
+
+    if ((char)SKKey == '3') {
+        PlayBuffer(0x65, AsObject(o), 0);
+    }
+
+    // Pointers for CreateEffect calls
+    float* oPos   = (float*)(o + 0x10);
+    float* oAngle = (float*)(o + 0x1C);
+    float* oLight = (float*)(o + 0xE8);
+    WORD   oPKKey = *(WORD*)(o + 0x86);
+
+    // First switch: IDA switches on the model-adjusted weapon type.
+    // weaponType0 - 0x218 offset means actual item type values:
+    //   0 = type 0 (sword-class bow)  -> effect 0xD9
+    //   1 = type 1 (crossbow)         -> effect 0xD9
+    //   2 = type 2 (siege crossbow)   -> effect 0xDD
+    //   3 = type 3 (spirit bow)       -> effect 0xDB
+    //   4 = type 4 (rapid bow)        -> effect 0xDA
+    //   5 = type 5 (elven bow)        -> effect 0xE0
+    //   6 = type 6 (crystal bow)      -> effect 0xDF
+    //   8 = type 8 (divine bow)       -> effect 0xF2
+    //   10 = type 10 (legend bow)     -> effect 0xF2
+    switch (adjType0) {
+    case 0x218:
+        CreateEffect(0xD9, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        break;
+    case 0x219:
+        CreateEffect(0xD9, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        break;
+    case 0x21A:
+        CreateEffect(0xDD, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        break;
+    case 0x21B:
+        CreateEffect(0xDB, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        break;
+    case 0x21C:
+        CreateEffect(0xDA, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        break;
+    case 0x21D:
+        CreateEffect(0xE0, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        break;
+    case 0x21E:
+        CreateEffect(0xDF, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        break;
+    case 0x220:
+        CreateEffect(0xF2, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        break;
+    case 0x222:
+        CreateEffect(0xF2, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        break;
+    default:
+        break;
+    }
+
+    // Second switch: by adjusted weapon type (+400 = model index)
+    // Determines trail/secondary effect
+    switch (adjType1) {
+    case 0x210: // 528 (crossbow model range)
+    case 0x211:
+    case 0x213:
+    case 0x214:
+    case 0x215:
+        CreateEffect(0xD8, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        return;
+
+    case 0x212:
+        CreateEffect(0xDC, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        return;
+
+    case 0x216:
+        CreateEffect(0xDE, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        return;
+
+    case 0x221:
+        CreateEffect(0xF3, oPos, oAngle, oLight,
+                     (float*)(intptr_t)effectFlags, (float*)o,
+                     (float*)(intptr_t)(int)oPKKey, (float*)(intptr_t)(int)SkillIndex,
+                     (BYTE)Skill);
+        return;
+
+    default:
+        break;
+    }
+}
+
+// IDA: FUN_00474BD0 @ 0x00474BD0 — CreateArrows (~144 lines), multi-arrow skill handler.
+// SKKey '3'/'4': single arrow + counter increment.
+// Skill 1: triple shot (center + 2 angle offsets).
+// Skill 2: five-way shot with 4 additional angle offsets.
+void __cdecl CreateArrows(intptr_t c, intptr_t o, intptr_t to, WORD SkillIndex, WORD Skill, WORD SKKey) {
+    // 0x00474BD0 — Multi-arrow skill handler.
+    // SKKey '3' or '4': single arrow + increment arrow counter in CharacterMachine.
+    // Skill 1: triple shot (center + 2 angle offsets via 15.0f / 30.0f).
+    // Skill 2: five-way shot with 4 additional angle offsets via ArrowAngleOffsetSmall / ArrowAngleOffsetLarge.
+    // Anti-tamper hash table operations surround the arrow counter increment — skipped.
+
+    // CreateArrows @ 0x474BD0 adjusts Object.Direction at +36 around the
+    // fan, then restores it before returning.  +0x1C is Object.Angle[0] and
+    // was the source of skewed multi-arrow trajectories in the old port.
+    float* pAngleZ = (float*)(o + 36);
+
+    if ((char)SKKey == '4' || (char)SKKey == '3') {
+        // Single arrow + counter increment
+        CreateArrow(c, o, to, SkillIndex, Skill, SKKey);
+
+        // anti-tamper hash table — skipped (encrypt CharacterMachine)
+        // Increment the native projectile serial at CharacterMachine +1408.
+        // CharacterMachine = CharacterMachinePtr
+        char* cm = static_cast<char*>(CharacterMachinePtr);
+        cm[1408] = cm[1408] + 1;
+        // anti-tamper hash table — skipped (decrypt CharacterMachine)
+    }
+    else {
+        // Multi-arrow based on Skill level
+        CreateArrow(c, o, to, SkillIndex, Skill, SKKey);
+
+        if ((char)Skill == 1) {
+            // Triple shot: center already created, now +offset and -offset
+            *pAngleZ += 15.0f;
+            CreateArrow(c, o, to, SkillIndex, 1, SKKey);
+            *pAngleZ -= 30.0f;  // goes to negative offset from original
+            CreateArrow(c, o, to, SkillIndex, 1, SKKey);
+            *pAngleZ += 15.0f;  // restore to original angle
+
+            // anti-tamper hash table — skipped (encrypt CharacterMachine)
+            char* cm = static_cast<char*>(CharacterMachinePtr);
+            cm[1408] = cm[1408] + 1;
+            // anti-tamper hash table — skipped (decrypt CharacterMachine)
+        }
+        else if ((char)Skill == 2) {
+            // Five-way shot: center already created, now 4 additional angles
+            *pAngleZ += ArrowAngleOffsetSmall;
+            CreateArrow(c, o, to, SkillIndex, 2, SKKey);
+            *pAngleZ += ArrowAngleOffsetSmall;
+            CreateArrow(c, o, to, SkillIndex, 2, SKKey);
+            *pAngleZ -= ArrowAngleOffsetLarge;   // jump to negative side
+            CreateArrow(c, o, to, SkillIndex, 2, SKKey);
+            *pAngleZ -= ArrowAngleOffsetSmall;
+            CreateArrow(c, o, to, SkillIndex, 2, SKKey);
+            *pAngleZ += 15.0f;   // restore to original angle
+
+            // anti-tamper hash table — skipped (encrypt CharacterMachine)
+            char* cm = static_cast<char*>(CharacterMachinePtr);
+            cm[1408] = cm[1408] + 1;
+            // anti-tamper hash table — skipped (decrypt CharacterMachine)
+        }
+    }
+}
+
+// Combat_Targeting.cpp
+
+
+// IDA: FUN_0049CAE0 @ 0x0049CAE0 — CheckTarget (~51 lines), validates attack target.
+// If SelectedCharacter!=-1: use character position. Otherwise: terrain pick.
+bool __cdecl CheckTarget(CHARACTER* c) {
+    // 0x0049CAE0 — Validates attack target
+    // If SelectedCharacter != -1: use selected character's position as target.
+    // Otherwise: do terrain ray pick to find target position.
+    // c = entity base pointer (character struct)
+
+    const std::uintptr_t base = CharactersClient;
+    int selIdx = SelectedCharacter;  // SelectedCharacter
+
+    if (selIdx != -1) {
+        // Use selected character's position
+        const std::uintptr_t selEntity = base + selIdx * CHARACTER_STRIDE;
+        // Position at Object.Position: +0x10 (x), +0x14 (y), +0x18 (z)
+        // 0049CAE0 stores target *grid* coordinates, not world coordinates.
+        // The native calculation is `(int)(world * 0.01f)`.
+        TargetX = (DWORD)(int)(*(float*)(selEntity + 0x10) * 0.01f);
+        TargetY = (DWORD)(int)(*(float*)(selEntity + 0x14) * 0.01f);
+        // Copy selected character position to entity's TargetPosition
+        // TargetPosition at some offset in CHARACTER struct
+        float posX = *(float*)(selEntity + 0x10);
+        float posY = *(float*)(selEntity + 0x14);
+        float posZ = *(float*)(selEntity + 0x18);
+        // c->TargetPosition[0..2] — need to find offset
+        // From Ghidra: c->TargetPosition[0], [1], [2]
+        // These are at c + some offset; let's use the field offsets from Ghidra struct
+        // In the decompile, it writes directly to c->TargetPosition which is member access
+        // For raw pointer: typical target position offsets
+        // IDA 0049CAE0 stores TargetPosition at +788/+792/+796, not in
+        // Object.Angle (+0x28..+0x30).  The old offsets corrupt the model
+        // transform whenever a character is selected as a skill target.
+        AsCharacter(c)->TargetPosition[0] = posX;
+        AsCharacter(c)->TargetPosition[1] = posY;
+        AsCharacter(c)->TargetPosition[2] = posZ;
+        return true;
+    }
+
+    // Terrain pick path
+    RenderTerrain('\x01');  // RenderTerrain(true) — init ray cast
+
+    int gridX = (int)*(float*)&SelectXF;     // SelectXF
+    int gridY = (int)*(float*)&SelectYF;     // SelectYF
+    bool hit = (bool)RenderTerrainTile(
+        *(int*)&SelectXF,  // SelectXF as int (float bits)
+        *(int*)&SelectYF,  // SelectYF as int (float bits)
+        // 0049CAE0: RenderTerrainTile(SelectXF, SelectYF,
+        //                             (int)SelectXF, (int)SelectYF, ...).
+        // The previous port inverted these integer tile indices, so this
+        // final verification used the height/map data from a different tile.
+        gridX, gridY, 1.0f, 1, 1
+    );
+
+    if (hit) {
+        AsCharacter(c)->TargetPosition[0] = TerrainPickPosX;
+        AsCharacter(c)->TargetPosition[1] = TerrainPickPosY;
+        AsCharacter(c)->TargetPosition[2] = TerrainPickPosZ;
+        TargetX = (DWORD)(int)(TerrainPickPosX * 0.01f);
+        TargetY = (DWORD)(int)(TerrainPickPosY * 0.01f);
+        return true;
+    }
+    return false;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// END BATCH 17
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// BATCH 18 — Final 5 game functions (99.4% → 100% game code coverage)
+// ═══════════════════════════════════════════════════════════════════════════════

@@ -1,9 +1,18 @@
+// Camera.cpp — merged from Camera.cpp, Camera3D.cpp, Camera_Login.cpp, Camera_Movement.cpp, Camera_Unproject.cpp.
+
 #include "stdafx.h"
 #include "Gfx.h"
 #include "ContentCatalog.h"
-#pragma warning(disable: 4554 4244 4700)
 #include "Camera.h"
 #include "Materials.h"
+#include "Camera3D.h"
+#include "globals.h"
+#include "functions.h"
+#include "MuEmu.h"
+#include "Net.h"
+#include "Window.h"
+
+#pragma warning(disable: 4554 4244 4700)
 
 // External math helpers are declared in functions.h (included via stdafx.h)
 
@@ -464,3 +473,285 @@ void __cdecl GL_BeginViewport(int param_1,int param_2,int param_3,int param_4)
   GL_GetModelViewMatrix((unsigned int *)&CameraMatrix);
   return;
 }
+
+CCamera3D gCamera3D;
+
+namespace {
+    const float kDefaultFov    = 50.0f;
+    const float kDefaultPitch  = 48.5f;
+    const float kDefaultHeight = 150.0f;
+    const float kDefaultYaw    = -45.0f;   // Game_CharSelectTick
+}
+
+void CCamera3D::Toggle()
+{
+    if (SceneFlag != 5) return;
+    m_Enabled = !m_Enabled;
+    m_Dragging = false;
+    UI_AddNotice((char*)(m_Enabled ? "Camara 3D activada" : "Camara 3D desactivada"), 1);
+}
+
+void CCamera3D::Restore()
+{
+    if (!m_Enabled || SceneFlag != 5) return;
+    m_Fov = kDefaultFov;
+    m_Pitch = kDefaultPitch;
+    m_Height = kDefaultHeight;
+    CameraAngle[2] = kDefaultYaw;
+    UI_AddNotice((char*)"Camara 3D restaurada", 1);
+}
+
+void CCamera3D::BeginDrag(int x, int y)
+{
+    if (!m_Enabled || SceneFlag != 5) return;
+    m_Dragging = true;
+    m_CursorX = x;
+    m_CursorY = y;
+}
+
+// Pasos y topes del DLL: 6 grados de giro por evento, 2.42 de inclinación y
+// 44 de altura, inclinación entre 22.5 y 90.
+void CCamera3D::Drag(int x, int y)
+{
+    if (!m_Enabled || !m_Dragging || SceneFlag != 5) return;
+    if (x > m_CursorX) CameraAngle[2] += 6.0f;
+    if (x < m_CursorX) CameraAngle[2] -= 6.0f;
+    if (CameraAngle[2] > 315.0f || CameraAngle[2] < -405.0f) CameraAngle[2] = kDefaultYaw;
+    if (y > m_CursorY && m_Pitch > 22.5f) { m_Pitch -= 2.42f; m_Height -= 44.0f; }
+    if (y < m_CursorY && m_Pitch < 90.0f) { m_Pitch += 2.42f; m_Height += 44.0f; }
+    m_CursorX = x;
+    m_CursorY = y;
+}
+
+// Rueda hacia atrás aleja (más FOV), hacia adelante acerca; entre el 50 % y
+// el 200 % del valor inicial, de a 2 grados.
+bool CCamera3D::Wheel(int delta)
+{
+    if (!m_Enabled || m_Dragging || SceneFlag != 5 || delta == 0) return false;
+    if (delta < 0 && m_Fov <= kDefaultFov * 2.0f) m_Fov += 2.0f;
+    if (delta > 0 && m_Fov >= kDefaultFov * 0.5f) m_Fov -= 2.0f;
+    return true;
+}
+
+float CCamera3D::GetViewFar() const
+{
+    const float lift = m_Height - kDefaultHeight;
+    // DESVIACION: al alejar con la rueda (más FOV) también crece el alcance.
+    const float zoom = m_Fov > kDefaultFov ? m_Fov / kDefaultFov : 1.0f;
+    return (3000.0f + (lift < 0.0f ? -lift : lift) * 3.0f) * zoom;
+}
+
+// Camera_Login.cpp
+// Cámara de la escena de login (Login_CameraUpdate).
+
+
+// FUN_004F8EB0 @ 0x004F8EB0 — Login_CameraUpdate; wrapper signature differs.
+// Real: void Login_CameraUpdate(float *entity_pos). Builds login-screen orbit camera:
+// timer-driven rotation (FUN_004CB520 * ConvertXScaleBits * cos/sin constants),
+// applies rotation matrix (FUN_004F9DB0 + FUN_004FA0B0) and writes to
+// FrustrumX/FrustrumY (login camera world positions).
+// Se mantiene void(): los callers (Game_SceneUpdate / Game_EnterWorldTick) no pasan la posición.
+void __cdecl Login_CameraUpdate(void) {
+    // Wrapper: calls CreateFrustrum2D with login-scene entity[0] world position (+0x10).
+    CreateFrustrum2D((float *)(CharactersClient + 0x10));
+}
+
+// Camera_Movement.cpp
+//
+// Animación del recorrido de cámara de la intro/login.
+
+
+// FUN_0051E4E0 @ 0x0051E4E0 — MoveCamera; intro/login camera walk animation
+// Drives camera walk paths using CameraWalk[] waypoints (6 floats each: pos+angle).
+// Two modes: lerp (type 0) or linear delta (type 1).
+// SceneFlag==2: random waypoint selection. Otherwise: fixed waypoint 5.
+void __stdcall MoveCamera(void) {
+    // 0x0051E4E0 — Intro/login camera walk animation
+    // CameraWalk[] = CameraWalk0PosX (waypoints: 6 floats per entry = pos[3] + angle[3])
+    // CurrentCameraCount = CurrentCameraCount, CurrentCameraNumber = CameraNumber
+    // CurrentCameraWalkType = CameraWalkType, CameraWalkCut = CameraWalkCut
+    // CurrentCameraPosition = LegacyCurrentCamPos0[3], CurrentCameraAngle = LegacyCurrentCamAngle0[3]
+    // CurrentCameraWalkDelta = CurrentCameraWalkDelta[6] (pos delta[3] + angle delta[3])
+    // 0.0078125f = step scale, CameraLerpSpeed = lerp speed
+    // SceneFlag = LegacySceneFlag, CameraFOV = CameraFOVStorage
+    // CameraAngle = float[3] at 0x083a42b8, CameraPosition = float[3] at 0x083a42d4
+
+    // Usar los arrays concretos en vez de `(float*)&DAT_*`: los DAT_* son
+    // referencias (float&/DWORD&) y tomar `&` sobre una referencia no siempre da el
+    // address que uno espera con MSVC/extern (CurrentCameraAngle quedaba en
+    // (0,0,0) y la escena se veía sin pitch).
+    float* CamWalk = CameraWalkTable;        // concrete float[36]
+    float* CurPos = CurrentCameraPosition;       // concrete float[3]
+    float* CurAngle = CurrentCameraAngle;        // concrete float[3]
+    float* CurDelta = CurrentCameraWalkDelta;              // CurrentCameraWalkDelta[6]
+    DWORD walkType = CameraWalkType;
+    int camNum = (int)CameraNumber;
+
+    // First frame init: count==-1
+    if ((int)CurrentCameraCount == -1) {
+        CurAngle[0] = CamWalk[3];
+        CurAngle[1] = CamWalk[4];
+        CurAngle[2] = CamWalk[5];
+        CurPos[0] = CamWalk[0];
+        CurPos[1] = CamWalk[1];
+        CurPos[2] = CamWalk[2];
+        camNum = 1;
+        walkType = 1;
+        CameraNumber = 1;
+        CameraWalkType = 1;
+        for (int i = 0; i < 3; i++) {
+            CurDelta[i]     = (CamWalk[6 + i] - CurPos[i]) * 0.0078125f;
+            CurDelta[i + 3] = (CamWalk[9 + i] - CurAngle[i]) * 0.0078125f;
+        }
+    }
+
+    CurrentCameraCount = CurrentCameraCount + 1;
+
+    // Check if we should advance to next waypoint
+    bool advance = false;
+    if (CameraWalkCut == 0) {
+        if (CurrentCameraCount >= 0x28) advance = true;
+    } else if (CameraWalkCut >= 1 && CurrentCameraCount >= 0x80) {
+        advance = true;
+    }
+
+    if (advance) {
+        CurrentCameraCount = 0;
+        if (CameraWalkCut == 0) {
+            CameraWalkCut = 1;
+        } else if (SceneFlag == 2) {
+            // El decompile usaba LegacySceneFlag (una variable que NO existe como xref en el
+            // binario; siempre 0). La instrucción real en PE @ 0x0051E5D5 es
+            // `CMP [0x005615c0], 2` → SceneFlag.
+            // SceneFlag==2 (login): random waypoint 1..4, random walk type 0..1
+            unsigned int r = rand();
+            unsigned int rMod = r & 0x80000003;
+            if ((int)rMod < 0) rMod = (rMod - 1 | 0xfffffffc) + 1;
+            camNum = rMod + 1;
+            CameraNumber = camNum;
+            r = rand();
+            walkType = r & 0x80000001;
+            if ((int)walkType < 0) walkType = (walkType - 1 | 0xfffffffe) + 1;
+            CameraWalkType = walkType;
+        } else {
+            // Other scenes: fixed waypoint 5, lerp mode
+            walkType = 0;
+            camNum = 5;
+            CameraNumber = 5;
+            CameraWalkType = 0;
+        }
+        // Recompute deltas for new target waypoint
+        float* target = CamWalk + camNum * 6;
+        for (int i = 0; i < 3; i++) {
+            CurDelta[i]     = (target[i] - CurPos[i]) * 0.0078125f;
+            CurDelta[i + 3] = (target[i + 3] - CurAngle[i]) * 0.0078125f;
+        }
+    }
+
+    // Update camera position based on walk type
+    if (walkType == 0) {
+        // Lerp mode: smooth approach to target
+        float* target = CamWalk + camNum * 6;
+        for (int i = 0; i < 3; i++) {
+            CurPos[i]   = (target[i] - CurPos[i]) * CameraLerpSpeed + CurPos[i];
+            CurAngle[i] = (target[i + 3] - CurAngle[i]) * CameraLerpSpeed + CurAngle[i];
+        }
+    } else {
+        // Linear delta mode: add delta each frame (only X and Y)
+        for (int i = 0; i < 2; i++) {
+            CurPos[i] = CurDelta[i] + CurPos[i];
+        }
+    }
+
+    // Apply to actual camera: build rotation matrix from angle, transform position
+    CameraFOV = 45.0f;
+    CameraAngle[0] = 0.0f;
+    CameraAngle[1] = 0.0f;
+    CameraAngle[2] = CurAngle[2];
+
+    float angles[3] = { CameraAngle[0], CameraAngle[1], CameraAngle[2] };
+    float matrix[3][4];
+    AngleMatrix(angles, matrix);
+
+    float outPos[3];
+    VectorIRotate(CurPos, matrix, outPos);
+
+    CameraPosition[0] = outPos[0];
+    CameraPosition[1] = outPos[1];
+    CameraPosition[2] = outPos[2];
+    CameraAngle[0] = CurAngle[0];
+
+    // DIAG: log camera state every ~20 frames to trace abrupt jumps
+    {
+        static int s_f = 0;
+        if ((s_f % 20) == 0) {
+        }
+        s_f++;
+    }
+}
+
+// Camera_Unproject.cpp
+// Rayo del mouse en coordenadas de mundo (Camera_BuildMouseRay).
+
+
+// FUN_005112F0 @ 0x005112F0 — Screen_UnprojectRay(screenX, screenY, outRay).
+// Converts screen pixel (param_1, param_2) to a world-space ray direction for mouse picking.
+// Uses viewport (DAT_0056156C=W, DAT_00561570=H), projection offsets (DAT_083A429C/A0),
+// projection scale (PerspectiveScaleXBits/A8), z-depth CameraViewFarStorage, and view matrix CameraMatrix.
+// DESVIACION (DLL Camera3D.cpp, SetDword 0x00511332/60/6C -> 0x005528CC):
+// la profundidad del punto sale de una constante de 2000 y no de
+// CameraViewFar, para que agrandar el alcance no cambie la posición de los
+// items 3D del inventario (RenderItem3D interpola sobre este punto).
+static const float kScreenVectorDepth = 2000.0f;
+
+// FUN_005112F0
+void __cdecl Camera_BuildMouseRay(int param_1, int param_2, float *param_3) {
+    // El original usa locals contiguas en stack (local_18/14/10 es un vec3,
+    // local_c/8/4 es otro). Ghidra los declaró como floats separados, y el
+    // compilador C++ los puede reubicar en cualquier orden, así que tienen que ser
+    // arrays reales: Vector_InverseRotate lee/escribe 3 floats secuenciales.
+    // El rayo del mouse (MouseTarget, MouseRayEndPoint) es un SEGMENTO para
+    // CollisionDetectLineToFace: el piso más lejos que su extremo no se puede
+    // clickear. Con la cámara 3D alejada el fondo de la pantalla queda a más de
+    // 2000 y el personaje no caminaba hacia allá. Para ese rayo se vuelve a la
+    // profundidad del original, CameraViewFar (que la cámara 3D agranda); la
+    // constante del DLL queda sólo para los items 3D del inventario.
+    const float depth = (param_3 == (float*)&MouseRayEndPoint && CameraViewFar > kScreenVectorDepth)
+                      ? CameraViewFar : kScreenVectorDepth;
+    float view_dir[3];
+    view_dir[0] =  (float)(int)((UINT)gWindow.PixelFromUiX(param_1) - ViewportCenterX)
+                 * PerspectiveScaleX * depth;
+    view_dir[1] = -((float)(int)((UINT)(gWindow.GetHeight() * param_2) / 0x1e0 - ViewportCenterY)
+                 * PerspectiveScaleY * depth);
+    view_dir[2] = -depth;
+
+    float cam_fwd_neg[3] = {
+        -CameraTranslateX,
+        -CameraTranslateY,
+        -CameraTranslateZ
+    };
+
+    // Step 1: transform negated view-translation by view rotation → camera world pos
+    Vector_InverseRotate(cam_fwd_neg, (float*)&CameraMatrix, (float*)&CameraRayOriginX);
+    // Step 2: transform view-space direction by view rotation → world-space direction
+    float world_dir[3];
+    Vector_InverseRotate(view_dir,    (float*)&CameraMatrix, world_dir);
+
+    // Endpoint = camera position + world-space direction
+    param_3[0] = _CameraRayOriginX + world_dir[0];
+    param_3[1] = _CameraRayOriginY + world_dir[1];
+    param_3[2] = _CameraRayOriginZ + world_dir[2];
+}
+// Camera_ProjectWorldToScreen — implemented in src/Camera.cpp
+// GL_BindTextureSlot — implemented in src/GL_State.cpp
+// GL_ResetState — implemented in src/GL_State.cpp
+// GL_SetBlendSrcOver — implemented in src/GL_State.cpp
+// GL_SetBlendAdditive — implemented in src/GL_State.cpp
+// GL_BeginViewport — implemented in src/Camera.cpp
+// GL_DrawBillboard — implemented in src/GL_2D.cpp
+// GL_BeginSprite — implemented in src/GL_State.cpp
+// GL_Begin2D — implemented in src/GL_2D.cpp
+// GL_End2D — implemented in src/GL_2D.cpp
+// GL_DrawRect — implemented in src/GL_2D.cpp
+// SetErrorMessage — implemented in src/GL_State.cpp
+// UI_InGameMenu — implemented in src/UI_InGameMenu.cpp (UI_InGameMenu state machine)
