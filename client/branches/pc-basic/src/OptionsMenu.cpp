@@ -575,33 +575,14 @@ bool COptionsMenu::UpdateAdvanced()
     return true;
 }
 
-#ifdef MU_RENDER_WEBGPU
-namespace {
-// Siguiente backend disponible en la dirección `step` (+1/-1); -1 si no hay.
-int NextRenderBackend(int from, int step)
-{
-    for (int i = from + step; i >= 0 && i < static_cast<int>(RenderBackendPreference::Count); i += step)
-        if (CUserSettings::IsRenderBackendAvailable(static_cast<RenderBackendPreference>(i))) return i;
-    return -1;
-}
-}
-#endif
 
 // ── Gráficos ────────────────────────────────────────────────────────────────
-// DESVIACION: backend de render, calidad de texturas, nitidez, antialiasing y
 // desacople del render. Lo que se aplica al reiniciar lo avisa la última fila.
 void COptionsMenu::RenderGraphics()
 {
     int row = 0;
     char text[96];
     RenderButton((float)RowY(row++), gClientText.Get(ClientTextId::OptionsGraphics), true);
-#ifdef MU_RENDER_WEBGPU
-    // Backend de render (OpenGL o WebGPU sobre D3D12/D3D11/Vulkan).
-    const auto backend = gUserSettings.GetRenderBackend();
-    Platform::TextFormatSecure(text, gClientText.Get(ClientTextId::RenderBackend), CUserSettings::RenderBackendName(backend));
-    RenderSelector((float)RowY(row++), text, NextRenderBackend(static_cast<int>(backend), -1) >= 0,
-        NextRenderBackend(static_cast<int>(backend), 1) >= 0);
-#endif
     // Calidad de texturas (mipmaps y filtrado bicúbico).
     static const char* const textureNames[3] = { "Original", "Mipmaps", "Mipmaps + bicubic" };
     const int texture = gUserSettings.GetTextureQuality();
@@ -618,7 +599,6 @@ void COptionsMenu::RenderGraphics()
     const int antialiasing = gUserSettings.GetAntialiasingLevel();
     Platform::TextFormatSecure(text, gClientText.Get(ClientTextId::Antialiasing), antialiasingNames[antialiasing]);
     RenderSelector((float)RowY(row++), text, antialiasing > 0, antialiasing < 3);
-    // DESVIACION: sombras proyectadas (sólo WebGPU por ahora).
     static const char* const shadowNames[4] = { "Off", "Original", "Soft", "Strong" };
     const int shadows = gUserSettings.GetShadows();
     Platform::TextFormatSecure(text, gClientText.Get(ClientTextId::Shadows), shadowNames[shadows]);
@@ -631,7 +611,6 @@ void COptionsMenu::RenderGraphics()
     RenderSelector((float)RowY(row++), text, distance > 0, distance < 3);
     RenderToggle((float)RowY(row++),gClientText.Get(ClientTextId::RenderDecoupled),gUserSettings.GetRenderDecoupled());
     if (gUserSettings.RestartPending())
-        RenderButton((float)RowY(row++), gClientText.Get(ClientTextId::RenderBackendRestart), true);
     RenderButton((float)RowY(row), GlobalText[925]);
 }
 
@@ -678,15 +657,6 @@ bool COptionsMenu::UpdateGraphics()
 {
     int row = 1;
     bool clicked;
-#ifdef MU_RENDER_WEBGPU
-    const int backend = static_cast<int>(gUserSettings.GetRenderBackend());
-    const int backendStep = UpdateSelector(RowY(row++), NextRenderBackend(backend, -1) >= 0, NextRenderBackend(backend, 1) >= 0);
-    if (backendStep != INT_MIN) {
-        const int next = backendStep ? NextRenderBackend(backend, backendStep > 0 ? 1 : -1) : -1;
-        if (next >= 0) gUserSettings.SetRenderBackend(static_cast<RenderBackendPreference>(next));
-        return true;
-    }
-#endif
     const int texture = gUserSettings.GetTextureQuality();
     const int textureStep = UpdateSelector(RowY(row++), texture > 0, texture < 2);
     if (textureStep != INT_MIN) {

@@ -21,11 +21,6 @@
 #include "GlyphAtlas.h"
 #include "Gfx.h"
 #include "Texture.h"
-#include "RenderBackend.h"
-#ifdef MU_RENDER_WEBGPU
-#include "Device.h"
-#include "Renderer.h"
-#endif
 
 CWindow gWindow;
 
@@ -118,10 +113,7 @@ void CWindow::ChangeMode(bool windowMode, bool borderless, DWORD width, DWORD he
     if (!Platform::GetWindow().IsCreated()) return;
     SetResolution(width, height);
     SetWindowMode(windowMode, borderless);
-    Platform::GetWindow().ChangeMode({width, height, windowMode, borderless, !RenderBackend::IsWebGPU()});
-#ifdef MU_RENDER_WEBGPU
-    if (RenderBackend::IsWebGPU()) WebGPU::Configure(width, height, gUserSettings.GetVSync());
-#endif
+    Platform::GetWindow().ChangeMode({width, height, windowMode, borderless, true});
     gFont.Reload(m_Width);
 }
 
@@ -140,55 +132,13 @@ bool CWindow::Create(HINSTANCE hInst, WNDPROC wndProc)
     Gfx::SetHDTextures(gUserSettings.GetHDTextures());
     Gfx::SetShadowMaps(gUserSettings.GetShadows() >= 2, gUserSettings.ShadowStrength());
     Gfx::SetDepthFog(gUserSettings.GetDepthFog());
-#ifdef MU_RENDER_WEBGPU
-    // DESVIACION: backend de render elegido en Config.ini ([Window] RenderBackend).
-    RenderBackend::active = gUserSettings.GetRenderBackend() == RenderBackendPreference::OpenGL
-        ? RenderBackend::Kind::OpenGL : RenderBackend::Kind::WebGPU;
-#endif
-    return Platform::GetWindow().Create({m_Width, m_Height, m_WindowMode, m_Borderless, !RenderBackend::IsWebGPU(), Gfx::Multisample()});
+    return Platform::GetWindow().Create({m_Width, m_Height, m_WindowMode, m_Borderless, true, Gfx::Multisample()});
 }
 
-#ifdef MU_RENDER_WEBGPU
-namespace {
-WebGPU::Api WebGPUApi(RenderBackendPreference preference)
-{
-    switch (preference) {
-    case RenderBackendPreference::D3D12: return WebGPU::Api::D3D12;
-    case RenderBackendPreference::D3D11: return WebGPU::Api::D3D11;
-    case RenderBackendPreference::Vulkan: return WebGPU::Api::Vulkan;
-    default: return WebGPU::Api::Auto;
-    }
-}
-
-// Dispositivo WebGPU sobre la ventana. Si no se puede crear, la ventana se
-// recrea con contexto OpenGL y el cliente sigue con ese backend.
-bool InitWebGPU(DWORD width, DWORD height, bool windowMode, bool borderless)
-{
-    const WebGPU::Surface surface{Platform::NativeWindow(), Platform::NativeInstance()};
-    if (WebGPU::Initialize(WebGPUApi(gUserSettings.GetRenderBackend()), surface, width, height, gUserSettings.GetVSync(),
-                           gUserSettings.GetGraphicsValidation()))
-        return true;
-    CErrorReport_Write(&ErrorReportCtx, "> WebGPU no disponible: se usa OpenGL");
-    RenderBackend::active = RenderBackend::Kind::OpenGL;
-    Platform::GetWindow().Shutdown();
-    return Platform::GetWindow().Create({width, height, windowMode, borderless, true, Gfx::Multisample()});
-}
-}
-#endif
 
 // IDA: OpenGL_Init (0x0041DE30): mostrar la ventana después de activar el contexto.
 bool CWindow::InitOpenGL()
 {
-#ifdef MU_RENDER_WEBGPU
-    if (RenderBackend::IsWebGPU() && !InitWebGPU(m_Width, m_Height, m_WindowMode, m_Borderless)) return false;
-    if (RenderBackend::IsWebGPU()) {
-        BufferedDraw::Initialize();
-        gFrameLimiter.SetFpsLimit(gUserSettings.GetFpsLimit());
-        gFrameLimiter.SetRenderDecoupled(gUserSettings.GetRenderDecoupled());
-        Platform::GetWindow().ShowAndFocus();
-        return true;
-    }
-#endif
     if (!Platform::GetGLContext().Initialize() || !BufferedDraw::Initialize()) {
         TerrainDraw::Release();
         MeshDraw::Release();
@@ -215,10 +165,6 @@ void CWindow::ReleaseOpenGL()
     MeshDraw::Release();
     GlyphAtlas::Release();
     BufferedDraw::Release();
-#ifdef MU_RENDER_WEBGPU
-    if (RenderBackend::IsWebGPU()) WebGPU::Release();
-    else
-#endif
     Platform::GetGLContext().Release();
     RestoreDisplay();
 }
@@ -227,25 +173,16 @@ void CWindow::Present()
 {
     Texture_PumpHD();
     BufferedDraw::Suspend();
-#ifdef MU_RENDER_WEBGPU
-    if (RenderBackend::IsWebGPU()) { WebGPU::SubmitFrame(); return; }
-#endif
     Platform::GetGLContext().Present();
 }
 
 bool CWindow::SetSwapInterval(bool vsync)
 {
-#ifdef MU_RENDER_WEBGPU
-    if (RenderBackend::IsWebGPU()) return WebGPU::Configure(m_Width, m_Height, vsync);
-#endif
     return Platform::GetGLContext().SetSwapInterval(vsync ? 1 : 0);
 }
 HDC CWindow::GetHdc() const { return Platform::NativeDC(); }
 void* CWindow::RenderIdentity() const
 {
-#ifdef MU_RENDER_WEBGPU
-    if (RenderBackend::IsWebGPU()) return WebGPU::GetDevice();
-#endif
     return Platform::GetGLContext().CurrentIdentity();
 }
 

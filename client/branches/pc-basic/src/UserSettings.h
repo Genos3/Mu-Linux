@@ -85,10 +85,6 @@ struct UserFontSettings {
     int  strikeOut    = 0;
 };
 
-// Backend de render pedido en [Window] RenderBackend. Se aplica al arrancar;
-// si el ejecutable no trae WebGPU, o el dispositivo no se crea, queda OpenGL.
-enum class RenderBackendPreference { OpenGL, Auto, D3D12, D3D11, Vulkan, Count };
-
 class CUserSettings {
 public:
     // Lee `iniPath`. Lo que no está queda en -1 (o vacío) y no se aplica.
@@ -101,22 +97,11 @@ public:
     int GetFpsLimit() const { return m_FpsLimit; }
     bool GetRenderDecoupled() const { return m_RenderDecoupled; }
     bool GetVSync() const { return m_VSync; }
-    // [Window] GraphicsValidation=1: Dawn valida cada comando también en
     // Release (para diagnosticar errores de render). Sólo se lee del archivo.
-    bool GetGraphicsValidation() const { return m_GraphicsValidation; }
     // [Debug] DebugMaterials=1: untextured per-mesh material viewer.
     bool GetDebugMaterials() const { return m_DebugMaterials; }
-    RenderBackendPreference GetRenderBackend() const { return m_RenderBackend; }
     // La preferencia con la que arrancó el cliente (el backend en uso).
-    RenderBackendPreference GetStartupRenderBackend() const { return m_StartupRenderBackend; }
-    // Nombre para mostrar ("OpenGL", "DirectX 12"...).
-    static const char* RenderBackendName(RenderBackendPreference preference);
-    // DirectX sólo existe en Windows; en Linux WebGPU va sobre Vulkan.
-    static bool IsRenderBackendAvailable(RenderBackendPreference preference);
-    // Nombre en Config.ini ("opengl", "auto", "d3d12", "d3d11", "vulkan").
-    static const char* RenderBackendKey(RenderBackendPreference preference);
     // Guarda la preferencia; se usa en el próximo arranque.
-    void SetRenderBackend(RenderBackendPreference preference);
     // DESVIACION: calidad de texturas ([Window] TextureQuality): 0 original,
     // 1 mipmaps (se aplica al reiniciar), 2 mipmaps + bicúbico (en caliente).
     int GetTextureQuality() const { return m_TextureQuality; }
@@ -212,10 +197,7 @@ private:
     bool m_RenderDecoupled = true;
     int  m_FpsLimit = 60;
     bool m_VSync = false;
-    bool m_GraphicsValidation = false;
     bool m_DebugMaterials = false;
-    RenderBackendPreference m_RenderBackend = RenderBackendPreference::OpenGL;
-    RenderBackendPreference m_StartupRenderBackend = RenderBackendPreference::OpenGL;
     int m_TextureQuality = 0, m_StartupTextureQuality = 0;
     int m_Sharpness = 0;
     int m_Antialiasing = 0, m_StartupAntialiasing = 0;

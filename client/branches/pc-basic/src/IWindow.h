@@ -7,7 +7,6 @@ struct WindowSettings {
     uint32_t height;
     bool windowMode;
     bool borderless;
-    // false: ventana sin contexto OpenGL (el render la toma por su cuenta, p. ej. WebGPU).
     bool openGL = true;
     // Muestras de MSAA del framebuffer OpenGL (0 sin MSAA).
     int samples = 0;

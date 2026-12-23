@@ -16,7 +16,7 @@ enum class ClientTextId {
     ReconnectConnecting, ReconnectLogin, ReconnectCharList, ReconnectCharInfo,
     RenderGLUnavailable,
     EventStartsIn,
-    RenderBackend, RenderBackendRestart,
+    
     TextureQuality,
     Sharpness,
     Antialiasing,

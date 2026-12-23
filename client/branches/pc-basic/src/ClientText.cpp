@@ -10,7 +10,7 @@ extern "C" void DbgLogPublic(const char* msg);
 
 CClientText gClientText;
 namespace {
-// Cadenas UTF-8. Los literales se cortan después de los escapes hexadecimales
+// Cadenas UTF-8. Los literales se cortan despuÃƒÂ©s de los escapes hexadecimales
 // para que la letra siguiente no se lea como parte del mismo byte.
 const char* const English[] = {
     "%.10s || %s: %u || PING: %s || FPS: %.0f",
@@ -53,8 +53,6 @@ const char* const English[] = {
     "Waiting character info...",
     "Could not initialize OpenGL 3.3 core. Check the graphics driver.",
     "Starts in %s",
-    "Render: %s",
-    "Applies on restart",
     "Textures: %s",
     "Sharpness: %s",
     "Antialiasing: %s",
@@ -71,11 +69,11 @@ const char* const English[] = {
 constexpr size_t Count = (size_t)ClientTextId::Count;
 static_assert(sizeof(English) / sizeof(English[0]) == Count, "Faltan textos en ingl\xC3\xA9s");
 
-// Textos del server, por id.  Vacío = no hay: se usa el inglés.
+// Textos del server, por id.  VacÃƒÂ­o = no hay: se usa el inglÃƒÂ©s.
 std::string s_ServerText[Count];
 
-// Antes de conectar todavía no hay tabla del server. Las opciones deben
-// respetar el idioma guardado también en esa pantalla.
+// Antes de conectar todavÃƒÂ­a no hay tabla del server. Las opciones deben
+// respetar el idioma guardado tambiÃƒÂ©n en esa pantalla.
 const char* MenuFallback(ClientTextId id, int language)
 {
     struct Entry { ClientTextId id; const char* spanish; const char* portuguese; };
@@ -86,12 +84,11 @@ const char* MenuFallback(ClientTextId id, int language)
         { ClientTextId::ScreenBorderless, "Sin bordes", "Sem bordas" },
         { ClientTextId::RenderDecoupled, "Render libre", "Render livre" },
         { ClientTextId::RenderVSync, "VSync", "VSync" },
-        { ClientTextId::RenderBackend, "Render: %s", "Render: %s" },
         { ClientTextId::TextureQuality, "Texturas: %s", "Texturas: %s" },
         { ClientTextId::Sharpness, "Nitidez: %s", "Nitidez: %s" },
         { ClientTextId::Antialiasing, "Antialiasing: %s", "Antialiasing: %s" },
-        { ClientTextId::OptionsAdvanced, "Avanzado", "Avançado" },
-        { ClientTextId::OptionsGraphics, "Gráficos", "Gráficos" },
+        { ClientTextId::OptionsAdvanced, "Avanzado", "AvanÃƒÂ§ado" },
+        { ClientTextId::OptionsGraphics, "GrÃƒÂ¡ficos", "GrÃƒÂ¡ficos" },
         { ClientTextId::HDTextures, "Texturas HD", "Texturas HD" },
         { ClientTextId::Shadows, "Sombras: %s", "Sombras: %s" },
         { ClientTextId::DepthFog, "Niebla de profundidad", "N\xC3\xA9voa de profundidade" },
@@ -103,7 +100,6 @@ const char* MenuFallback(ClientTextId id, int language)
         { ClientTextId::BuffDamageReduction, "Da\xC3\xB1" "o recibido -%d%%", "Dano recebido -%d%%" },
         { ClientTextId::BuffMaxLife, "Vida m\xC3\xA1" "xima +%d%%", "Vida m\xC3\xA1" "xima +%d%%" },
         { ClientTextId::InvasionAlive, "%s: %d de %d vivos", "%s: %d de %d vivos" },
-        { ClientTextId::RenderBackendRestart, "Se aplica al reiniciar", "Aplica ao reiniciar" },
         { ClientTextId::RenderFps, "FPS: %d", "FPS: %d" },
         { ClientTextId::RenderUnlimited, "FPS: sin l\xC3\xAD" "mite", "FPS: sem limite" },
         { ClientTextId::RenderVSyncUnavailable, "VSync no disponible", "VSync indispon\xC3\xAD" "vel" },
@@ -130,7 +126,7 @@ const char* CClientText::Get(ClientTextId id) const
 bool CClientText::SetServerText(size_t id, const char* utf8)
 {
     if (id >= Count || !utf8 || !*utf8) return false;
-    // Un formato distinto del inglés rompería el printf del que lo usa.
+    // Un formato distinto del inglÃƒÂ©s romperÃƒÂ­a el printf del que lo usa.
     if (!TextEngine::SameFormatSpecifiers(utf8, English[id])) {
         char line[160];
         Platform::TextFormat(line, "ClientText: el texto %u del server no tiene los mismos especificadores que el ingl\xC3\xA9s, se descarta", (unsigned)id);
@@ -147,7 +143,7 @@ void CClientText::ClearServerTexts()
 }
 
 // DESVIACION (DLL Language.cpp): con [Language] LangSelection el archivo pasa a
-// ser `<base>_<Eng|Spn|Por><ext>`.  Sin selección, o si ese archivo no está, se
+// ser `<base>_<Eng|Spn|Por><ext>`.  Sin selecciÃƒÂ³n, o si ese archivo no estÃƒÂ¡, se
 // usa el nombre del 0.97k (`<base><ext>`).
 const char* LocalizedDataPath(const char* base, const char* ext, char* out, size_t capacity)
 {

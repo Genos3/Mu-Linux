@@ -3,7 +3,6 @@
 
 // Parte de Gfx que llega al dispositivo. RenderState guarda todo el estado;
 // GL aplica acá lo que existe en la API en el momento del cambio, mientras que
-// WebGPU lo lee de RenderState al armar cada pipeline.
 #define MU_GFX_DEVICE_API(X) \
     X(void, Reset, (), ()) \
     X(void, ApplyCap, (Gfx::Cap cap, bool on), (cap, on)) \

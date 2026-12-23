@@ -93,18 +93,7 @@ void CUserSettings::Load(const char* iniPath)
     m_FpsLimit = ReadRange("Window", "FpsLimit", iniPath, 0, INT_MAX, 60);
     m_RenderDecoupled = ReadRange("Window", "RenderDecoupled", iniPath, 0, 1, 1) != 0;
     m_VSync = ReadRange("Window", "VSync", iniPath, 0, 1, 0) != 0;
-    m_GraphicsValidation = ReadRange("Window", "GraphicsValidation", iniPath, 0, 1, 0) != 0;
-    m_DebugMaterials = ReadRange("Debug", "DebugMaterials", iniPath, 0, 1, 0) != 0;
-    char backend[16] = {};
-    Platform::GetFileSystem().ReadIniString("Window", "RenderBackend", "opengl", backend, sizeof(backend), iniPath);
-    for (int i = 0; i < static_cast<int>(RenderBackendPreference::Count); ++i)
-        if (!Platform::TextCompareIgnoreCase(backend, RenderBackendKey(static_cast<RenderBackendPreference>(i))))
-            m_RenderBackend = static_cast<RenderBackendPreference>(i);
-    // Config.ini se comparte con Windows: un d3d12/d3d11 guardado allá se lee
-    // acá como WebGPU automático, sin reescribir el archivo.
-    if (!IsRenderBackendAvailable(m_RenderBackend)) m_RenderBackend = RenderBackendPreference::Auto;
-    m_StartupRenderBackend = m_RenderBackend;
-    m_TextureQuality = m_StartupTextureQuality = ReadRange("Window", "TextureQuality", iniPath, 0, 2, 0);
+    m_DebugMaterials = ReadRange("Debug", "DebugMaterials", iniPath, 0, 1, 0) != 0;    m_TextureQuality = m_StartupTextureQuality = ReadRange("Window", "TextureQuality", iniPath, 0, 2, 0);
     m_Sharpness = ReadRange("Window", "Sharpness", iniPath, 0, 3, 0);
     m_Antialiasing = m_StartupAntialiasing = ReadRange("Window", "Antialiasing", iniPath, 0, 3, 0);
     m_HDTextures = m_StartupHDTextures = ReadRange("Window", "HDTextures", iniPath, 0, 1, 0) != 0;
@@ -218,41 +207,6 @@ void CUserSettings::SetAntilag(eAntilag option, bool enabled)
     SaveInt("Antilag", AntilagKey(option), enabled ? 1 : 0);
 }
 
-const char* CUserSettings::RenderBackendKey(RenderBackendPreference preference)
-{
-    switch (preference) {
-    case RenderBackendPreference::Auto: return "auto";
-    case RenderBackendPreference::D3D12: return "d3d12";
-    case RenderBackendPreference::D3D11: return "d3d11";
-    case RenderBackendPreference::Vulkan: return "vulkan";
-    default: return "opengl";
-    }
-}
-
-bool CUserSettings::IsRenderBackendAvailable(RenderBackendPreference preference)
-{
-    // Con MinGW, Dawn se compila sólo con Vulkan (cmake/triplets/x64-mingw-mu):
-    // igual que en Linux, D3D12/D3D11 no se ofrecen y un valor guardado cae en
-    // Auto, que elige Vulkan.
-#if defined(_WIN32) && !defined(__MINGW32__)
-    return preference < RenderBackendPreference::Count;
-#else
-    return preference < RenderBackendPreference::Count &&
-           preference != RenderBackendPreference::D3D12 && preference != RenderBackendPreference::D3D11;
-#endif
-}
-
-const char* CUserSettings::RenderBackendName(RenderBackendPreference preference)
-{
-    switch (preference) {
-    case RenderBackendPreference::Auto: return "WebGPU";
-    case RenderBackendPreference::D3D12: return "DirectX 12";
-    case RenderBackendPreference::D3D11: return "DirectX 11";
-    case RenderBackendPreference::Vulkan: return "Vulkan";
-    default: return "OpenGL";
-    }
-}
-
 void CUserSettings::SetTextureQuality(int level)
 {
     if (level < 0 || level > 2) return;
@@ -314,17 +268,9 @@ void CUserSettings::SetAntialiasingLevel(int level)
 
 bool CUserSettings::RestartPending() const
 {
-    return m_RenderBackend != m_StartupRenderBackend ||
-        (m_TextureQuality >= 1) != (m_StartupTextureQuality >= 1) ||
+    return         (m_TextureQuality >= 1) != (m_StartupTextureQuality >= 1) ||
         (m_Antialiasing >= 2) != (m_StartupAntialiasing >= 2) ||
         m_HDTextures != m_StartupHDTextures;
-}
-
-void CUserSettings::SetRenderBackend(RenderBackendPreference preference)
-{
-    if (preference >= RenderBackendPreference::Count) return;
-    m_RenderBackend = preference;
-    Platform::GetFileSystem().WriteIniString("Window", "RenderBackend", RenderBackendKey(preference), m_IniPath);
 }
 
 // DESVIACION: aplicar preferencias de dibujo en caliente sin reiniciar el reloj SIM.

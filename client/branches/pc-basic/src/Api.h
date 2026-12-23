@@ -5,7 +5,6 @@
 #include <cstddef>
 
 // Funciones de las capas de dibujo que implementa cada backend. La misma lista
-// declara la versión GL (namespace X::GL), la WebGPU (X::WGPU) y genera las
 // funciones públicas que despachan al backend activo (Backend/Dispatch.cpp).
 // Las firmas tienen que coincidir con las de los encabezados públicos, sin los
 // argumentos por defecto.
