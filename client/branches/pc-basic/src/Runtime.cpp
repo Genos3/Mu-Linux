@@ -8,7 +8,6 @@
 #include "structs.h"
 #include "Text.h"
 #include "BuffBar.h"
-#include "SmdImport.h"
 #include "ClothTypes.h"
 #include "TextCore.h"
 #include "ClothPresentation.h"
@@ -607,17 +606,7 @@ void __cdecl MoveCharacterCamera(float *Origin, float *Position, float *Angle) {
 
 // OpenSMDFile @ 0x0040B200 (106 bytes) — open and parse SMD model file
 // Parser con estado propio; el archivo se cierra sin alterar el lector de tablas.
-bool __cdecl OpenSMDFile(char *FileName, int Type, bool Flip) {
-    // Invalidar la conversión pendiente incluso si falla la apertura. No tocar
-    // SMDFile: GetToken y los lectores de tablas poseen ese FILE* por separado.
-    Smd::Read(nullptr,Type,Flip);
-    if (!FileName) return false;
-    FILE* file = Platform::GetFileSystem().Open(FileName,"rb");
-    if (!file) return false;
-    const bool result = Smd::Read(file,Type,Flip);
-    fclose(file);
-    return result;
-}
+bool __cdecl OpenSMDFile(char*, int, bool) { return false; }
 
 
 
@@ -1981,3 +1970,8 @@ UINT __fastcall PacketCipher_HashKeyConfigured(int param_1) {
     // return h % *(uint*)(param_1 + 0xc);
     return 0;
 }
+
+// SMD importer removed (Data2/*.smd not shipped); no-op C stubs.
+extern "C" void __cdecl FixupSMD(void) {}
+extern "C" void __cdecl SMD2BMDModel(int, int) {}
+extern "C" void __cdecl SMD2BMDAnimation(int, char) {}

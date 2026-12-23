@@ -6,7 +6,6 @@
 // MoveHumming, BMD__RenderBody, CheckAttack, Net_Connect, ...).
 
 #include "stdafx.h"
-#include "SmdImport.h"
 #include "JointTypes.h"
 #include "EntityName.h"
 #include "BMDDevice.h"
@@ -172,7 +171,6 @@ void __cdecl crt_fprintf(void* param_1, void* param_2) {
 // Frees all bone mesh/action/texture data from a model slot at param_1.
 // Bones: stride 0x8c, sub-meshes: stride 0x28, actions: stride 0x10, textures via Texture_Unload.
 void __cdecl BMD__Release(BMD* model) {
-    Smd::Forget(model);
     // IDA 0x00442090: el cero de NumBones corta incluso si quedan otras tablas.
     const short numBones = model->NumBones;
     const short numActions = model->NumActions;

@@ -4,7 +4,6 @@
 
 #include "stdafx.h"
 #include "ModelTypes.h"
-#include "SmdImport.h"
 #include "ResourceTables.h"
 #include "Text.h"
 #include "IWindow.h"
@@ -563,7 +562,7 @@ void __cdecl OpenSMDAnimation(int ID, const char* FileName, char LockPosition) {
     BMD* slot = AsModel(ModelsBase) + ID;
     if (slot->NumBones <= 0) return;  // Conservar el gate por huesos del port.
     // La cantidad de huesos pertenece al modelo elegido, no al último archivo leído.
-    if (!Smd::SelectModel(AsModel(ModelsBase)+ID)) return;
+    return;  // SMD importer removed
     OpenSMDFile(FileName, 1, 0);
     SMD2BMDAnimation(ID, LockPosition);
 }

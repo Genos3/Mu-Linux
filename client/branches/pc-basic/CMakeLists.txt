@@ -143,7 +143,7 @@ set(MU_SOURCES
     src/EmojiPicker.cpp
     src/EmoteMenu.cpp
     src/Quest_Legacy.cpp
-    src/SMD_Legacy.cpp
+    
     src/UI.cpp
     src/BMD_LegacyDraw.cpp
     src/BMD_FilterData.cpp
@@ -267,7 +267,7 @@ set(MU_HEADERS
     src/EntityTypes.h
     src/PathContext.h
     src/ModelTypes.h
-    src/SmdImport.h
+    
     src/ResourceLimits.h
     src/BMDFileTypes.h
     src/CharacterAttributeView.h
