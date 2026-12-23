@@ -1,7 +1,6 @@
 // Backend GL de GfxDevice: lleva al dispositivo el estado de Gfx que existe en
 // OpenGL 3.3 core (el resto vive en RenderState y lo aplican los shaders).
 #include "glad.h"
-#include "ProfileUploads.h"
 #include "GfxDevice.h"
 #include "RenderState.h"
 #include <algorithm>
@@ -273,12 +272,12 @@ void DeleteTexture(Texture texture) { const GLuint name = texture; glDeleteTextu
 void TexImage2D(int components, int width, int height, Format format, const void* pixels) {
     // Core no acepta la cantidad de componentes como formato interno.
     const GLint internal = components == 3 ? GL_RGB8 : GL_RGBA8;
-    ProfileUploadGL::Image2D(glad_glTexImage2D, GL_TEXTURE_2D, 0, internal, width, height, 0, ToGL(format), GL_UNSIGNED_BYTE, pixels);
+    glad_glTexImage2D(GL_TEXTURE_2D, 0, internal, width, height, 0, ToGL(format), GL_UNSIGNED_BYTE, pixels);
     // DESVIACION: mipmaps para el filtro de reducción (opción de calidad).
     if (Gfx::TextureMipmaps()) glGenerateMipmap(GL_TEXTURE_2D);
 }
 void TexSubImage2D(int x, int y, int width, int height, Format format, const void* pixels) {
-    ProfileUploadGL::Sub2D(glad_glTexSubImage2D, GL_TEXTURE_2D, 0, x, y, width, height, ToGL(format), GL_UNSIGNED_BYTE, pixels);
+    glad_glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, ToGL(format), GL_UNSIGNED_BYTE, pixels);
     if (Gfx::TextureMipmaps()) glGenerateMipmap(GL_TEXTURE_2D);
 }
 void TexParameter(TexParam parameter, TexValue value) {

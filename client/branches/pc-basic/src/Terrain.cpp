@@ -12,9 +12,7 @@
 #include "ITimer.h"
 #include <cstdio>
 #include "glad.h"
-#include "ProfileUploads.h"
 #include "GLFunctions.h"
-#include "ProfileQueries.h"
 #include "RenderState.h"
 #include "Gfx.h"
 #include <algorithm>
@@ -854,18 +852,6 @@ void Release() { collecting=false;tiles.clear();TerrainRendererGL::Release();Res
 }
 
 // Sin PCH: todo acceso nuevo a GL queda dentro del backend.
-#undef glTexImage2D
-#define glTexImage2D(...) ::ProfileUploadGL::Image2D(glad_glTexImage2D,__VA_ARGS__)
-#undef glTexSubImage2D
-#define glTexSubImage2D(...) ::ProfileUploadGL::Sub2D(glad_glTexSubImage2D,__VA_ARGS__)
-#undef glTexImage3D
-#define glTexImage3D(...) ::ProfileUploadGL::Image3D(glad_glTexImage3D,__VA_ARGS__)
-#undef glTexSubImage3D
-#define glTexSubImage3D(...) ::ProfileUploadGL::Sub3D(glad_glTexSubImage3D,__VA_ARGS__)
-#undef glBufferData
-#define glBufferData(...) ::ProfileUploadGL::BufferData(glad_glBufferData,__VA_ARGS__)
-#undef glBufferSubData
-#define glBufferSubData(...) ::ProfileUploadGL::BufferSubData(glad_glBufferSubData,__VA_ARGS__)
 
 extern "C" void DbgLogPublic(const char*);
 namespace TerrainRendererGL {

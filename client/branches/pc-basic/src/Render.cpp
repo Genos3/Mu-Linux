@@ -1,12 +1,10 @@
 // Render.cpp — merged from Render_BufferedDraw.cpp, Render_Frame.cpp, Render_LegacyBillboards.cpp, Render_LegacyDamageNumbers.cpp, Render_LegacyLinker.cpp, Render_LegacyRotatedRect.cpp, Render_LegacyTrails.cpp, Render_LegacyTransforms.cpp, Render_MatrixStack.cpp, Render_PlayerEquipment.cpp, Render_Skinning.cpp, Render_SpriteHelpers.cpp, Render_WorldHelpers.cpp.
 
 #include "glad.h"
-#include "ProfileUploads.h"
 #include "GLFunctions.h"
 #include "BufferedDraw.h"
 #include "FragmentPipeline.h"
 #include "ShadowMap.h"
-#include "ProfileQueries.h"
 #include "Gfx.h"
 #include "RenderProfile.h"
 #include "RenderState.h"
@@ -52,8 +50,6 @@
 #include "DrawDistance.h"
 
 // Sin PCH: las funciones modernas se resuelven con glad, no GL/gl.h.
-#undef glBufferData
-#define glBufferData(...) ::ProfileUploadGL::BufferData(glad_glBufferData,__VA_ARGS__)
 
 
 extern "C" void DbgLogPublic(const char*);
@@ -3146,18 +3142,6 @@ extern "C" void Render_PlayerWeaponLoop(intptr_t c, intptr_t o)
 }
 
 // Sin PCH: resolver GL moderno mediante glad.
-#undef glTexImage2D
-#define glTexImage2D(...) ::ProfileUploadGL::Image2D(glad_glTexImage2D,__VA_ARGS__)
-#undef glTexSubImage2D
-#define glTexSubImage2D(...) ::ProfileUploadGL::Sub2D(glad_glTexSubImage2D,__VA_ARGS__)
-#undef glTexImage3D
-#define glTexImage3D(...) ::ProfileUploadGL::Image3D(glad_glTexImage3D,__VA_ARGS__)
-#undef glTexSubImage3D
-#define glTexSubImage3D(...) ::ProfileUploadGL::Sub3D(glad_glTexSubImage3D,__VA_ARGS__)
-#undef glBufferData
-#define glBufferData(...) ::ProfileUploadGL::BufferData(glad_glBufferData,__VA_ARGS__)
-#undef glBufferSubData
-#define glBufferSubData(...) ::ProfileUploadGL::BufferSubData(glad_glBufferSubData,__VA_ARGS__)
 
 
 extern "C" void DbgLogPublic(const char*);

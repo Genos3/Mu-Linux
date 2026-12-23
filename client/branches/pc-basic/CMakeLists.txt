@@ -60,9 +60,7 @@ set(MU_SOURCES
     src/ShadowLight.cpp
     src/Materials.cpp
     src/FragmentPipeline.cpp
-    src/RenderProfile.cpp
     src/RenderState.cpp
-    src/ProfileQueries.cpp
     src/Render.cpp
     src/WorldEffects.cpp
     src/MaterialVisuals.cpp
@@ -306,8 +304,6 @@ set(MU_HEADERS
     src/RenderProfile.h
     src/RenderState.h
     src/ProfileStats.h
-    src/ProfileUploads.h
-    src/ProfileQueries.h
     src/BufferedDraw.h
     src/TransformMath.h
     src/TransformWorkers.h
@@ -475,7 +471,7 @@ target_compile_options(mu97k PRIVATE
 # target_precompile_headers porque ése fuerza un /FI propio; el .vcxproj
 # depende de que cada .cpp haga #include "stdafx.h".
 set(MU_PCH_USERS ${MU_SOURCES})
-list(REMOVE_ITEM MU_PCH_USERS src/FragmentPipeline.cpp src/Gfx.cpp src/GfxDevice.cpp src/RenderState.cpp src/TerrainDraw.cpp src/TerrainRenderer.cpp src/RenderProfile.cpp src/ProfileQueries.cpp src/stdafx.cpp src/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/MeshDraw.cpp  src/ResourceTables.cpp src/ShadowMap.cpp src/ShadowLight.cpp)
+list(REMOVE_ITEM MU_PCH_USERS src/FragmentPipeline.cpp src/Gfx.cpp src/GfxDevice.cpp src/RenderState.cpp src/TerrainDraw.cpp src/TerrainRenderer.cpp src/stdafx.cpp src/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/MeshDraw.cpp  src/ResourceTables.cpp src/ShadowMap.cpp src/ShadowLight.cpp)
 set_source_files_properties(${MU_PCH_USERS} PROPERTIES
     COMPILE_OPTIONS "/Yustdafx.h")
 # La sonda gráfica compila el backend real sin depender del PCH del ejecutable.
@@ -588,13 +584,13 @@ add_test(NAME transform_workers COMMAND mu_transform_workers_test)
 
 # DESVIACION: R1 valida percentiles y queries asincronas sin driver/contexto.
 add_executable(mu_render_profile_test EXCLUDE_FROM_ALL
-    tests/RenderProfile.cpp src/ProfileQueries.cpp)
+    tests/RenderProfile.cpp)
 target_include_directories(mu_render_profile_test PRIVATE src)
 target_compile_features(mu_render_profile_test PRIVATE cxx_std_17)
 add_test(NAME render_profile COMMAND mu_render_profile_test)
 
 add_executable(mu_render_profile_flow_test EXCLUDE_FROM_ALL
-    tests/RenderProfileFlow.cpp src/RenderProfile.cpp)
+    tests/RenderProfileFlow.cpp)
 target_include_directories(mu_render_profile_flow_test PRIVATE src)
 target_compile_features(mu_render_profile_flow_test PRIVATE cxx_std_17)
 add_test(NAME render_profile_flow COMMAND mu_render_profile_flow_test)
@@ -611,8 +607,7 @@ if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
     add_executable(mu_bmd_device_test EXCLUDE_FROM_ALL
         tests/BMDDevice.cpp
         src/GLFunctions.cpp src/ResourceTables.cpp
-        src/RenderProfile.cpp src/ProfileQueries.cpp
-        src/Materials.cpp src/FragmentPipeline.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp
+            src/Materials.cpp src/FragmentPipeline.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp
         src/Render.cpp src/MeshDraw.cpp
         src/ShadowMap.cpp src/ShadowLight.cpp
         src/Gfx.cpp src/GfxDevice.cpp
