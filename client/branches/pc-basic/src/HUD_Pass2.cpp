@@ -65,7 +65,7 @@ extern "C" {
 #define dword_55C9CC4        ChatHistoryIndex                      // chat scroll cursor
 #define byte_7E11D6E         HudTextVisibleFlag
 #define ItemAttribute        ((ITEM_ATTRIBUTE*)ItemAttributeBase)
-extern "C" std::uintptr_t ItemAttributeBase;     // ItemAttribute base (ITEM_ATTRIBUTE*, stride 64)
+extern "C" uintptr_t ItemAttributeBase;     // ItemAttribute base (ITEM_ATTRIBUTE*, stride 64)
 
 // aTime_0 — string constant.  In IDA it lives in .rdata; replicate.
 static const char aTime_0[] = "Time";
@@ -177,7 +177,7 @@ double __cdecl RenderNumber2D(float x, float y, int Num,
                                float Width, float Height)
 {
     char Buffer[32];
-    std::sprintf(Buffer, "%d", Num);
+    sprintf(Buffer, "%d", Num);
     int n = (int)strlen(Buffer);
     float xa = x - (double)(n) * Width * 0.5;
     if (n <= 0) return xa;

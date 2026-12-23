@@ -807,12 +807,12 @@ extern "C" void DbgLogPublic(const char*);
 namespace TerrainDraw {
 namespace pc_m1_1 {
 bool requested=false,collecting=false,composition=true;
-std::uint64_t epoch=1;FrameData frame;Reference reference=nullptr;
+unsigned long long epoch=1;FrameData frame;Reference reference=nullptr;
 std::vector<Tile> tiles;
 const char* status="Terreno: actual";
 char lastFallback[160]{};
 Platform::TimerStart start{};bool logging=false;int logMap=-1;
-std::uint64_t frames=0,tileCount=0,draws=0,fallbacks=0,composed=0,split=0,splitAlpha=0,splitFace=0,splitState=0,rejected=0,geometry=0,light=0,data=0;
+unsigned long long frames=0,tileCount=0,draws=0,fallbacks=0,composed=0,split=0,splitAlpha=0,splitFace=0,splitState=0,rejected=0,geometry=0,light=0,data=0;
 void ResetLog() { lastFallback[0]=0;logging=false;frames=tileCount=draws=fallbacks=composed=split=splitAlpha=splitFace=splitState=rejected=geometry=light=data=0; }
 }
 using namespace pc_m1_1;
@@ -824,7 +824,7 @@ bool Collecting() { return collecting; }
 const char* Status() { return status; }
 void InvalidateTextures() { ++epoch; }
 void InvalidateBoundTexture() { if(TerrainRendererGL::BoundSourceTexture())++epoch; }
-void InvalidateTexture(std::uint32_t handle) { if(TerrainRendererGL::SourceTexture(handle))++epoch; }
+void InvalidateTexture(unsigned int handle) { if(TerrainRendererGL::SourceTexture(handle))++epoch; }
 void Begin(FrameData next,Reference replay) {
     collecting=requested;tiles.clear();frame=next;frame.textureEpoch=epoch;frame.compose=composition;reference=replay;
 }
@@ -837,14 +837,14 @@ bool End() {
     status=result.drawn?(result.composedTiles||result.rejectedTiles?"Terreno experimental: activo, fusion":"Terreno experimental: activo, dos pasadas"):result.reason;
     if(RenderProfile::active) {
         if(logMap!=frame.map){ResetLog();logMap=frame.map;}
-        if(!result.drawn)std::snprintf(lastFallback,sizeof(lastFallback),"%s",result.reason);
+        if(!result.drawn)snprintf(lastFallback,sizeof(lastFallback),"%s",result.reason);
         if(!logging) { start=Platform::GetTimer().Start();logging=true; }
         ++frames;tileCount+=tiles.size();draws+=result.draws;fallbacks+=result.drawn?result.referenceTiles:tiles.size();
         composed+=result.composedTiles;split+=result.splitTiles;splitAlpha+=result.splitAlpha;splitFace+=result.splitFace;splitState+=result.splitState;rejected+=result.rejectedTiles;
         geometry+=result.geometryBytes;light+=result.lightBytes;data+=result.dataBytes;
         if(Platform::GetTimer().Wait(start,0)>=2000) {
             char line[768];const auto n=static_cast<double>(frames);
-            std::snprintf(line,sizeof(line),"PerfilR3 terreno: mapa=%d cuadros=%llu tiles=%.2f envios_nuevos=%.2f tiles_referencia=%.2f geometria_bytes=%.0f luz_bytes=%.0f datos_bytes=%.0f fusionados=%.2f doble_pasada=%.2f overlay_descartado=%.2f doble_alpha=%.2f doble_cara=%.2f doble_estado=%.2f composicion=%d motivo=\"%s\" ultima_referencia=\"%s\"",
+            snprintf(line,sizeof(line),"PerfilR3 terreno: mapa=%d cuadros=%llu tiles=%.2f envios_nuevos=%.2f tiles_referencia=%.2f geometria_bytes=%.0f luz_bytes=%.0f datos_bytes=%.0f fusionados=%.2f doble_pasada=%.2f overlay_descartado=%.2f doble_alpha=%.2f doble_cara=%.2f doble_estado=%.2f composicion=%d motivo=\"%s\" ultima_referencia=\"%s\"",
                 frame.map,static_cast<unsigned long long>(frames),tileCount/n,draws/n,fallbacks/n,geometry/n,light/n,data/n,composed/n,split/n,rejected/n,splitAlpha/n,splitFace/n,splitState/n,composition?1:0,result.drawn?"activo":result.reason,lastFallback);DbgLogPublic(line);ResetLog();
         }
     } else ResetLog();
@@ -874,7 +874,7 @@ namespace pc_m2_1 {
 // fragmentos. Las caras ocultas y estados especiales conservan dos pasadas.
 GLuint program=0,vao=0,ebo=0,geometry=0,lighting=0,metadata=0;
 int lightWidth=0,metadataRows=0;
-int cachedMap=-1;float cachedScale=0;std::uint64_t epoch=0;
+int cachedMap=-1;float cachedScale=0;unsigned long long epoch=0;
 std::vector<float> heights,positions;
 struct Page { GLuint name=0;int width=0,height=0,channels=0,filterMin=0,filterMag=0,wrapS=0,wrapT=0;std::array<float,4> border{};std::vector<TerrainDraw::Texture> sources; };
 std::vector<Page> pages;
@@ -1053,7 +1053,7 @@ bool ReadSource(const TerrainDraw::Texture& source,Page& p) {
     if(internal!=3&&internal!=4&&internal!=GL_RGB8&&internal!=GL_RGBA8)return false;
     // Las texturas anisotrópicas requieren incorporar ese sampler; no degradarlo.
     GLint extensions=0;glGetIntegerv(GL_NUM_EXTENSIONS,&extensions);
-    for(int i=0;i<extensions;++i)if(std::strcmp((const char*)glGetStringi(GL_EXTENSIONS,i),"GL_EXT_texture_filter_anisotropic")==0) {
+    for(int i=0;i<extensions;++i)if(strcmp((const char*)glGetStringi(GL_EXTENSIONS,i),"GL_EXT_texture_filter_anisotropic")==0) {
         // Con la opción de mipmaps la anisotropía es nuestra y la página la replica.
         GLfloat anisotropy=1;glGetTexParameterfv(GL_TEXTURE_2D,0x84FE,&anisotropy);if(anisotropy!=1&&!Gfx::TextureMipmaps())return false;break;
     }
@@ -1062,7 +1062,7 @@ bool ReadSource(const TerrainDraw::Texture& source,Page& p) {
     glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,&p.wrapS);glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,&p.wrapT);
     GLint compare=0,swizzle[4]{};glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_COMPARE_MODE,&compare);glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_SWIZZLE_RGBA,swizzle);
     const int identity[]{GL_RED,GL_GREEN,GL_BLUE,GL_ALPHA};
-    if(compare!=GL_NONE||std::memcmp(identity,swizzle,sizeof(identity)))return false;
+    if(compare!=GL_NONE||memcmp(identity,swizzle,sizeof(identity)))return false;
     if(p.filterMin!=GL_NEAREST&&p.filterMin!=GL_LINEAR&&!(Gfx::TextureMipmaps()&&p.filterMin==GL_LINEAR_MIPMAP_LINEAR))return false;
     glGetTexParameterfv(GL_TEXTURE_2D,GL_TEXTURE_BORDER_COLOR,p.border.data());
     auto wrap=[](int v){return v==GL_REPEAT||v==GL_CLAMP_TO_EDGE||v==GL_MIRRORED_REPEAT;};
@@ -1070,9 +1070,9 @@ bool ReadSource(const TerrainDraw::Texture& source,Page& p) {
 }
 // Orden residente idéntico al recorrido de bloques 4x4 del 0.97k. Los huecos
 // de culling cortan el lote: no se compactan/reenvían posiciones por cuadro.
-std::size_t ResidentIndex(int x,int y) { return ((y/4)*64+x/4)*16+(y%4)*4+x%4; }
+size_t ResidentIndex(int x,int y) { return ((y/4)*64+x/4)*16+(y%4)*4+x%4; }
 bool Same(const Page&a,const Page&b) { return std::tie(a.width,a.height,a.channels,a.filterMin,a.filterMag,a.wrapS,a.wrapT,a.border)==std::tie(b.width,b.height,b.channels,b.filterMin,b.filterMag,b.wrapS,b.wrapT,b.border); }
-bool EnsureSources(const std::vector<Operation>& ops,std::uint64_t& bytes) {
+bool EnsureSources(const std::vector<Operation>& ops,unsigned long long& bytes) {
     GLint limit=0;glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS,&limit);
     std::vector<int> dirty;
     for(const auto& op:ops) {
@@ -1084,7 +1084,7 @@ bool EnsureSources(const std::vector<Operation>& ops,std::uint64_t& bytes) {
             continue;
         }
         Page description;if(!ReadSource(t,description)) {
-            std::snprintf(textureFailure,sizeof(textureFailure),"Terreno: referencia (slot %d %dx%d C%d min=%d wrap=%d/%d)",t.slot,t.width,t.height,t.channels,description.filterMin,description.wrapS,description.wrapT);return false;
+            snprintf(textureFailure,sizeof(textureFailure),"Terreno: referencia (slot %d %dx%d C%d min=%d wrap=%d/%d)",t.slot,t.width,t.height,t.channels,description.filterMin,description.wrapS,description.wrapT);return false;
         }
         int index=-1;for(int i=0;i<(int)pages.size();++i)if(Same(pages[i],description)&&(int)pages[i].sources.size()<limit){index=i;break;}
         if(index<0) {index=(int)pages.size();pages.push_back(description);}
@@ -1106,11 +1106,11 @@ bool EnsureSources(const std::vector<Operation>& ops,std::uint64_t& bytes) {
         glTexParameterfv(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_BORDER_COLOR,p.border.data());
         glTexImage3D(GL_TEXTURE_2D_ARRAY,0,p.channels==4?GL_RGBA8:GL_RGB8,p.width,p.height,(int)p.sources.size(),0,p.channels==4?GL_RGBA:GL_RGB,GL_UNSIGNED_BYTE,nullptr);
         GLint layers=0;glGetTexLevelParameteriv(GL_TEXTURE_2D_ARRAY,0,GL_TEXTURE_DEPTH,&layers);if(layers!=(int)p.sources.size())return false;
-        bytes+=(std::uint64_t)p.width*p.height*p.channels*p.sources.size();
+        bytes+=(unsigned long long)p.width*p.height*p.channels*p.sources.size();
         // Importar la imagen real, incluso si otro emisor la actualizó sin
         // modificar el Buffer del bitmap. Sólo al crear/invalidar una página;
         // no hay readback en el camino estable de cada cuadro.
-        std::vector<unsigned char> image((std::size_t)p.width*p.height*p.channels);
+        std::vector<unsigned char> image((size_t)p.width*p.height*p.channels);
         for(int j=0;j<(int)p.sources.size();++j) {
             Bind(GL_TEXTURE_2D,p.sources[j].handle);
             glGetTexImage(GL_TEXTURE_2D,0,p.channels==4?GL_RGBA:GL_RGB,GL_UNSIGNED_BYTE,image.data());
@@ -1136,7 +1136,7 @@ bool FrontTile(const TerrainDraw::Tile& t,const float* view,const float* project
     for(const auto& tri:triangles) {
         const auto* a=clip[tri[0]];const auto* b=clip[tri[1]];const auto* c=clip[tri[2]];
         double area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
-        if(!std::isfinite(area)||std::abs(area)<1e-6)return false;
+        if(!std::isfinite(area)||abs(area)<1e-6)return false;
         const bool facing=(area>0)==(front==GL_CCW);
         if((cull==GL_BACK&&!facing)||(cull==GL_FRONT&&facing))return false;
     }
@@ -1222,7 +1222,7 @@ TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const std::vector<Terra
             if(!fusion)++result.splitState;else if(coverage==0)++result.splitAlpha;else ++result.splitFace;
         }
     }
-    if(heights.size()!=65536||cachedScale!=f.scale||std::memcmp(heights.data(),f.heights,65536*sizeof(float))) {
+    if(heights.size()!=65536||cachedScale!=f.scale||memcmp(heights.data(),f.heights,65536*sizeof(float))) {
         heights.assign(f.heights,f.heights+65536);cachedScale=f.scale;positions.assign(65536*16,0);
         for(int y=0;y<255;++y)for(int x=0;x<255;++x) {
             const int ids[]{y*256+x,y*256+x+1,(y+1)*256+x+1,(y+1)*256+x};
@@ -1243,7 +1243,7 @@ TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const std::vector<Terra
     if(!lightWidth){if(!TextureData(2,lighting,256,256,nullptr,true)){result.reason="Terreno: referencia (memoria luz)";return result;}lightWidth=256;}
     glTexSubImage2D(GL_TEXTURE_2D,0,0,firstRow,256,lastRow-firstRow+1,GL_RGBA,GL_FLOAT,lights.data());result.lightBytes=lights.size()*sizeof(float);
     const int rows=(int)((ops.size()*5+1023)/1024);std::vector<float> records(rows*1024*4);
-    for(std::size_t i=0;i<ops.size();++i) {const auto& op=ops[i];float* p=records.data()+i*20;p[0]=(float)op.texture.layer;p[1]=(float)op.upper.layer;p[2]=(float)op.mode;
+    for(size_t i=0;i<ops.size();++i) {const auto& op=ops[i];float* p=records.data()+i*20;p[0]=(float)op.texture.layer;p[1]=(float)op.upper.layer;p[2]=(float)op.mode;
         for(int c=0;c<4;++c){
             const int offset=op.mode>0&&op.mode<3?2:0;
             p[4+c*4]=op.tile->uv[c][offset];p[5+c*4]=op.tile->uv[c][offset+1];
@@ -1264,8 +1264,8 @@ TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const std::vector<Terra
     glUniform1i(glGetUniformLocation(program,"waterNoFog"),f.fogPolicy?1:0);
     glUniform4f(glGetUniformLocation(program,"framebufferLevels"),255,255,255,bits[3]?255.f:0.f);
     int lastMode=-1,lastPage=-1,lastUpper=-1;
-    for(std::size_t begin=0;begin<ops.size();) {
-        std::size_t end=begin+1;const auto& op=ops[begin];while(end<ops.size()&&Pipeline(ops[end].mode)==Pipeline(op.mode)&&ops[end].texture.page==op.texture.page
+    for(size_t begin=0;begin<ops.size();) {
+        size_t end=begin+1;const auto& op=ops[begin];while(end<ops.size()&&Pipeline(ops[end].mode)==Pipeline(op.mode)&&ops[end].texture.page==op.texture.page
             &&(op.mode<3||ops[end].upper.page==op.upper.page)
             &&ResidentIndex(ops[end].tile->x,ops[end].tile->y)==ResidentIndex(op.tile->x,op.tile->y)+(end-begin))++end;
         // Este estado sólo vive dentro de la pasada; no toca el caché legacy.
@@ -1290,7 +1290,7 @@ TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const std::vector<Terra
 }
 // DESVIACION: los uploads de texto/UI no invalidan las páginas del terreno.
 // El caché vacío no consulta GL: la ruta actual apagada no paga este costo.
-bool SourceTexture(std::uint32_t handle) { return locations.find(handle)!=locations.end(); }
+bool SourceTexture(unsigned int handle) { return locations.find(handle)!=locations.end(); }
 bool BoundSourceTexture() {
 
     if(locations.empty())return false;
@@ -2209,9 +2209,9 @@ void __cdecl RequestTerrainLight(float param_1,float param_2,float *param_3)
   if ((SceneFlag == 5) && (LightMapEnableFlag != '\0')) {
     fVar3 = param_1 * EffectScaleUnit;
     fVar2 = param_2 * EffectScaleUnit;
-    lVar11 = (longlong)fVar3;   // IDA RequestTerrainLight: v3 = (std::int64_t)xfa  (xf*0.01)
+    lVar11 = (longlong)fVar3;   // IDA RequestTerrainLight: v3 = (long long)xfa  (xf*0.01)
     iVar4 = (int)lVar11;
-    lVar11 = (longlong)fVar2;   // IDA RequestTerrainLight: v4 = (std::int64_t)yfa  (yf*0.01)
+    lVar11 = (longlong)fVar2;   // IDA RequestTerrainLight: v4 = (long long)yfa  (yf*0.01)
     iVar9 = (int)lVar11;
     if ((-1 < iVar4) && (((-1 < iVar9 && (iVar4 < 0xff)) && (iVar9 < 0xff)))) {
       iVar6 = iVar9 * 0x100 + iVar4;
@@ -2274,7 +2274,7 @@ void __cdecl Entity_GetLightScale(uintptr_t param_1,uintptr_t param_2)
   }
   // El DWORD opaco +0x78 precede a los punteros: conservar su contrato de bytes.
   static_assert(offsetof(OBJECT, Teleport) == 0x7c);
-  std::uint32_t ownerFlags = 0;
+  unsigned int ownerFlags = 0;
   if (object->Type == 0xe1)
     memcpy(&ownerFlags, reinterpret_cast<const BYTE*>(object->Owner) + 0x78, sizeof(ownerFlags));
   if ((object->Type == 0xe1) && ((ownerFlags & 0x200) == 0x200)) {
@@ -2376,13 +2376,13 @@ int FUN_004f95e0_DISABLED(void)
     } while ((int)uVar7 <= iVar10);
   }
   if (WeatherModeState == 0) {
-    uVar14 = (longlong)WorldTime;   // IDA Terrain_Water: (std::int64_t)WorldTime
+    uVar14 = (longlong)WorldTime;   // IDA Terrain_Water: (long long)WorldTime
     uVar14 = (ulonglong)(uint)((int)uVar14 >> 0x1f) << 0x20 | uVar14 & 0xffffffff;
     iVar4 = (int)((longlong)uVar14 / 720000);
     fVar11 = (float10)(int)((longlong)uVar14 % 720000) * (float10)ZBobFreq;
   }
   else {
-    uVar14 = (longlong)WorldTime;   // IDA Terrain_Water: (std::int64_t)WorldTime
+    uVar14 = (longlong)WorldTime;   // IDA Terrain_Water: (long long)WorldTime
     uVar14 = (ulonglong)(uint)((int)uVar14 >> 0x1f) << 0x20 | uVar14 & 0xffffffff;
     iVar4 = (int)((longlong)uVar14 / 36000);
     fVar11 = (float10)(int)((longlong)uVar14 % 36000) * (float10)0.01f;
@@ -2537,7 +2537,7 @@ static void Terrain_ProcessObjects(bool simulation)
         do
         {
             unsigned short vis = TestFrustrum2D(chunk_yf, (float)chunk_x, -180.0f);
-            if (simulation) chunk_ptr->Visible = static_cast<std::uint8_t>(vis);
+            if (simulation) chunk_ptr->Visible = static_cast<unsigned char>(vis);
 
             if ((char)vis != '\0' || CameraTopViewEnabled != '\0')
             {
@@ -2856,7 +2856,7 @@ void Terrain_EndBatch() {
         const int mode=key.first,slot=key.second;
         if(mode==3)GL_BindTextureSlot(slot);
         else SelectTerrainMaterial(mode==0?Materials::Preset::Opaque:mode==1?Materials::Preset::Alpha:Materials::Preset::Add,slot);
-        for(std::size_t i=0;i+3<quads.size();i+=4)BufferedDraw::Quad(&quads[i],mode!=3);
+        for(size_t i=0;i+3<quads.size();i+=4)BufferedDraw::Quad(&quads[i],mode!=3);
     }
 }
 static void ReplayTerrain(const TerrainDraw::Tile& tile,const TerrainDraw::FrameData& f,bool draw) {
@@ -3115,7 +3115,7 @@ int  __cdecl TERRAIN_INDEX(int param_1, int param_2) { return param_2 * 0x100 + 
 //     en nuestro codebase es int g_AnimTick y todos sus readers lo usan como int.
 //     Se lee `(long long)WorldTime % N`, NO `(int)`.  `timeGetTime()`
 //     pasa de 2^31 ms a las ~24.8 dias de uptime y ahi el cast a int satura, con
-//     lo que la animacion de agua queda congelada.  IDA usa `(std::int64_t)WorldTime`
+//     lo que la animacion de agua queda congelada.  IDA usa `(long long)WorldTime`
 //     en todos sus sitios justamente por eso.
 //   - TerrainOverlayGate: único xref es el read de abajo (sin writer en el binario) → el
 //     2º pass overlay (TerrainFlag=2) es inerte también en el original.
@@ -3501,7 +3501,7 @@ int __cdecl Terrain_LightSetup(int a1, int a2, int a3, int a4, int a5)
   int v12; // ebx
   int v13; // esi
   int v14; // ebp
-  std::int64_t v15; // rax
+  long long v15; // rax
   char *v16; // [esp+0h] [ebp-10h]
   float v17; // [esp+8h] [ebp-8h]
   int v18; // [esp+Ch] [ebp-4h]
@@ -3560,7 +3560,7 @@ int __cdecl Terrain_LightSetup(int a1, int a2, int a3, int a4, int a5)
         {
           if ( v14 + v13 * v13 < v8 )
           {
-            v15 = (std::int64_t)((cos(sqrt((double)(v14 + v13 * v13) * v17)) + 65535.0) * (double)a4);
+            v15 = (long long)((cos(sqrt((double)(v14 + v13 * v13) * v17)) + 65535.0) * (double)a4);
             v11 = v20;
             *(DWORD *)&v16[4 * v12 + 4 * v13] += (int)v15 >> 19;
             v8 = v18;
@@ -3856,7 +3856,7 @@ int __cdecl Terrain_Water(void)
             }
             do {
                 pfVar6=(float*)((char*)&WaterWaveHeightTable+(iVar9+FrustrumBoundMinX_1)*4);
-                std::memcpy(pfVar6,waveColumns.data(),waveColumns.size()*sizeof(float));
+                memcpy(pfVar6,waveColumns.data(),waveColumns.size()*sizeof(float));
                 iVar9+=0x100;
             } while(--rowCount!=0);
             iVar4=0; // el contador de columnas original termina en cero.

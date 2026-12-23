@@ -21,10 +21,10 @@ namespace Proto {
 struct PMSG_DAMAGE_SEND
 {
     PBMSG_HEAD header;      // C1:15
-    std::uint8_t index[2];
-    std::uint8_t damage[2];
-    std::uint32_t ViewCurHP;        // GAMESERVER_EXTRA
-    std::uint32_t ViewDamageHP;     // GAMESERVER_EXTRA
+    unsigned char index[2];
+    unsigned char damage[2];
+    unsigned int ViewCurHP;        // GAMESERVER_EXTRA
+    unsigned int ViewDamageHP;     // GAMESERVER_EXTRA
 };
 static_assert(sizeof(PMSG_DAMAGE_SEND) == 16, "C1:15");
 static_assert(offsetof(PMSG_DAMAGE_SEND, index) == 3, "C1:15 index");
@@ -34,12 +34,12 @@ static_assert(offsetof(PMSG_DAMAGE_SEND, ViewDamageHP) == 12, "C1:15 ViewDamageH
 
 // ── C1:25 ─ cambio de equipo visible ── ItemManager.h:108 ─────────────────────
 // Net_Process.cpp Recv_ChangePlayer.
-const std::int32_t MAX_ITEM_INFO = 7;    // ItemManager.h:21 (0.97.20: layout 5.2)
+const int MAX_ITEM_INFO = 7;    // ItemManager.h:21 (0.97.20: layout 5.2)
 struct PMSG_ITEM_CHANGE_SEND
 {
     PBMSG_HEAD header;      // C1:25
-    std::uint8_t index[2];
-    std::uint8_t ItemInfo[MAX_ITEM_INFO];
+    unsigned char index[2];
+    unsigned char ItemInfo[MAX_ITEM_INFO];
 };
 static_assert(sizeof(PMSG_ITEM_CHANGE_SEND) == 12, "C1:25");
 static_assert(offsetof(PMSG_ITEM_CHANGE_SEND, index) == 3, "C1:25 index");
@@ -50,10 +50,10 @@ static_assert(offsetof(PMSG_ITEM_CHANGE_SEND, ItemInfo) == 5, "C1:25 ItemInfo");
 struct PMSG_GUILD_LIST_SEND
 {
     PWMSG_HEAD header;      // C2:52
-    std::uint8_t result;
-    std::uint8_t count;
-    std::uint32_t TotalScore;
-    std::uint8_t score;
+    unsigned char result;
+    unsigned char count;
+    unsigned int TotalScore;
+    unsigned char score;
 };
 static_assert(sizeof(PMSG_GUILD_LIST_SEND) == 16, "C2:52");
 static_assert(offsetof(PMSG_GUILD_LIST_SEND, result) == 4, "C2:52 result");
@@ -64,8 +64,8 @@ static_assert(offsetof(PMSG_GUILD_LIST_SEND, score) == 12, "C2:52 score");
 struct PMSG_GUILD_LIST
 {
     char name[kCharacterNameSize];
-    std::uint8_t number;
-    std::uint8_t connected;
+    unsigned char number;
+    unsigned char connected;
 };
 static_assert(sizeof(PMSG_GUILD_LIST) == 42, "C2:52 entrada");
 
@@ -74,7 +74,7 @@ static_assert(sizeof(PMSG_GUILD_LIST) == 42, "C2:52 entrada");
 struct PMSG_CHAOS_MIX_RATE_RECV
 {
     PBMSG_HEAD header;
-    std::int32_t type;
+    int type;
 };
 static_assert(sizeof(PMSG_CHAOS_MIX_RATE_RECV) == 8, "C1:88 consulta");
 static_assert(offsetof(PMSG_CHAOS_MIX_RATE_RECV, type) == 4, "C1:88 type");
@@ -82,8 +82,8 @@ static_assert(offsetof(PMSG_CHAOS_MIX_RATE_RECV, type) == 4, "C1:88 type");
 struct PMSG_CHAOS_MIX_RATE_SEND
 {
     PBMSG_HEAD header;      // C1:88
-    std::uint32_t rate;
-    std::uint32_t money;
+    unsigned int rate;
+    unsigned int money;
 };
 static_assert(sizeof(PMSG_CHAOS_MIX_RATE_SEND) == 12, "C1:88");
 static_assert(offsetof(PMSG_CHAOS_MIX_RATE_SEND, rate) == 4, "C1:88 rate");
@@ -91,22 +91,22 @@ static_assert(offsetof(PMSG_CHAOS_MIX_RATE_SEND, money) == 8, "C1:88 money");
 
 // ── C1:8E ─ niveles de Devil Square ── DevilSquare.h:37 ───────────────────────
 // Net/Net_Events.cpp Recv_DevilSquareRequiredLevels.
-const std::int32_t MAX_DS_LEVEL = 4;     // DevilSquare.h:6
+const int MAX_DS_LEVEL = 4;     // DevilSquare.h:6
 struct PMSG_DEVIL_SQUARE_REQ_LEVELS_SEND
 {
     PBMSG_HEAD header;      // C1:8E
-    std::int32_t m_DevilSquareRequiredLevel[MAX_DS_LEVEL][2];
+    int m_DevilSquareRequiredLevel[MAX_DS_LEVEL][2];
 };
 static_assert(sizeof(PMSG_DEVIL_SQUARE_REQ_LEVELS_SEND) == 36, "C1:8E");
 static_assert(offsetof(PMSG_DEVIL_SQUARE_REQ_LEVELS_SEND, m_DevilSquareRequiredLevel) == 4, "C1:8E niveles"); // padding en +3
 
 // ── C1:8F ─ niveles de Blood Castle ── BloodCastle.h:39 ───────────────────────
 // Net/Net_Events.cpp Recv_BloodCastleRequiredLevels.
-const std::int32_t MAX_BC_LEVEL = 6;     // BloodCastle.h:7
+const int MAX_BC_LEVEL = 6;     // BloodCastle.h:7
 struct PMSG_BLOOD_CASTLE_REQ_LEVELS_SEND
 {
     PBMSG_HEAD header;      // C1:8F
-    std::int32_t m_BloodCastleRequiredLevel[MAX_BC_LEVEL][4];
+    int m_BloodCastleRequiredLevel[MAX_BC_LEVEL][4];
 };
 static_assert(sizeof(PMSG_BLOOD_CASTLE_REQ_LEVELS_SEND) == 100, "C1:8F");
 static_assert(offsetof(PMSG_BLOOD_CASTLE_REQ_LEVELS_SEND, m_BloodCastleRequiredLevel) == 4, "C1:8F niveles"); // padding en +3
@@ -116,12 +116,12 @@ static_assert(offsetof(PMSG_BLOOD_CASTLE_REQ_LEVELS_SEND, m_BloodCastleRequiredL
 struct PMSG_REWARD_EXPERIENCE_SEND
 {
     PBMSG_HEAD header;      // C1:9C
-    std::uint8_t index[2];
-    std::uint16_t experience[2];     // [0] = palabra alta, [1] = palabra baja
-    std::uint8_t damage[2];
-    std::uint32_t ViewDamageHP;         // GAMESERVER_EXTRA
-    std::uint32_t ViewExperience;       // GAMESERVER_EXTRA
-    std::uint32_t ViewNextExperience;   // GAMESERVER_EXTRA
+    unsigned char index[2];
+    unsigned short experience[2];     // [0] = palabra alta, [1] = palabra baja
+    unsigned char damage[2];
+    unsigned int ViewDamageHP;         // GAMESERVER_EXTRA
+    unsigned int ViewExperience;       // GAMESERVER_EXTRA
+    unsigned int ViewNextExperience;   // GAMESERVER_EXTRA
 };
 static_assert(sizeof(PMSG_REWARD_EXPERIENCE_SEND) == 24, "C1:9C");
 static_assert(offsetof(PMSG_REWARD_EXPERIENCE_SEND, index) == 3, "C1:9C index");
@@ -135,7 +135,7 @@ static_assert(offsetof(PMSG_REWARD_EXPERIENCE_SEND, ViewNextExperience) == 20, "
 struct PMSG_CHARACTER_DELETE_LEVEL_SEND
 {
     PBMSG_HEAD header;      // C1:DD
-    std::uint16_t Level;
+    unsigned short Level;
 };
 static_assert(sizeof(PMSG_CHARACTER_DELETE_LEVEL_SEND) == 6, "C1:DD");
 static_assert(offsetof(PMSG_CHARACTER_DELETE_LEVEL_SEND, Level) == 4, "C1:DD Level");   // padding en +3
@@ -144,7 +144,7 @@ static_assert(offsetof(PMSG_CHARACTER_DELETE_LEVEL_SEND, Level) == 4, "C1:DD Lev
 struct PMSG_CHARACTER_CREATION_ENABLE_SEND
 {
     PBMSG_HEAD header;      // C1:DE
-    std::uint8_t result;
+    unsigned char result;
 };
 static_assert(sizeof(PMSG_CHARACTER_CREATION_ENABLE_SEND) == 4, "C1:DE");
 static_assert(offsetof(PMSG_CHARACTER_CREATION_ENABLE_SEND, result) == 3, "C1:DE result");
@@ -153,7 +153,7 @@ static_assert(offsetof(PMSG_CHARACTER_CREATION_ENABLE_SEND, result) == 3, "C1:DE
 struct PMSG_CHARACTER_MAX_LEVEL_SEND
 {
     PBMSG_HEAD header;      // C1:DF
-    std::uint32_t MaxCharacterLevel;
+    unsigned int MaxCharacterLevel;
 };
 static_assert(sizeof(PMSG_CHARACTER_MAX_LEVEL_SEND) == 8, "C1:DF");
 static_assert(offsetof(PMSG_CHARACTER_MAX_LEVEL_SEND, MaxCharacterLevel) == 4, "C1:DF MaxCharacterLevel");
@@ -163,28 +163,28 @@ static_assert(offsetof(PMSG_CHARACTER_MAX_LEVEL_SEND, MaxCharacterLevel) == 4, "
 struct PMSG_CHARACTER_INFO_SEND
 {
     PSBMSG_HEAD header;     // C3:F3:03
-    std::uint8_t X;
-    std::uint8_t Y;
-    std::uint8_t Map;
-    std::uint8_t Dir;
-    std::uint32_t Experience;
-    std::uint32_t NextExperience;
-    std::uint16_t LevelUpPoint;
-    std::uint16_t Strength;
-    std::uint16_t Dexterity;
-    std::uint16_t Vitality;
-    std::uint16_t Energy;
-    std::uint16_t Life;
-    std::uint16_t MaxLife;
-    std::uint16_t Mana;
-    std::uint16_t MaxMana;
-    std::uint16_t BP;
-    std::uint16_t MaxBP;
-    std::uint32_t Money;
-    std::uint8_t PKLevel;
-    std::uint8_t CtlCode;
-    std::uint16_t FruitAddPoint;
-    std::uint16_t MaxFruitAddPoint;
+    unsigned char X;
+    unsigned char Y;
+    unsigned char Map;
+    unsigned char Dir;
+    unsigned int Experience;
+    unsigned int NextExperience;
+    unsigned short LevelUpPoint;
+    unsigned short Strength;
+    unsigned short Dexterity;
+    unsigned short Vitality;
+    unsigned short Energy;
+    unsigned short Life;
+    unsigned short MaxLife;
+    unsigned short Mana;
+    unsigned short MaxMana;
+    unsigned short BP;
+    unsigned short MaxBP;
+    unsigned int Money;
+    unsigned char PKLevel;
+    unsigned char CtlCode;
+    unsigned short FruitAddPoint;
+    unsigned short MaxFruitAddPoint;
 };
 static_assert(sizeof(PMSG_CHARACTER_INFO_SEND) == 52, "F3:03");      // 50 + 2 de padding final
 static_assert(offsetof(PMSG_CHARACTER_INFO_SEND, X) == 4, "F3:03 X");
@@ -215,18 +215,18 @@ static_assert(offsetof(PMSG_CHARACTER_INFO_SEND, MaxFruitAddPoint) == 48, "F3:03
 struct PMSG_CHARACTER_REGEN_SEND
 {
     PSBMSG_HEAD header;     // C3:F3:04
-    std::uint8_t X;
-    std::uint8_t Y;
-    std::uint8_t Map;
-    std::uint8_t Dir;
-    std::uint16_t Life;
-    std::uint16_t Mana;
-    std::uint16_t BP;
-    std::uint32_t Experience;
-    std::uint32_t Money;
-    std::uint32_t ViewCurHP;        // GAMESERVER_EXTRA
-    std::uint32_t ViewCurMP;        // GAMESERVER_EXTRA
-    std::uint32_t ViewCurBP;        // GAMESERVER_EXTRA
+    unsigned char X;
+    unsigned char Y;
+    unsigned char Map;
+    unsigned char Dir;
+    unsigned short Life;
+    unsigned short Mana;
+    unsigned short BP;
+    unsigned int Experience;
+    unsigned int Money;
+    unsigned int ViewCurHP;        // GAMESERVER_EXTRA
+    unsigned int ViewCurMP;        // GAMESERVER_EXTRA
+    unsigned int ViewCurBP;        // GAMESERVER_EXTRA
 };
 static_assert(sizeof(PMSG_CHARACTER_REGEN_SEND) == 36, "F3:04");
 static_assert(offsetof(PMSG_CHARACTER_REGEN_SEND, X) == 4, "F3:04 X");
@@ -245,21 +245,21 @@ static_assert(offsetof(PMSG_CHARACTER_REGEN_SEND, ViewCurHP) == 24, "F3:04 ViewC
 struct PMSG_LEVEL_UP_SEND
 {
     PSBMSG_HEAD header;     // C1:F3:05
-    std::uint16_t Level;
-    std::uint16_t LevelUpPoint;
-    std::uint16_t MaxLife;
-    std::uint16_t MaxMana;
-    std::uint16_t MaxBP;
-    std::uint16_t FruitAddPoint;
-    std::uint16_t MaxFruitAddPoint;
-    std::uint16_t FruitSubPoint;
-    std::uint16_t MaxFruitSubPoint;
-    std::uint32_t ViewPoint;            // GAMESERVER_EXTRA
-    std::uint32_t ViewMaxHP;            // GAMESERVER_EXTRA
-    std::uint32_t ViewMaxMP;            // GAMESERVER_EXTRA
-    std::uint32_t ViewMaxBP;            // GAMESERVER_EXTRA
-    std::uint32_t ViewExperience;       // GAMESERVER_EXTRA
-    std::uint32_t ViewNextExperience;   // GAMESERVER_EXTRA
+    unsigned short Level;
+    unsigned short LevelUpPoint;
+    unsigned short MaxLife;
+    unsigned short MaxMana;
+    unsigned short MaxBP;
+    unsigned short FruitAddPoint;
+    unsigned short MaxFruitAddPoint;
+    unsigned short FruitSubPoint;
+    unsigned short MaxFruitSubPoint;
+    unsigned int ViewPoint;            // GAMESERVER_EXTRA
+    unsigned int ViewMaxHP;            // GAMESERVER_EXTRA
+    unsigned int ViewMaxMP;            // GAMESERVER_EXTRA
+    unsigned int ViewMaxBP;            // GAMESERVER_EXTRA
+    unsigned int ViewExperience;       // GAMESERVER_EXTRA
+    unsigned int ViewNextExperience;   // GAMESERVER_EXTRA
 };
 static_assert(sizeof(PMSG_LEVEL_UP_SEND) == 48, "F3:05");
 static_assert(offsetof(PMSG_LEVEL_UP_SEND, Level) == 4, "F3:05 Level");
@@ -281,17 +281,17 @@ static_assert(offsetof(PMSG_LEVEL_UP_SEND, ViewNextExperience) == 44, "F3:05 Vie
 struct PMSG_LEVEL_UP_POINT_SEND
 {
     PSBMSG_HEAD header;     // C1:F3:06
-    std::uint8_t result;            // 16 + tipo; 0 = rechazado
-    std::uint16_t MaxLifeAndMana;
-    std::uint16_t MaxBP;
-    std::uint32_t ViewPoint;        // GAMESERVER_EXTRA
-    std::uint32_t ViewMaxHP;        // GAMESERVER_EXTRA
-    std::uint32_t ViewMaxMP;        // GAMESERVER_EXTRA
-    std::uint32_t ViewMaxBP;        // GAMESERVER_EXTRA
-    std::uint32_t ViewStrength;     // GAMESERVER_EXTRA
-    std::uint32_t ViewDexterity;    // GAMESERVER_EXTRA
-    std::uint32_t ViewVitality;     // GAMESERVER_EXTRA
-    std::uint32_t ViewEnergy;       // GAMESERVER_EXTRA
+    unsigned char result;            // 16 + tipo; 0 = rechazado
+    unsigned short MaxLifeAndMana;
+    unsigned short MaxBP;
+    unsigned int ViewPoint;        // GAMESERVER_EXTRA
+    unsigned int ViewMaxHP;        // GAMESERVER_EXTRA
+    unsigned int ViewMaxMP;        // GAMESERVER_EXTRA
+    unsigned int ViewMaxBP;        // GAMESERVER_EXTRA
+    unsigned int ViewStrength;     // GAMESERVER_EXTRA
+    unsigned int ViewDexterity;    // GAMESERVER_EXTRA
+    unsigned int ViewVitality;     // GAMESERVER_EXTRA
+    unsigned int ViewEnergy;       // GAMESERVER_EXTRA
 };
 static_assert(sizeof(PMSG_LEVEL_UP_POINT_SEND) == 44, "F3:06");
 static_assert(offsetof(PMSG_LEVEL_UP_POINT_SEND, result) == 4, "F3:06 result");
@@ -311,24 +311,24 @@ static_assert(offsetof(PMSG_LEVEL_UP_POINT_SEND, ViewEnergy) == 40, "F3:06 ViewE
 struct PMSG_NEW_CHARACTER_INFO_SEND
 {
     PSBMSG_HEAD header;     // C1:F3:E0
-    std::uint32_t Level;
-    std::uint32_t LevelUpPoint;
-    std::uint32_t Experience;
-    std::uint32_t NextExperience;
-    std::uint32_t Strength;
-    std::uint32_t Dexterity;
-    std::uint32_t Vitality;
-    std::uint32_t Energy;
-    std::uint32_t Life;
-    std::uint32_t MaxLife;
-    std::uint32_t Mana;
-    std::uint32_t MaxMana;
-    std::uint32_t BP;
-    std::uint32_t MaxBP;
-    std::uint32_t FruitAddPoint;
-    std::uint32_t MaxFruitAddPoint;
-    std::uint32_t ViewReset;
-    std::uint32_t ViewGrandReset;
+    unsigned int Level;
+    unsigned int LevelUpPoint;
+    unsigned int Experience;
+    unsigned int NextExperience;
+    unsigned int Strength;
+    unsigned int Dexterity;
+    unsigned int Vitality;
+    unsigned int Energy;
+    unsigned int Life;
+    unsigned int MaxLife;
+    unsigned int Mana;
+    unsigned int MaxMana;
+    unsigned int BP;
+    unsigned int MaxBP;
+    unsigned int FruitAddPoint;
+    unsigned int MaxFruitAddPoint;
+    unsigned int ViewReset;
+    unsigned int ViewGrandReset;
 };
 static_assert(sizeof(PMSG_NEW_CHARACTER_INFO_SEND) == 76, "F3:E0");
 static_assert(offsetof(PMSG_NEW_CHARACTER_INFO_SEND, Level) == 4, "F3:E0 Level");
@@ -353,23 +353,23 @@ static_assert(offsetof(PMSG_NEW_CHARACTER_INFO_SEND, MaxFruitAddPoint) == 64, "F
 struct PMSG_NEW_CHARACTER_CALC_SEND
 {
     PSBMSG_HEAD header;     // C1:F3:E1
-    std::uint32_t ViewCurHP;
-    std::uint32_t ViewMaxHP;
-    std::uint32_t ViewCurMP;
-    std::uint32_t ViewMaxMP;
-    std::uint32_t ViewCurBP;
-    std::uint32_t ViewMaxBP;
-    std::uint32_t ViewPhysiSpeed;
-    std::uint32_t ViewMagicSpeed;
-    std::uint32_t ViewPhysiDamageMin;
-    std::uint32_t ViewPhysiDamageMax;
-    std::uint32_t ViewMagicDamageMin;
-    std::uint32_t ViewMagicDamageMax;
-    std::uint32_t ViewMagicDamageRate;
-    std::uint32_t ViewAttackSuccessRate;
-    std::uint32_t ViewDamageMultiplier;
-    std::uint32_t ViewDefense;
-    std::uint32_t ViewDefenseSuccessRate;
+    unsigned int ViewCurHP;
+    unsigned int ViewMaxHP;
+    unsigned int ViewCurMP;
+    unsigned int ViewMaxMP;
+    unsigned int ViewCurBP;
+    unsigned int ViewMaxBP;
+    unsigned int ViewPhysiSpeed;
+    unsigned int ViewMagicSpeed;
+    unsigned int ViewPhysiDamageMin;
+    unsigned int ViewPhysiDamageMax;
+    unsigned int ViewMagicDamageMin;
+    unsigned int ViewMagicDamageMax;
+    unsigned int ViewMagicDamageRate;
+    unsigned int ViewAttackSuccessRate;
+    unsigned int ViewDamageMultiplier;
+    unsigned int ViewDefense;
+    unsigned int ViewDefenseSuccessRate;
 };
 static_assert(sizeof(PMSG_NEW_CHARACTER_CALC_SEND) == 72, "F3:E1");
 static_assert(offsetof(PMSG_NEW_CHARACTER_CALC_SEND, ViewCurHP) == 4, "F3:E1 ViewCurHP");
@@ -391,16 +391,16 @@ static_assert(offsetof(PMSG_NEW_CHARACTER_CALC_SEND, ViewDefenseSuccessRate) == 
 struct PMSG_HEALTH_BAR_SEND
 {
     PSWMSG_HEAD header;     // C2:F3:E2
-    std::uint8_t count;
+    unsigned char count;
 };
 static_assert(sizeof(PMSG_HEALTH_BAR_SEND) == 6, "F3:E2");
 static_assert(offsetof(PMSG_HEALTH_BAR_SEND, count) == 5, "F3:E2 count");
 
 struct PMSG_HEALTH_BAR
 {
-    std::uint16_t index;
-    std::uint8_t type;
-    std::uint8_t rateHP;
+    unsigned short index;
+    unsigned char type;
+    unsigned char rateHP;
 };
 static_assert(sizeof(PMSG_HEALTH_BAR) == 4, "F3:E2 entrada");
 static_assert(offsetof(PMSG_HEALTH_BAR, index) == 0, "F3:E2 index");
@@ -412,16 +412,16 @@ static_assert(offsetof(PMSG_HEALTH_BAR, rateHP) == 3, "F3:E2 rateHP");
 struct PMSG_ITEM_STACK_LIST_SEND
 {
     PSWMSG_HEAD header;     // C2:F3:E3
-    std::uint8_t count;
+    unsigned char count;
 };
 static_assert(sizeof(PMSG_ITEM_STACK_LIST_SEND) == 6, "F3:E3");
 static_assert(offsetof(PMSG_ITEM_STACK_LIST_SEND, count) == 5, "F3:E3 count");
 
 struct ITEM_STACK
 {
-    std::int32_t ItemIndex;
-    std::int32_t Level;
-    std::int32_t MaxStack;
+    int ItemIndex;
+    int Level;
+    int MaxStack;
 };
 static_assert(sizeof(ITEM_STACK) == 12, "F3:E3 entrada");
 static_assert(offsetof(ITEM_STACK, ItemIndex) == 0, "F3:E3 ItemIndex");
@@ -433,17 +433,17 @@ static_assert(offsetof(ITEM_STACK, MaxStack) == 8, "F3:E3 MaxStack");
 struct PMSG_ITEM_VALUE_LIST_SEND
 {
     PSWMSG_HEAD header;     // C2:F3:E4
-    std::uint8_t count;
+    unsigned char count;
 };
 static_assert(sizeof(PMSG_ITEM_VALUE_LIST_SEND) == 6, "F3:E4");
 static_assert(offsetof(PMSG_ITEM_VALUE_LIST_SEND, count) == 5, "F3:E4 count");
 
 struct ITEM_VALUE_INFO
 {
-    std::int32_t Index;
-    std::int32_t Level;
-    std::int32_t BuyValue;
-    std::int32_t SellValue;
+    int Index;
+    int Level;
+    int BuyValue;
+    int SellValue;
 };
 static_assert(sizeof(ITEM_VALUE_INFO) == 16, "F3:E4 entrada");
 static_assert(offsetof(ITEM_VALUE_INFO, Index) == 0, "F3:E4 Index");
@@ -456,8 +456,8 @@ static_assert(offsetof(ITEM_VALUE_INFO, SellValue) == 12, "F3:E4 SellValue");
 struct PMSG_MOVE_LIST_SEND
 {
     PSWMSG_HEAD header;     // C2:F3:E5
-    std::uint8_t PKLimitFree;
-    std::uint8_t count;
+    unsigned char PKLimitFree;
+    unsigned char count;
 };
 static_assert(sizeof(PMSG_MOVE_LIST_SEND) == 7, "F3:E5");
 static_assert(offsetof(PMSG_MOVE_LIST_SEND, PKLimitFree) == 5, "F3:E5 PKLimitFree");
@@ -465,15 +465,15 @@ static_assert(offsetof(PMSG_MOVE_LIST_SEND, count) == 6, "F3:E5 count");
 
 struct MOVE_LIST_INFO
 {
-    std::uint8_t MapNumber;
+    unsigned char MapNumber;
     char MapName[32];
-    std::uint8_t CanMove; // Booleano de red: 0/1; validado al recibir.
-    std::int16_t MinLevel;
-    std::int16_t MaxLevel;
-    std::int16_t MinReset;
-    std::int16_t MaxReset;
-    std::int16_t AccountLevel;
-    std::uint32_t Money;
+    unsigned char CanMove; // Booleano de red: 0/1; validado al recibir.
+    short MinLevel;
+    short MaxLevel;
+    short MinReset;
+    short MaxReset;
+    short AccountLevel;
+    unsigned int Money;
 };
 static_assert(sizeof(MOVE_LIST_INFO) == 48, "F3:E5 entrada");
 static_assert(offsetof(MOVE_LIST_INFO, CanMove) == 33, "F3:E5 CanMove");
@@ -489,7 +489,7 @@ static_assert(offsetof(MOVE_LIST_INFO, Money) == 44, "F3:E5 Money");
 struct PMSG_EVENT_TIME_SEND
 {
     PSWMSG_HEAD header;     // C2:F3:E6
-    std::uint8_t count;
+    unsigned char count;
 };
 static_assert(sizeof(PMSG_EVENT_TIME_SEND) == 6, "F3:E6");
 static_assert(offsetof(PMSG_EVENT_TIME_SEND, count) == 5, "F3:E6 count");
@@ -497,8 +497,8 @@ static_assert(offsetof(PMSG_EVENT_TIME_SEND, count) == 5, "F3:E6 count");
 struct PMSG_EVENT_TIME
 {
     char name[32];
-    std::uint8_t status;
-    std::uint32_t time;
+    unsigned char status;
+    unsigned int time;
 };
 static_assert(sizeof(PMSG_EVENT_TIME) == 40, "F3:E6 entrada");
 static_assert(offsetof(PMSG_EVENT_TIME, status) == 32, "F3:E6 status");
@@ -509,22 +509,22 @@ static_assert(offsetof(PMSG_EVENT_TIME, time) == 36, "F3:E6 time");          // 
 struct PMSG_INVASION_DETAIL_SEND
 {
     PSWMSG_HEAD header;     // C2:F3:F2
-    std::uint8_t count;
+    unsigned char count;
 };
 static_assert(sizeof(PMSG_INVASION_DETAIL_SEND) == 6, "F3:F2");
 
 struct PMSG_INVASION_DETAIL
 {
     char name[32];          // el mismo nombre que su fila del F3:E6
-    std::uint8_t maps;      // PMSG_INVASION_DETAIL_MAP que siguen
+    unsigned char maps;      // PMSG_INVASION_DETAIL_MAP que siguen
 };
 static_assert(sizeof(PMSG_INVASION_DETAIL) == 33, "F3:F2 invasion");
 
 struct PMSG_INVASION_DETAIL_MAP
 {
-    std::uint8_t map;
-    std::uint16_t alive;    // padding en +1
-    std::uint16_t total;
+    unsigned char map;
+    unsigned short alive;    // padding en +1
+    unsigned short total;
 };
 static_assert(sizeof(PMSG_INVASION_DETAIL_MAP) == 6, "F3:F2 mapa");
 static_assert(offsetof(PMSG_INVASION_DETAIL_MAP, alive) == 2, "F3:F2 alive");
@@ -533,8 +533,8 @@ static_assert(offsetof(PMSG_INVASION_DETAIL_MAP, alive) == 2, "F3:F2 alive");
 struct PMSG_NPC_GOLDEN_ARCHER_SEND
 {
     PBMSG_HEAD header;
-    std::uint8_t Type;
-    std::int16_t Count;
+    unsigned char Type;
+    short Count;
     char LuckyNumber[13];
 };
 static_assert(sizeof(PMSG_NPC_GOLDEN_ARCHER_SEND) == 20, "C1:94");
@@ -546,7 +546,7 @@ static_assert(offsetof(PMSG_NPC_GOLDEN_ARCHER_SEND, LuckyNumber) == 6, "C1:94 Lu
 struct PMSG_GOLDEN_ARCHER_LIST_SEND
 {
     PSWMSG_HEAD header;
-    std::int32_t count;
+    int count;
 };
 struct LUCKY_NUMBER_INFO
 {
@@ -562,7 +562,7 @@ struct PMSG_GUILD_WAR_DECLARE_SEND
 {
     PBMSG_HEAD header;
     char GuildName[kGuildNameSize];
-    std::uint8_t type;
+    unsigned char type;
 };
 static_assert(sizeof(PMSG_GUILD_WAR_DECLARE_SEND) == 36, "C1:61");
 static_assert(offsetof(PMSG_GUILD_WAR_DECLARE_SEND, GuildName) == 3, "C1:61 GuildName");
@@ -572,9 +572,9 @@ static_assert(offsetof(PMSG_GUILD_WAR_DECLARE_SEND, type) == 35, "C1:61 type");
 struct PMSG_LIVE_CLIENT_RECV
 {
     PBMSG_HEAD header;
-    std::uint32_t TickCount;
-    std::uint16_t PhysiSpeed;
-    std::uint16_t MagicSpeed;
+    unsigned int TickCount;
+    unsigned short PhysiSpeed;
+    unsigned short MagicSpeed;
 };
 static_assert(sizeof(PMSG_LIVE_CLIENT_RECV) == 12, "C3:0E");
 static_assert(offsetof(PMSG_LIVE_CLIENT_RECV, TickCount) == 4, "C3:0E TickCount");
@@ -585,7 +585,7 @@ static_assert(offsetof(PMSG_LIVE_CLIENT_RECV, MagicSpeed) == 10, "C3:0E MagicSpe
 struct PMSG_LIVE_CLIENT_SEND
 {
     PBMSG_HEAD header;
-    std::uint32_t TickCount;
+    unsigned int TickCount;
 };
 static_assert(sizeof(PMSG_LIVE_CLIENT_SEND) == 8, "C1:0E respuesta");
 static_assert(offsetof(PMSG_LIVE_CLIENT_SEND, TickCount) == 4, "C1:0E eco");
@@ -594,21 +594,21 @@ static_assert(offsetof(PMSG_LIVE_CLIENT_SEND, TickCount) == 4, "C1:0E eco");
 // Item/ContentCatalog.cpp.  El server es la autoridad de las definiciones de
 // items, monstruos y fog; manda la tabla completa antes de la respuesta del
 // login, troceada en paquetes con esta cabecera.
-const std::uint8_t CATALOG_VERSION = 1;
-const std::uint8_t CATALOG_ITEM_HAS_MODEL = 0x01;
-const std::uint8_t CATALOG_ITEM_HAS_GLOW = 0x02;
-const std::uint8_t CATALOG_ITEM_HAS_POSE = 0x04;
-const std::uint8_t CATALOG_ITEM_HAS_ENTITY = 0x08;   // modelo propio puesto en el personaje
-const std::uint16_t CATALOG_MONSTER_HAS_MODEL = 0x01;
+const unsigned char CATALOG_VERSION = 1;
+const unsigned char CATALOG_ITEM_HAS_MODEL = 0x01;
+const unsigned char CATALOG_ITEM_HAS_GLOW = 0x02;
+const unsigned char CATALOG_ITEM_HAS_POSE = 0x04;
+const unsigned char CATALOG_ITEM_HAS_ENTITY = 0x08;   // modelo propio puesto en el personaje
+const unsigned short CATALOG_MONSTER_HAS_MODEL = 0x01;
 
 struct PMSG_CATALOG_HEAD
 {
     PSWMSG_HEAD header;     // C2:F3:[E7|E8|E9]
-    std::uint8_t version;
-    std::uint16_t recordSize;
-    std::uint16_t count;
-    std::uint16_t chunk;
-    std::uint16_t totalChunks;
+    unsigned char version;
+    unsigned short recordSize;
+    unsigned short count;
+    unsigned short chunk;
+    unsigned short totalChunks;
 };
 static_assert(sizeof(PMSG_CATALOG_HEAD) == 14, "F3:E7 cabecera");
 static_assert(offsetof(PMSG_CATALOG_HEAD, recordSize) == 6, "F3:E7 recordSize");
@@ -616,36 +616,36 @@ static_assert(offsetof(PMSG_CATALOG_HEAD, count) == 8, "F3:E7 count");
 
 struct CATALOG_ITEM
 {
-    std::uint16_t Index;
-    std::uint16_t Behavior;
-    std::uint8_t Slot;
-    std::uint8_t Skill;
-    std::uint8_t Width;
-    std::uint8_t Height;
-    std::uint8_t TwoHand;
-    std::uint8_t Flags;
-    std::uint8_t Durability;
-    std::uint8_t MagicDurability;
+    unsigned short Index;
+    unsigned short Behavior;
+    unsigned char Slot;
+    unsigned char Skill;
+    unsigned char Width;
+    unsigned char Height;
+    unsigned char TwoHand;
+    unsigned char Flags;
+    unsigned char Durability;
+    unsigned char MagicDurability;
     char Name[32];
-    std::uint16_t Level;
-    std::uint16_t DamageMin;
-    std::uint16_t DamageMax;
-    std::uint16_t AttackSpeed;
-    std::uint16_t WalkSpeed;
-    std::uint16_t Defense;
-    std::uint16_t MagicDefense;
-    std::uint16_t DefenseSuccessRate;
-    std::uint16_t MagicDamageRate;
-    std::uint16_t RequireLevel;
-    std::uint16_t RequireStrength;
-    std::uint16_t RequireDexterity;
-    std::uint16_t RequireEnergy;
-    std::uint16_t RequireVitality;
-    std::uint8_t RequireClass[4];
-    std::uint8_t Resistance[4];
-    std::uint32_t Value;
-    std::uint32_t BuyMoney;
-    std::uint32_t GlowColor;
+    unsigned short Level;
+    unsigned short DamageMin;
+    unsigned short DamageMax;
+    unsigned short AttackSpeed;
+    unsigned short WalkSpeed;
+    unsigned short Defense;
+    unsigned short MagicDefense;
+    unsigned short DefenseSuccessRate;
+    unsigned short MagicDamageRate;
+    unsigned short RequireLevel;
+    unsigned short RequireStrength;
+    unsigned short RequireDexterity;
+    unsigned short RequireEnergy;
+    unsigned short RequireVitality;
+    unsigned char RequireClass[4];
+    unsigned char Resistance[4];
+    unsigned int Value;
+    unsigned int BuyMoney;
+    unsigned int GlowColor;
     float PositionX;
     float PositionY;
     float RotationX;
@@ -654,13 +654,13 @@ struct CATALOG_ITEM
     float Scale;
     char ModelFolder[40];
     char ModelName[28];
-    std::uint8_t CustomWing;        // índice + 1 de CustomWing.txt (0 = no es ala custom)
-    std::uint8_t Reserved;
-    std::uint16_t WingDefenseConstA;
-    std::uint16_t WingIncDamageConstA;
-    std::uint16_t WingIncDamageConstB;
-    std::uint16_t WingDecDamageConstA;
-    std::uint16_t WingDecDamageConstB;
+    unsigned char CustomWing;        // índice + 1 de CustomWing.txt (0 = no es ala custom)
+    unsigned char Reserved;
+    unsigned short WingDefenseConstA;
+    unsigned short WingIncDamageConstA;
+    unsigned short WingIncDamageConstB;
+    unsigned short WingDecDamageConstA;
+    unsigned short WingDecDamageConstB;
     // Modelo con que se dibuja el item puesto (montura, pet) cuando no es el
     // mismo del inventario.
     char EntityFolder[40];
@@ -681,12 +681,12 @@ static_assert(offsetof(CATALOG_ITEM, ModelName) == 156, "F3:E7 ModelName");
 
 struct CATALOG_MONSTER
 {
-    std::uint16_t Index;
-    std::uint8_t Kind;              // 0 NPC, 1 monstruo, 0xFF = el vanilla
-    std::uint8_t Golden;
+    unsigned short Index;
+    unsigned char Kind;              // 0 NPC, 1 monstruo, 0xFF = el vanilla
+    unsigned char Golden;
     float Scale;            // 0 = la vanilla
-    std::uint16_t Level;
-    std::uint16_t Flags;
+    unsigned short Level;
+    unsigned short Flags;
     char Name[32];
     char ModelFolder[32];
     char ModelName[20];
@@ -699,34 +699,34 @@ static_assert(offsetof(CATALOG_MONSTER, ModelName) == 76, "F3:E8 ModelName");
 
 struct CATALOG_MAP_FOG
 {
-    std::uint8_t Map;
-    std::uint8_t DayRGB[3];
-    std::uint8_t NightRGB[3];
-    std::uint8_t Reserved;
+    unsigned char Map;
+    unsigned char DayRGB[3];
+    unsigned char NightRGB[3];
+    unsigned char Reserved;
     // Distancias de la niebla lineal; un server viejo manda 8 bytes y quedan en 0.
-    std::uint16_t Start;
-    std::uint16_t End;
+    unsigned short Start;
+    unsigned short End;
 };
 static_assert(sizeof(CATALOG_MAP_FOG) == 12, "F3:E9 entrada");
 
 // F3:EC — efectos de un item (Data/Custom/Items/*.json del server).
-const std::uint8_t CATALOG_EFFECT_ON_EQUIPPED = 0x01;
-const std::uint8_t CATALOG_EFFECT_SPRITE = 1;      // sprite en huesos, cada frame
-const std::uint8_t CATALOG_EFFECT_PARTICLE = 2;    // partícula vanilla en huesos
-const std::int32_t  CATALOG_EFFECT_MAX_BONES = 32;
+const unsigned char CATALOG_EFFECT_ON_EQUIPPED = 0x01;
+const unsigned char CATALOG_EFFECT_SPRITE = 1;      // sprite en huesos, cada frame
+const unsigned char CATALOG_EFFECT_PARTICLE = 2;    // partícula vanilla en huesos
+const int  CATALOG_EFFECT_MAX_BONES = 32;
 
 struct CATALOG_EFFECT
 {
-    std::uint16_t Item;
-    std::uint8_t On;
-    std::uint8_t Type;
-    std::uint16_t Bitmap;        // textura vanilla; 0xFFFF = la de Texture
-    std::uint16_t Particle;      // tipo de partícula vanilla
-    std::uint8_t SubType;
-    std::uint8_t Chance;        // 1 de cada N frames
-    std::uint8_t BoneCount;
-    std::uint8_t Reserved;
-    std::uint8_t Bones[CATALOG_EFFECT_MAX_BONES];
+    unsigned short Item;
+    unsigned char On;
+    unsigned char Type;
+    unsigned short Bitmap;        // textura vanilla; 0xFFFF = la de Texture
+    unsigned short Particle;      // tipo de partícula vanilla
+    unsigned char SubType;
+    unsigned char Chance;        // 1 de cada N frames
+    unsigned char BoneCount;
+    unsigned char Reserved;
+    unsigned char Bones[CATALOG_EFFECT_MAX_BONES];
     float Color[3];
     float Scale;
     float PulseSpeed;   // pulso |sin(WorldTime * speed)|
@@ -741,31 +741,31 @@ static_assert(sizeof(CATALOG_EFFECT) == 132, "F3:EC entrada");
 // Data/Custom/Items del server).  Color: el índice de color del tooltip.
 struct CATALOG_TOOLTIP
 {
-    std::uint16_t Item;
-    std::uint8_t Color;
-    std::uint8_t Reserved;
+    unsigned short Item;
+    unsigned char Color;
+    unsigned char Reserved;
     char Text[60];      // UTF-8 (0.97.40)
 };
 static_assert(sizeof(CATALOG_TOOLTIP) == 64, "F3:EF entrada");
 
 // F3:EE — pets custom (Data/Custom/Pets/*.json del server).
-const std::uint8_t CATALOG_PET_MOVE_FOLLOW = 1;    // vuela detrás del dueño
-const std::uint8_t CATALOG_PET_MOVE_ORBIT = 2;     // da vueltas alrededor del dueño
-const std::uint8_t CATALOG_PET_FLAG_COLLECT = 0x01; // vuela hasta el zen cercano antes de levantarlo
+const unsigned char CATALOG_PET_MOVE_FOLLOW = 1;    // vuela detrás del dueño
+const unsigned char CATALOG_PET_MOVE_ORBIT = 2;     // da vueltas alrededor del dueño
+const unsigned char CATALOG_PET_FLAG_COLLECT = 0x01; // vuela hasta el zen cercano antes de levantarlo
 
 struct CATALOG_PET
 {
-    std::uint16_t Item;
-    std::uint8_t Movement;
-    std::uint8_t BlendMesh;     // malla aditiva; 0xFF = ninguna
+    unsigned short Item;
+    unsigned char Movement;
+    unsigned char BlendMesh;     // malla aditiva; 0xFF = ninguna
     float Radius;
     float Period;       // ms por vuelta
     float Height;
     float Scale;
-    std::uint8_t Action;        // animación del modelo
-    std::uint8_t Flags;         // CATALOG_PET_FLAG_*
-    std::uint8_t CollectRange;  // en casillas: hasta dónde va a buscar el zen
-    std::uint8_t Reserved;
+    unsigned char Action;        // animación del modelo
+    unsigned char Flags;         // CATALOG_PET_FLAG_*
+    unsigned char CollectRange;  // en casillas: hasta dónde va a buscar el zen
+    unsigned char Reserved;
 };
 static_assert(sizeof(CATALOG_PET) == 24, "F3:EE entrada");
 
@@ -773,18 +773,18 @@ static_assert(sizeof(CATALOG_PET) == 24, "F3:EE entrada");
 // detecta que el héroe pisa una entrada (CheckGate) y las dibuja en el minimapa.
 struct CATALOG_GATE
 {
-    std::uint16_t Index;
-    std::uint8_t Flag;          // 0 destino, 1 entrada, 2 salida
-    std::uint8_t Map;
-    std::uint8_t X;
-    std::uint8_t Y;
-    std::uint8_t TX;
-    std::uint8_t TY;
-    std::uint16_t Target;
-    std::uint8_t Dir;
-    std::uint8_t Reserved;
-    std::uint16_t MinLevel;     // 0 = sin mínimo
-    std::uint16_t Reserved2;
+    unsigned short Index;
+    unsigned char Flag;          // 0 destino, 1 entrada, 2 salida
+    unsigned char Map;
+    unsigned char X;
+    unsigned char Y;
+    unsigned char TX;
+    unsigned char TY;
+    unsigned short Target;
+    unsigned char Dir;
+    unsigned char Reserved;
+    unsigned short MinLevel;     // 0 = sin mínimo
+    unsigned short Reserved2;
 };
 static_assert(sizeof(CATALOG_GATE) == 16, "F3:F3 entrada");
 
@@ -793,11 +793,11 @@ static_assert(sizeof(CATALOG_GATE) == 16, "F3:F3 entrada");
 // con el suyo.
 struct CATALOG_SKILL
 {
-    std::uint16_t Index;
-    std::uint16_t Mana;
-    std::uint16_t BP;           // AG
-    std::uint8_t Range;         // en casillas
-    std::uint8_t Reserved;
+    unsigned short Index;
+    unsigned short Mana;
+    unsigned short BP;           // AG
+    unsigned char Range;         // en casillas
+    unsigned char Reserved;
 };
 static_assert(sizeof(CATALOG_SKILL) == 8, "F3:F4 entrada");
 
@@ -806,8 +806,8 @@ static_assert(sizeof(CATALOG_SKILL) == 8, "F3:F4 entrada");
 // archivo de Data/Music sin la extensión.
 struct CATALOG_MAP_MUSIC
 {
-    std::uint8_t Map;
-    std::uint8_t Reserved[3];
+    unsigned char Map;
+    unsigned char Reserved[3];
     char Music[28];
 };
 static_assert(sizeof(CATALOG_MAP_MUSIC) == 32, "F3:F7 entrada");
@@ -823,27 +823,27 @@ const int CATALOG_CACHE_MAX = 16;
 // caché: una sección editada en disco deja de coincidir y el server la manda.
 struct CATALOG_CACHE_ENTRY
 {
-    std::uint8_t subh;
-    std::uint8_t cached;
-    std::uint16_t Reserved;
-    std::uint8_t hash[8];
+    unsigned char subh;
+    unsigned char cached;
+    unsigned short Reserved;
+    unsigned char hash[8];
 };
 static_assert(sizeof(CATALOG_CACHE_ENTRY) == 12, "F1:06 / F3:F6 entrada");
 static_assert(8 + CATALOG_CACHE_MAX * sizeof(CATALOG_CACHE_ENTRY) <= 255, "F1:06 / F3:F6 entran en un C1");
 
 // F3:F0 — textos traducidos (0.97.40, Data/Text/<idioma> del server).  Sólo
 // llegan los del idioma que el cliente pidió con el F1:04.
-const std::uint8_t CATALOG_TEXT_ITEM = 1;
-const std::uint8_t CATALOG_TEXT_MONSTER = 2;
-const std::uint8_t CATALOG_TEXT_SKILL = 3;
-const std::uint8_t CATALOG_TEXT_CLIENT = 4;   // textos propios del cliente (ClientTextId)
-const std::uint8_t CATALOG_TEXT_TOOLTIP = 5;  // línea de tooltip de un item: Index = item, Reserved = línea (0 a 5)
+const unsigned char CATALOG_TEXT_ITEM = 1;
+const unsigned char CATALOG_TEXT_MONSTER = 2;
+const unsigned char CATALOG_TEXT_SKILL = 3;
+const unsigned char CATALOG_TEXT_CLIENT = 4;   // textos propios del cliente (ClientTextId)
+const unsigned char CATALOG_TEXT_TOOLTIP = 5;  // línea de tooltip de un item: Index = item, Reserved = línea (0 a 5)
 
 struct CATALOG_TEXT
 {
-    std::uint8_t Table;     // CATALOG_TEXT_*
-    std::uint8_t Reserved;  // en los tooltips, el número de línea
-    std::uint16_t Index;    // item, monstruo o skill
+    unsigned char Table;     // CATALOG_TEXT_*
+    unsigned char Reserved;  // en los tooltips, el número de línea
+    unsigned short Index;    // item, monstruo o skill
     char Text[64];          // UTF-8 en NFC
 };
 static_assert(sizeof(CATALOG_TEXT) == 68, "F3:F0 entrada");
@@ -852,11 +852,11 @@ static_assert(sizeof(CATALOG_TEXT) == 68, "F3:F0 entrada");
 struct PMSG_EFFECT_INFO_SEND
 {
     PSBMSG_HEAD header;     // C1:F3:F1
-    std::uint8_t state;     // 1 = activo, 0 = terminó
-    std::uint8_t effect;
-    std::uint16_t skill;    // skill del ícono (0 = ninguno)
-    std::uint32_t time;     // segundos que le quedan (0 = sin límite)
-    std::uint16_t value[4];
+    unsigned char state;     // 1 = activo, 0 = terminó
+    unsigned char effect;
+    unsigned short skill;    // skill del ícono (0 = ninguno)
+    unsigned int time;     // segundos que le quedan (0 = sin límite)
+    unsigned short value[4];
     char caster[10];
     char name[32];
 };
@@ -867,9 +867,9 @@ static_assert(offsetof(PMSG_EFFECT_INFO_SEND, caster) == 20, "F3:F1 caster");
 struct PMSG_CATALOG_END_SEND
 {
     PSBMSG_HEAD header;     // C1:F3:EA
-    std::uint16_t itemCount;
-    std::uint16_t monsterCount;
-    std::uint32_t hash;
+    unsigned short itemCount;
+    unsigned short monsterCount;
+    unsigned int hash;
 };
 static_assert(sizeof(PMSG_CATALOG_END_SEND) == 12, "F3:EA");
 static_assert(offsetof(PMSG_CATALOG_END_SEND, hash) == 8, "F3:EA hash");

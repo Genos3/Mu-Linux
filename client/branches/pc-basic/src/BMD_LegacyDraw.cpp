@@ -167,7 +167,7 @@ void __cdecl BMD__RenderMeshTranslate(void *model, char a, int b, float frame, i
             const float *pos = (const float *)((char *)&BoneVertBufBase + (vtx + meshIdx * 15000) * 12);
             float moved[3];
             if (deform) {
-                // IDA: v56 = (std::int64_t)WorldTime + 931 * vtx;
+                // IDA: v56 = (long long)WorldTime + 931 * vtx;
                 //      pos + sin(v56 * 0.007) * normal * 28
                 const int phase = (int)(long long)WorldTime + 0x3a3 * vtx;
                 const float sn = (float)sin((double)phase * (double)VertexWaveFreq);

@@ -53,7 +53,7 @@ void CBuffBar::Receive(const unsigned char* packet, int size)
 {
     if (size < (int)sizeof(Proto::PMSG_EFFECT_INFO_SEND)) return;
     Proto::PMSG_EFFECT_INFO_SEND msg;
-    std::memcpy(&msg, packet, sizeof(msg));
+    memcpy(&msg, packet, sizeof(msg));
     int slot = 0;
     while (slot < m_Count && m_Buffs[slot].effect != msg.effect) ++slot;
     if (!msg.state) {
@@ -72,9 +72,9 @@ void CBuffBar::Receive(const unsigned char* packet, int size)
     buff.skill = msg.skill;
     buff.seconds = msg.time;
     buff.receivedAt = Platform::GetTimer().Ticks();
-    std::memcpy(buff.value, msg.value, sizeof(buff.value));
-    std::memcpy(buff.caster, msg.caster, sizeof(msg.caster));
-    std::memcpy(buff.name, msg.name, sizeof(msg.name));
+    memcpy(buff.value, msg.value, sizeof(buff.value));
+    memcpy(buff.caster, msg.caster, sizeof(msg.caster));
+    memcpy(buff.name, msg.name, sizeof(msg.name));
 }
 
 void CBuffBar::Clear()

@@ -7,25 +7,25 @@
 // Sólo nodos creados por CreateObject y aún no liberados.
 // La escena se crea, recorre y destruye en el hilo principal.
 namespace SceneObjects {
-inline bool IsSlot(const void* pointer, const void* base, std::size_t bytes, std::size_t stride)
+inline bool IsSlot(const void* pointer, const void* base, size_t bytes, size_t stride)
 {
-    const auto address = reinterpret_cast<std::uintptr_t>(pointer);
-    const auto start = reinterpret_cast<std::uintptr_t>(base);
+    const auto address = reinterpret_cast<uintptr_t>(pointer);
+    const auto start = reinterpret_cast<uintptr_t>(base);
     return start && address >= start && address - start < bytes &&
            (address - start) % stride == 0;
 }
-struct BoneAllocation { const void* buffer; std::size_t bytes; };
+struct BoneAllocation { const void* buffer; size_t bytes; };
 inline std::unordered_map<const void*, BoneAllocation>& Bones()
 {
     static std::unordered_map<const void*, BoneAllocation> allocations;
     return allocations;
 }
-inline void RegisterBones(const void* object, const void* buffer, std::size_t bytes)
+inline void RegisterBones(const void* object, const void* buffer, size_t bytes)
 {
     Bones()[object] = {buffer, bytes};
 }
 inline void UnregisterBones(const void* object) { Bones().erase(object); }
-inline bool HasBoneRange(const void* object, const void* buffer, std::size_t offset, std::size_t bytes)
+inline bool HasBoneRange(const void* object, const void* buffer, size_t offset, size_t bytes)
 {
     const auto found = Bones().find(object);
     return found != Bones().end() && buffer && found->second.buffer == buffer &&
@@ -36,12 +36,12 @@ inline std::unordered_set<const void*>& LiveNodes()
     static std::unordered_set<const void*> nodes;
     return nodes;
 }
-inline std::unordered_map<const void*, std::uint64_t>& Generations()
+inline std::unordered_map<const void*, unsigned long long>& Generations()
 {
-    static std::unordered_map<const void*, std::uint64_t> generations;
+    static std::unordered_map<const void*, unsigned long long> generations;
     return generations;
 }
-inline std::uint64_t Generation(const void* node)
+inline unsigned long long Generation(const void* node)
 {
     const auto found = Generations().find(node);
     return found != Generations().end() ? found->second : 0;
@@ -49,7 +49,7 @@ inline std::uint64_t Generation(const void* node)
 inline void Register(const void* node)
 {
     // DESVIACION: identidad externa para las muestras, sin ampliar OBJECT.
-    static std::uint64_t nextGeneration = 0;
+    static unsigned long long nextGeneration = 0;
     Generations()[node] = ++nextGeneration;
     LiveNodes().insert(node);
 }

@@ -1105,7 +1105,7 @@ extern "C" void __cdecl RenderCharacterInfoWindow(int iPosX, int iPosY)
             double pct  = CalcDurabilityPercent(pWeaponLeft->Durability, magicDur,
                                                 pWeaponLeft->Level, pWeaponLeft->Option1);
             sprintf(Buffer, GlobalText[215], piMin, piMax,
-                    (unsigned int)(std::int64_t)((mult - pct * mult) * (double)piMax));
+                    (unsigned int)(long long)((mult - pct * mult) * (double)piMax));
         } else {
             sprintf(Buffer, GlobalText[216], piMin, piMax);
         }

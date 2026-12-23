@@ -13,7 +13,7 @@
 
 namespace Smd {
 namespace {
-constexpr std::size_t MaxNodes = 200, MaxFrames = 100, MaxTriangles = 15000, MaxMaterials = 100,
+constexpr size_t MaxNodes = 200, MaxFrames = 100, MaxTriangles = 15000, MaxMaterials = 100,
                       MaxElements = 10000;
 Document document;
 std::string error;
@@ -63,13 +63,13 @@ class Reader {
         }
         if (c == '#' || c == ',' || c == ';' || c == '{' || c == '}')
             return {c, {}};
-        if (c == '-' || c == '.' || std::isdigit(static_cast<unsigned char>(c))) {
+        if (c == '-' || c == '.' || isdigit(static_cast<unsigned char>(c))) {
             t.Kind = 1;
             do {
                 Check(t.Text.size() < 99, "Número SMD demasiado largo");
                 t.Text += static_cast<char>(c);
                 c = std::fgetc(file);
-            } while (c != EOF && (c == '.' || c == '-' || std::isdigit(static_cast<unsigned char>(c))));
+            } while (c != EOF && (c == '.' || c == '-' || isdigit(static_cast<unsigned char>(c))));
             // IDA consume el delimitador numérico y no reconoce exponentes.
             char *end = nullptr;
             t.Number = std::strtof(t.Text.c_str(), &end);
@@ -107,10 +107,10 @@ class Reader {
                 return;
         }
     }
-    void PoseValues(Pose &pose, std::size_t count) {
+    void PoseValues(Pose &pose, size_t count) {
         pose.Positions.resize(count);
         pose.Angles.resize(count);
-        for (std::size_t i = 0; i < count; ++i) {
+        for (size_t i = 0; i < count; ++i) {
             Integer();
             pose.Positions[i] = Vector3();
             pose.Angles[i] = Vector3();
@@ -128,7 +128,7 @@ class Reader {
             Check(name.Kind == 0 && name.Text.size() < 32, "Nombre de hueso inválido");
             int parent = Integer();
             Check(parent >= -1 && parent < static_cast<int>(out.Nodes.size()), "Jerarquía SMD inválida");
-            out.Nodes.push_back({name.Text, static_cast<std::int16_t>(parent)});
+            out.Nodes.push_back({name.Text, static_cast<short>(parent)});
         }
         Section("skeleton");
         bool pose = false;
@@ -155,13 +155,13 @@ class Reader {
             int frame = Integer();
             Check(frame >= 0 && frame < static_cast<int>(MaxFrames) && out.FrameCount < MaxFrames,
                   "Demasiados frames");
-            if (out.Frames.size() <= std::size_t(frame))
+            if (out.Frames.size() <= size_t(frame))
                 out.Frames.resize(frame + 1);
             PoseValues(out.Frames[frame], out.Nodes.size());
             ++out.FrameCount;
         }
         // IDA cuenta time pero indexa por su valor; rechazar huecos evita poses viejas.
-        for (std::size_t i = 0; i < out.FrameCount; ++i)
+        for (size_t i = 0; i < out.FrameCount; ++i)
             Check(i < out.Frames.size() && out.Frames[i].Positions.size() == out.Nodes.size(),
                   "Frames no contiguos");
     }
@@ -180,7 +180,7 @@ class Reader {
                 auto &c = tri.Corners[flip ? 2 - j : j];
                 int bone = Integer();
                 Check(bone >= 0 && bone < static_cast<int>(out.Nodes.size()), "Hueso de vértice inválido");
-                c.Bone = static_cast<std::int16_t>(bone);
+                c.Bone = static_cast<short>(bone);
                 c.Position = Vector3();
                 c.Normal = Vector3();
                 c.UV = {Number(), 0};
@@ -197,10 +197,10 @@ Matrix Rotation(const Vector &radians) {
     for (int i = 0; i < 3; ++i)
         a[i] = radians[i] * 57.295776f;
     const double z = a[2] * 0.017453292, y = a[1] * 0.017453292, x = a[0] * 0.017453292;
-    const float sy = static_cast<float>(std::sin(z)), sp = static_cast<float>(std::sin(y)),
-                cp = static_cast<float>(std::cos(y)), sr = static_cast<float>(std::sin(x)),
-                cr = static_cast<float>(std::cos(x));
-    const double cy = std::cos(z);
+    const float sy = static_cast<float>(sin(z)), sp = static_cast<float>(sin(y)),
+                cp = static_cast<float>(cos(y)), sr = static_cast<float>(sin(x)),
+                cr = static_cast<float>(cos(x));
+    const double cy = cos(z);
     Matrix r{};
     r[0][0] = static_cast<float>(cp * cy);
     r[1][0] = cp * sy;
@@ -227,14 +227,14 @@ Vector Transform(const Matrix &m, const Vector &v) {
         r[i] = v[0] * m[i][0] + v[1] * m[i][1] + v[2] * m[i][2];
     return r;
 }
-template <class T, class Equal> std::int16_t FindOrAdd(std::vector<T> &values, const T &value, Equal equal) {
+template <class T, class Equal> short FindOrAdd(std::vector<T> &values, const T &value, Equal equal) {
     // IDA busca desde el último y compara coordenadas sin incluir el hueso.
-    for (std::size_t i = values.size(); i > 0; --i)
+    for (size_t i = values.size(); i > 0; --i)
         if (equal(values[i - 1], value))
-            return static_cast<std::int16_t>(i - 1);
+            return static_cast<short>(i - 1);
     Check(values.size() < MaxElements, "Demasiados elementos en una malla");
     values.push_back(value);
-    return static_cast<std::int16_t>(values.size() - 1);
+    return static_cast<short>(values.size() - 1);
 }
 struct Arena {
     std::vector<void *> blocks;
@@ -244,7 +244,7 @@ struct Arena {
             for (auto p : blocks)
                 std::free(p);
     }
-    template <class T> T *Array(std::size_t count) {
+    template <class T> T *Array(size_t count) {
         void *p = std::calloc(count ? count : 1, sizeof(T));
         if (!p)
             throw std::bad_alloc();
@@ -264,9 +264,9 @@ struct Capacity {
 };
 std::unordered_map<void *, Capacity> capacities;
 void Quaternion(const float *a, float *q) {
-    const float sz = static_cast<float>(std::sin(a[2] * 0.5)), sy = static_cast<float>(std::sin(a[1] * 0.5)),
-                sx = static_cast<float>(std::sin(a[0] * 0.5));
-    const double cz = std::cos(a[2] * 0.5), cy = std::cos(a[1] * 0.5), cx = std::cos(a[0] * 0.5);
+    const float sz = static_cast<float>(sin(a[2] * 0.5)), sy = static_cast<float>(sin(a[1] * 0.5)),
+                sx = static_cast<float>(sin(a[0] * 0.5));
+    const double cz = cos(a[2] * 0.5), cy = cos(a[1] * 0.5), cx = cos(a[0] * 0.5);
     const double x = sx * cy, y = cx * sy, z = cy * cx, w = sx * sy;
     q[0] = static_cast<float>(x * cz - y * sz);
     q[1] = static_cast<float>(y * cz + x * sz);
@@ -316,7 +316,7 @@ bool SelectModel(void *value) {
         std::vector<Node> nodes;
         auto *bones = reinterpret_cast<Bone *>(model->Bones);
         for (int i = 0; i < model->NumBones; ++i) {
-            std::size_t length = 0;
+            size_t length = 0;
             while (length < 32 && bones[i].Name[length])
                 ++length;
             Check(length < 32, "Nombre de hueso sin cierre");
@@ -369,7 +369,7 @@ bool Fixup() {
     try {
         std::vector<Matrix> forward(document.Nodes.size()), inverse(document.Nodes.size());
         std::vector<Vector> origins(document.Nodes.size());
-        for (std::size_t i = 0; i < document.Nodes.size(); ++i) {
+        for (size_t i = 0; i < document.Nodes.size(); ++i) {
             auto r = Rotation(document.Bind.Angles[i]);
             Matrix inv{};
             for (int y = 0; y < 3; ++y)
@@ -400,7 +400,7 @@ bool Fixup() {
             auto &mesh = *found;
             Face face{};
             face.Count = 3;
-            std::fill(std::begin(face.Adjacent), std::end(face.Adjacent), std::int16_t(-1));
+            std::fill(std::begin(face.Adjacent), std::end(face.Adjacent), short(-1));
             for (int j = 0; j < 3; ++j) {
                 const auto &c = tri.Corners[j];
                 Vector p{};
@@ -408,7 +408,7 @@ bool Fixup() {
                     p[a] = c.Position[a] - origins[c.Bone][a];
                 p = Transform(inverse[c.Bone], p);
                 auto n = Transform(inverse[c.Bone], c.Normal);
-                double length = std::sqrt(double(n[0] * n[0]) + double(n[1] * n[1]) + double(n[2] * n[2]));
+                double length = sqrt(double(n[0] * n[0]) + double(n[1] * n[1]) + double(n[2] * n[2]));
                 if (length != 0)
                     for (auto &v : n)
                         v = static_cast<float>(v / length);
@@ -452,20 +452,20 @@ bool BuildModel(void *value, int capacity) {
         auto *names = arena.Array<char>(document.Meshes.size() * 32);
         auto *indices = arena.Array<short>(document.Meshes.size());
         auto *actions = arena.Array<Action>(capacity);
-        for (std::size_t i = 0; i < document.Nodes.size(); ++i) {
+        for (size_t i = 0; i < document.Nodes.size(); ++i) {
             const auto &node = document.Nodes[i];
-            std::memcpy(bones[i].Name, node.Name.c_str(), node.Name.size() + 1);
+            memcpy(bones[i].Name, node.Name.c_str(), node.Name.size() + 1);
             bones[i].Parent = node.Parent;
             bones[i].Actions = arena.Array<Keys>(capacity);
         }
-        for (std::size_t i = 0; i < document.Meshes.size(); ++i) {
+        for (size_t i = 0; i < document.Meshes.size(); ++i) {
             const auto &in = document.Meshes[i];
             auto &out = meshes[i];
-            out.Texture = static_cast<std::int16_t>(i);
-            out.VertexCount = static_cast<std::int16_t>(in.Vertices.size());
-            out.NormalCount = static_cast<std::int16_t>(in.Normals.size());
-            out.UVCount = static_cast<std::int16_t>(in.UVs.size());
-            out.FaceCount = static_cast<std::int16_t>(in.Faces.size());
+            out.Texture = static_cast<short>(i);
+            out.VertexCount = static_cast<short>(in.Vertices.size());
+            out.NormalCount = static_cast<short>(in.Normals.size());
+            out.UVCount = static_cast<short>(in.UVs.size());
+            out.FaceCount = static_cast<short>(in.Faces.size());
             out.Vertices = arena.Array<Vertex>(in.Vertices.size());
             out.Normals = arena.Array<Normal>(in.Normals.size());
             out.UVs = arena.Array<UV>(in.UVs.size());
@@ -474,12 +474,12 @@ bool BuildModel(void *value, int capacity) {
             std::copy(in.Normals.begin(), in.Normals.end(), out.Normals);
             std::copy(in.UVs.begin(), in.UVs.end(), out.UVs);
             std::copy(in.Faces.begin(), in.Faces.end(), out.Faces);
-            std::memcpy(names + i * 32, in.Material.c_str(), in.Material.size() + 1);
+            memcpy(names + i * 32, in.Material.c_str(), in.Material.size() + 1);
             auto us = in.Material.find('_');
             if (us != std::string::npos) {
-                std::uint8_t flags[4]{};
+                unsigned char flags[4]{};
                 bool valid = true, any = false;
-                for (std::size_t k = us + 1; k < in.Material.size() && k <= us + 4 && in.Material[k] != '.';
+                for (size_t k = us + 1; k < in.Material.size() && k <= us + 4 && in.Material[k] != '.';
                      ++k) {
                     auto index = std::string("RHSN").find(in.Material[k]);
                     if (index == std::string::npos) {
@@ -490,7 +490,7 @@ bool BuildModel(void *value, int capacity) {
                     any = true;
                 }
                 if (valid && any) {
-                    out.Script = arena.Array<std::uint8_t>(4);
+                    out.Script = arena.Array<unsigned char>(4);
                     std::copy(std::begin(flags), std::end(flags), out.Script);
                 }
             }
@@ -534,7 +534,7 @@ bool AddAnimation(void *value, bool lock) {
             k.Positions = arena.Array<float>(frames * 3);
             k.Angles = arena.Array<float>(frames * 3);
             k.Quaternions = arena.Array<float>(frames * 4);
-            for (std::size_t f = 0; f < frames; ++f) {
+            for (size_t f = 0; f < frames; ++f) {
                 std::copy(document.Frames[f].Positions[i].begin(), document.Frames[f].Positions[i].end(),
                           k.Positions + f * 3);
                 std::copy(document.Frames[f].Angles[i].begin(), document.Frames[f].Angles[i].end(),
@@ -544,12 +544,12 @@ bool AddAnimation(void *value, bool lock) {
         }
         Action action{};
         action.Lock = lock;
-        action.Frames = static_cast<std::int16_t>(frames);
+        action.Frames = static_cast<short>(frames);
         const float speed = 0.3f;
-        std::memcpy(action.Flags + 4, &speed, 4);
+        memcpy(action.Flags + 4, &speed, 4);
         action.Positions = arena.Array<float>(frames * 3);
         if (!keys.empty())
-            for (std::size_t f = 0; f < frames; ++f)
+            for (size_t f = 0; f < frames; ++f)
                 for (int a = 0; a < 3; ++a)
                     action.Positions[f * 3 + a] = keys[0].Positions[(std::min)(f + 1, frames - 1) * 3 + a] -
                                                   keys[0].Positions[f * 3 + a];
@@ -569,10 +569,10 @@ bool AddAnimation(void *value, bool lock) {
 
 extern "C" void __cdecl FixupSMD() { Smd::Fixup(); }
 extern "C" void __cdecl SMD2BMDModel(int id, int actions) {
-    if (id >= 0 && std::size_t(id) < ResourceTables::ModelCount())
+    if (id >= 0 && size_t(id) < ResourceTables::ModelCount())
         Smd::BuildModel(AsModel(ModelsBase) + id, actions);
 }
 extern "C" void __cdecl SMD2BMDAnimation(int id, char lock) {
-    if (id >= 0 && std::size_t(id) < ResourceTables::ModelCount())
+    if (id >= 0 && size_t(id) < ResourceTables::ModelCount())
         Smd::AddAnimation(AsModel(ModelsBase) + id, lock != 0);
 }

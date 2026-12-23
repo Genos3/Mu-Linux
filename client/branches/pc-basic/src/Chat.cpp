@@ -60,8 +60,8 @@
 // (RenderText 0x47F650, RenderNotices 0x47FCE0 — ambas idénticas):
 //
 //     GetTextExtentPointA(m_hFontDC, pszText, len, &TextSize);
-//     TextSize.cx = (std::int64_t)((double)TextSize.cx / g_fScreenRate_x);
-//     TextSize.cy = (std::int64_t)((double)TextSize.cy / g_fScreenRate_y);
+//     TextSize.cx = (long long)((double)TextSize.cx / g_fScreenRate_x);
+//     TextSize.cy = (long long)((double)TextSize.cy / g_fScreenRate_y);
 //
 // `TextSize` es el par de globals (lpsz_07e113d0 = cx, TextExtentCy = cy);
 // ScreenRateX = g_fScreenRate_x, ScreenRateY = g_fScreenRate_y.
@@ -1172,12 +1172,12 @@ void __cdecl Chat_SetBubbleText(CHAT* param_1, char* param_2, int param_3) {
 // IDA: CreateChat (0x00481BA0)
 // IDA: CreateChat (0x00481BA0), literales 0x559D60/64: "[" y "] ". El prefijo
 // completo determina el corte de color en sub_47F360.
-static void ChatFormatGuild(char* out, std::size_t capacity, const char* guild)
+static void ChatFormatGuild(char* out, size_t capacity, const char* guild)
 {
     std::string text = "[";
     text += guild ? guild : "";
     if (capacity < 4) { if (capacity) out[0] = 0; return; }
-    const std::size_t room = capacity - 1 - 3;   // NUL + "[" + "] "
+    const size_t room = capacity - 1 - 3;   // NUL + "[" + "] "
     text.resize(1 + TextEngine::FitBytes(std::string_view(text).substr(1), room));
     text += "] ";
     TextEngine::CopyTruncated(out, capacity, text);
@@ -1203,7 +1203,7 @@ void __cdecl CreateChat(char* ID, char* Text, CHARACTER* entity, int Flag, int S
     // Guard: entity must be alive and visible
     // IDA CreateChat @0x481BA0:
     //     if ( *(_BYTE *)Owner && *(_BYTE *)(Owner + 352) )
-    //     v5 = *(std::uint8_t *)(Owner + 746);          // PK
+    //     v5 = *(unsigned char *)(Owner + 746);          // PK
     //     if ( *(_BYTE *)(Owner + 132) == 4 ) v5 = 0;      // Kind
     if (entity->Object.Live == 0) return;              // Object.Live   → +0
     if (AsCharacter(entity)->Object.Visible == 0) return;      // Object.Visible → +352 (0x160)
@@ -1364,7 +1364,7 @@ void __cdecl SendRequestAction(BYTE actionType)
     if (!hero) return;
     BYTE pkt[5] = {
         0xC1, 0x05, 0x18,
-        (BYTE)((std::int64_t)((*(float*)(hero + 36) + 22.5f) * 0.022222223f + 1.0f) & 7),
+        (BYTE)((long long)((*(float*)(hero + 36) + 22.5f) * 0.022222223f + 1.0f) & 7),
         actionType
     };
     gNetwork.SendC1(pkt, sizeof(pkt));
@@ -2131,7 +2131,7 @@ void __cdecl Chat_InputTick(void)
             // ── 6. Numeros 1-9 / 0: elegir la skill asignada ─────────────────
             // IDA Chat_InputTick L2611-2627:
             //   if (!InputEnable && !TabInputEnable &&
-            //       (std::uint16_t)GetAsyncKeyState(18) >> 8 != 0x80) {
+            //       (unsigned short)GetAsyncKeyState(18) >> 8 != 0x80) {
             //       for (n = 1; n <= 9; n++)
             //           if (GetAsyncKeyState(n + 48) >> 8) sub_4B0E80(n);
             //       if (GetAsyncKeyState(48) >> 8)         sub_4B0E80(0);
@@ -3598,8 +3598,8 @@ static int __fastcall ChatLB_hitTestInput(DWORD* self)
         return 1;
     }
     // Return condition #2 — IDA:
-    //   this[48] == 1 && sub_40C490((std::int64_t)ChatListBox_TabButtonsX, (std::int64_t)ChatListBox_TabButtonsY,
-    //                               (std::int64_t)(ChatListBox_TabButtonSpacing * 3.0), 16, 1)
+    //   this[48] == 1 && sub_40C490((long long)ChatListBox_TabButtonsX, (long long)ChatListBox_TabButtonsY,
+    //                               (long long)(ChatListBox_TabButtonSpacing * 3.0), 16, 1)
     // = la franja COMPLETA de los 3 botones: x∈[295, 349), y∈[417, 433).
     if (self[48] == 1 && Chat_BBoxHit((int)ChatButtonsX(), (int)ChatButtonsY(),
                                       (int)(ChatListBox_TabButtonSpacing * 5.0f), 16, 1)) {
@@ -4857,7 +4857,7 @@ int __cdecl Chat_WrapTextLines(LPCSTR text, char* dst, int width, int maxLines,
         int j;
         for (j = 0; j < cut; j += (int)Platform::TextCharacterBytes((const unsigned char*)&cur[j]))
             ;
-        const int fit = (int)TextEngine::FitLineBreak(std::string_view(cur), (std::size_t)j);
+        const int fit = (int)TextEngine::FitLineBreak(std::string_view(cur), (size_t)j);
         if (fit > 0 && fit * 2 >= j) j = fit;
         strncpy(line, cur, j);
         fwdOff += lineSize;

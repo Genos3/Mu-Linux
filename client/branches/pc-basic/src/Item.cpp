@@ -112,7 +112,7 @@ int __cdecl CheckMixRecipe(short* param_1, int param_2, int param_3) {
                         totalItems++;
 
                         // Update max dimensions
-                        std::uintptr_t attrBase = iVar5 * 0x40 + ItemAttributeBase;
+                        uintptr_t attrBase = iVar5 * 0x40 + ItemAttributeBase;
                         if (ItemAttrMaxWidth <= (int)(unsigned int)*(unsigned char*)(attrBase + 0x20)) {
                             ItemAttrMaxWidth = (int)(unsigned int)*(unsigned char*)(attrBase + 0x20);
                         }
@@ -394,7 +394,7 @@ int __cdecl CheckMixRecipe(short* param_1, int param_2, int param_3) {
                 if (itemType != (short)0xFFFF && *(int *)&AsItem(itemPtr)->Key > 0) {
                     ++*(int*)(counts + 1);
 
-                    std::uintptr_t attrBase = ItemAttributeBase + itemType * 0x40;
+                    uintptr_t attrBase = ItemAttributeBase + itemType * 0x40;
                     const int kind = ItemBehaviorType(itemType);   // 0.97.20: rangos y recetas por comportamiento
                     int attrW = *(unsigned char*)(attrBase + 0x20);
                     int attrH = *(unsigned char*)(attrBase + 0x21);
@@ -621,7 +621,7 @@ int __cdecl CheckMixRecipe(short* param_1, int param_2, int param_3) {
 //   - Mix: 8x4
 //
 // La firma original en IDA es:
-//   void __cdecl sub_4D23B0(char *a1, int a2, std::int16_t *a3, int a4, int a5,
+//   void __cdecl sub_4D23B0(char *a1, int a2, short *a3, int a4, int a5,
 //                            char a6)
 // Donde:
 //   a1 = origin_x  (top-left grid X en pantalla)
@@ -1168,7 +1168,7 @@ extern "C" void __cdecl UI_Main(int slot_idx, short* inv_base, unsigned int grid
         }
     }
 
-    if (inv_base == (std::int16_t*)Inventory) {
+    if (inv_base == (short*)Inventory) {
         SortInventory(inv_base);
     }
 }
@@ -2120,7 +2120,7 @@ void __cdecl RenderItemName(int i, const OBJECT* object, int ItemLevel, int Item
         // modelo = tipo + 400; el catálogo da el tipo de ese modelo.
         int attrIdx = gContentCatalog.GetModelItemType((int)v7);
         if (attrIdx < 0) attrIdx = (int)v7 - ITEM_MODEL_BASE;
-        std::uintptr_t abase = ItemAttribute_Base();
+        uintptr_t abase = ItemAttribute_Base();
         if (abase && attrIdx >= 0 && attrIdx < ITEM_MAX_EX)
             name = (const char*)(uintptr_t)(abase + (unsigned int)attrIdx * 64u);
     }
@@ -2720,7 +2720,7 @@ unsigned int __cdecl Item_CalculateMaxDurability(void* item, ITEM_ATTRIBUTE* att
 {
     // Valida que attr pertenezca a la tabla cargada antes de leer sus campos.
     // También conserva la validación existente de `item`.
-    if (!ItemAttribute_IsRow(reinterpret_cast<std::uintptr_t>(attr)))
+    if (!ItemAttribute_IsRow(reinterpret_cast<uintptr_t>(attr)))
         return 255;
     if (item == nullptr || (uintptr_t)item < 0x100000) return 255;
     ITEM* ip          = (ITEM*)item;
@@ -3008,7 +3008,7 @@ LABEL_110:
                 default: break;
                 }
                 if (didAdd) {
-                    v5 += (int)(std::int64_t)v22;
+                    v5 += (int)(long long)v22;
                     v34 = v5;
                 }
                 (void)didMul;
@@ -3051,7 +3051,7 @@ LABEL_148:
         unsigned int maxDur = Item_CalculateMaxDurability((void*)a1, (ITEM_ATTRIBUTE*)(ItemAttributeBase + (unsigned short)v25 * 0x40), Level) & 0xffff;
         double penalty = (1.0 - (double)AsItem(a1)->Durability / (double)maxDur)
                        * (double)v34 * -0.60000002;
-        v5 += (int)(std::int64_t)penalty;
+        v5 += (int)(long long)penalty;
     }
     if (v5 >= 1000) return 100 * (v5 / 100);
     if (v5 >= 100)  return 10  * (v5 / 10);
@@ -3091,7 +3091,7 @@ unsigned int __cdecl ConvertRepairGold_Vanilla(int Gold, int Durability, int Max
     // RepairEnable byte (treated as 0/1 multiplier). El símbolo no está
     // mapeado en mu97k-src todavía → asumimos 0 (no extra tax).
     double withTax = 0.0 * v8 * 0.050000001 + v8;
-    int v9 = (int)(std::int64_t)withTax;
+    int v9 = (int)(long long)withTax;
     int v10 = v9;
     if (v9 < 1000) {
         if (v9 >= 100) v10 = 10 * (v9 / 10);
@@ -3201,7 +3201,7 @@ void __cdecl Item_RecalculateRepairCost(void)
 //   a2 (nuestro `object`)    = ITEM* equipado (CharacterMachine + 536 + 68*mano).
 
 
-// IDA L239: v13 = *(std::uint8_t *)(dword_7D7809C + CharacterAttribute + 87).
+// IDA L239: v13 = *(unsigned char *)(dword_7D7809C + CharacterAttribute + 87).
 // El indice es SelectedSkillSlot (el slot que Attack acaba de sembrar en L1425 con
 // *(BYTE *)(Hero + EntityOffset(913))), no Hero+913 releido. Coinciden en el camino de Attack,
 // pero UseSkillWarrior usa el mismo global y conviene mantenerlos atados.
@@ -3519,8 +3519,8 @@ int __stdcall Item_FindElfWeaponInventorySlot(void) {
 
     // IDA sub_4824C0 L41-88:
     //   CharacterAttribute + 11
-    //   v6  = *(std::int16_t *)(CharacterMachine + 536)
-    //   v28 = *(std::int16_t *)(CharacterMachine + 604)
+    //   v6  = *(short *)(CharacterMachine + 536)
+    //   v28 = *(short *)(CharacterMachine + 604)
     // (offsets en BYTES; 268/302 serían los índices de short).
     //
     // Reparto de slots (confirmado por sub_4824C0 y por CreateArrow 0x474370):
@@ -4069,11 +4069,11 @@ extern "C" void __cdecl InsertInventoryItem(BYTE* Inv, int Width, int Height,
 // La tabla la carga `Item_LoadFromBmd` desde Data\Local\Item.bmd al startup.
 // Si no está cargada (ItemAttribute=0 o type fuera de rango), defaulteamos
 // a 1×1 (worst case visualmente, pero al menos el item aparece).
-extern "C" std::uintptr_t ItemAttributeBase;
+extern "C" uintptr_t ItemAttributeBase;
 
 static inline ITEM_ATTRIBUTE* Item_GetAttribute(int type)
 {
-    const std::uintptr_t p = ItemAttribute_Base();
+    const uintptr_t p = ItemAttribute_Base();
     if (!p) return nullptr;  // tabla sin cargar → no crash
     if (type < 0 || type >= ITEM_MAX_EX) return nullptr;   // 0.97.20: índice de 13 bits
     return &((ITEM_ATTRIBUTE*)(uintptr_t)p)[type];
@@ -4697,7 +4697,7 @@ unsigned long long __cdecl CheckInventorySpace(int p1, int p2, unsigned short* p
 
     // Get picked item dimensions from ItemAttribute table
     short pickedType = *(short*)PickedItemData;
-    std::uintptr_t attrBase = (int)pickedType * 0x40 + ItemAttributeBase;
+    uintptr_t attrBase = (int)pickedType * 0x40 + ItemAttributeBase;
     unsigned int itemW = (unsigned int)*(unsigned char*)(attrBase + 0x20);  // Width
     unsigned int itemH = (unsigned int)*(unsigned char*)(attrBase + 0x21);  // Height
 
@@ -4794,7 +4794,7 @@ int __cdecl FindEmptySlot(int param_1, const BYTE* param_2, int param_3, int par
     // Returns low byte=1 if found, 0 otherwise.
 
 
-    std::uintptr_t attrBase = param_1 * 0x40 + ItemAttributeBase;
+    uintptr_t attrBase = param_1 * 0x40 + ItemAttributeBase;
     unsigned int itemH = (unsigned int)*(unsigned char*)(attrBase + 0x21);  // Height
     unsigned int itemW = (unsigned int)*(unsigned char*)(attrBase + 0x20);  // Width
     if (itemW == 0 || itemW > 8 || itemH == 0 || itemH > 8) {
@@ -5308,7 +5308,7 @@ void __cdecl RenderItems3D(float p1, float p2, short* p3, int p4, int p5, char p
                             float fx = (float)(r4 % 0x14) + x;
                             int r5 = rand();
                             float fy = (float)(r5 % 0x14) + y;
-                            float mixRot = (float)((std::int64_t)WorldTime % 100) * 20.0f;
+                            float mixRot = (float)((long long)WorldTime % 100) * 20.0f;
                             Gfx::Color3f(colorR, colorG, 0.2f);
                             GL_DrawRotatedRect(0x4ce, fx, fy, sparkSize, sparkSize, 0);
                             GL_DrawRotatedRect(0x4ce, fx, fy, sparkSize, sparkSize, mixRot);
@@ -6382,7 +6382,7 @@ int __cdecl ItemValue_MuEmu(void* item, int goldType)
 {
     const ITEM* ip = (const ITEM*)item;
     if (!ip || ip->Type == -1 || ip->SpecialNum > MAX_SPECIAL_OPTION) return 0;
-    const std::uintptr_t attrBase = ItemAttribute_Base();
+    const uintptr_t attrBase = ItemAttribute_Base();
     if (!attrBase || ip->Type < 0 || ip->Type >= ITEM_MAX_EX) return 0;
     const ITEM_ATTRIBUTE* info = (const ITEM_ATTRIBUTE*)(uintptr_t)(attrBase + ip->Type * sizeof(ITEM_ATTRIBUTE));
     // 0.97.20: igual que CItem::Value del server, los rangos van por el
@@ -6538,7 +6538,7 @@ unsigned int __cdecl Item_GetDefenseWithSpecial(DWORD ecx, short* param_1) {
     if (!param_1 || *param_1 == -1) return 0;
     unsigned short value = (unsigned short)param_1[9];
     PlusSpecial(&value, 63, AsItem(param_1));
-    return (unsigned int)(short)value;   // IDA devuelve std::int16_t
+    return (unsigned int)(short)value;   // IDA devuelve short
 }
 
 extern void __cdecl operator_delete(void* ptr);

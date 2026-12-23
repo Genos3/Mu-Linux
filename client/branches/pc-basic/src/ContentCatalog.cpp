@@ -276,17 +276,17 @@ bool SectionComplete(const PendingSection& section)
 struct CacheFileHead
 {
     char Magic[4];          // "MUCC"
-    std::uint32_t Version;  // 2 (la 1 guardaba un FNV que no se verificaba)
-    std::uint8_t Hash[8];   // CatalogSectionHash de los registros
-    std::uint16_t RecordSize;
-    std::uint16_t Reserved;
-    std::uint32_t Bytes;
+    unsigned int Version;  // 2 (la 1 guardaba un FNV que no se verificaba)
+    unsigned char Hash[8];   // CatalogSectionHash de los registros
+    unsigned short RecordSize;
+    unsigned short Reserved;
+    unsigned int Bytes;
 };
 static_assert(sizeof(CacheFileHead) == 24, "cabecera de la caché");
 
-using SectionHash = std::array<std::uint8_t, 8>;
+using SectionHash = std::array<unsigned char, 8>;
 
-SectionHash HashOf(std::uint16_t recordSize, const std::vector<BYTE>& records)
+SectionHash HashOf(unsigned short recordSize, const std::vector<BYTE>& records)
 {
     SectionHash hash;
     CatalogSectionHash(recordSize, records.empty() ? nullptr : records.data(), records.size(), hash.data());
@@ -337,7 +337,7 @@ void CacheStore(BYTE subh, const PendingSection& section)
     if (s_CacheDir.empty() || it == s_SyncHash.end()) return;
     // Sólo se guarda lo que coincide con lo anunciado: una sección que el
     // server reenvía sola al recargar trae otro contenido que el del F3:F6.
-    const SectionHash hash = HashOf((std::uint16_t)section.recordSize, section.records);
+    const SectionHash hash = HashOf((unsigned short)section.recordSize, section.records);
     if (hash != it->second) return;
     Platform::GetFileSystem().EnsureDirectory("Cache");
     Platform::GetFileSystem().EnsureDirectory(s_CacheDir.c_str());
@@ -347,8 +347,8 @@ void CacheStore(BYTE subh, const PendingSection& section)
     memcpy(head.Magic, "MUCC", 4);
     head.Version = 2;
     memcpy(head.Hash, hash.data(), sizeof(head.Hash));
-    head.RecordSize = (std::uint16_t)section.recordSize;
-    head.Bytes = (std::uint32_t)section.records.size();
+    head.RecordSize = (unsigned short)section.recordSize;
+    head.Bytes = (unsigned int)section.records.size();
     bool ok = fwrite(&head, sizeof(head), 1, f) == 1 &&
               (section.records.empty() || fwrite(section.records.data(), section.records.size(), 1, f) == 1);
     fclose(f);
@@ -443,9 +443,9 @@ void CContentCatalog::ApplyGates()
         gate.StartY = row.Y;
         gate.EndX = row.TX;
         gate.EndY = row.TY;
-        gate.Target = (std::uint8_t)((row.Target < MAX_CATALOG_GATE) ? row.Target : 0);
+        gate.Target = (unsigned char)((row.Target < MAX_CATALOG_GATE) ? row.Target : 0);
         gate.Direction = row.Dir;
-        gate.RequireLevel = (std::uint8_t)((row.MinLevel > 255) ? 255 : row.MinLevel);
+        gate.RequireLevel = (unsigned char)((row.MinLevel > 255) ? 255 : row.MinLevel);
         s_GateLevel[row.Index] = row.MinLevel;
         ++count;
     }
@@ -941,7 +941,7 @@ int CContentCatalog::LoadModel(const char* folder, const char* name, int fixedSl
         slot = MODEL_MAX_VANILLA + m_NextDynamicModel++;
     }
 
-    ResourceTables::EnsureModels(std::size_t(slot)+1);
+    ResourceTables::EnsureModels(size_t(slot)+1);
     char dir[128];
     Platform::TextFormatTruncated(dir, sizeof(dir), Platform::TruncateText, "Data\\%s", sub);
     AccessModel(slot, dir, name, -1);
@@ -986,7 +986,7 @@ int CContentCatalog::LoadTexture(const char* path)
 
     if (m_NextTexture == 0) m_NextTexture = BITMAP_MAX_VANILLA;
     const int slot = m_NextTexture++;
-    ResourceTables::EnsureTextures(std::size_t(slot)+1);
+    ResourceTables::EnsureTextures(size_t(slot)+1);
     const char* ext = strrchr(sub, '.');
     const bool tga = ext && (Platform::TextCompareIgnoreCase(ext, ".tga") == 0 ||
                              Platform::TextCompareIgnoreCase(ext, ".png") == 0);

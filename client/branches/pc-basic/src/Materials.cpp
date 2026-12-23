@@ -146,8 +146,8 @@ bool BindTexture(TextureSlot texture){
     // Conservar el caché por slot y el orden de referencia: publicar el índice
     // antes de asegurar la tabla, y resolver el handle sólo si cambia el slot.
     if(BoundTextureSlotCache!=slot){
-        BoundTextureSlotCache=slot;ResourceTables::EnsureTextures(std::size_t(slot)+1);
-        const unsigned native=(&BitmapsGlHandle)[std::size_t(slot)* TEXTURE_STRIDE_DWORDS];
+        BoundTextureSlotCache=slot;ResourceTables::EnsureTextures(size_t(slot)+1);
+        const unsigned native=(&BitmapsGlHandle)[size_t(slot)* TEXTURE_STRIDE_DWORDS];
         Gfx::BindTexture(native);
     }
     return true;
@@ -195,7 +195,7 @@ void Select(const PassState& s){
     }
     case P::Surface:{
         GL_BindTextureSlot(s.textureSlot);
-        const bool alpha=(s.flags&0xc0)==0&&(s.alpha||(&BitmapsBpp)[std::size_t(s.textureSlot)* TEXTURE_STRIDE]=='\x04');
+        const bool alpha=(s.flags&0xc0)==0&&(s.alpha||(&BitmapsBpp)[size_t(s.textureSlot)* TEXTURE_STRIDE]=='\x04');
         if(!Materials::Apply(MeshDraw::SurfaceMaterial(s.flags,alpha)))ReferenceSurface(s.flags,alpha);
         break;
     }
@@ -237,7 +237,7 @@ std::vector<ModelFrame> modelFrames;
 }
 void BeginModel(){
     BufferedDraw::Flush();ModelFrame frame;frame.mode=RenderState::MatrixMode();
-    std::memcpy(frame.matrix,RenderState::Top(frame.mode),sizeof(frame.matrix));
+    memcpy(frame.matrix,RenderState::Top(frame.mode),sizeof(frame.matrix));
     modelFrames.push_back(frame);
 }
 void EndModel(){
@@ -245,7 +245,7 @@ void EndModel(){
     if(modelFrames.empty()){DbgLogPublic("PerfilR4 BMD: error_ambito_matriz=sin_entrada");return;}
     const auto frame=modelFrames.back();modelFrames.pop_back();
     if(RenderState::MatrixMode()!=frame.mode)DbgLogPublic("PerfilR4 BMD: error_ambito_matriz=modo_no_balanceado");
-    if(std::memcmp(RenderState::Top(frame.mode),frame.matrix,sizeof(frame.matrix))) {
+    if(memcmp(RenderState::Top(frame.mode),frame.matrix,sizeof(frame.matrix))) {
         const auto current=RenderState::MatrixMode();
         RenderState::SetMatrixMode(frame.mode);RenderState::LoadMatrix(frame.matrix);RenderState::SetMatrixMode(current);
     }

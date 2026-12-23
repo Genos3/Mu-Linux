@@ -1444,7 +1444,7 @@ void __cdecl Monster_ParseSetBase2(LPCSTR param_1)
     TextParser_GetToken();
     while( true ) {
       iVar2 = TextParser_GetToken();
-      lVar7 = (longlong)ParserTokenNumber;   // IDA sub_47D020: (std::int64_t)TokenNumber
+      lVar7 = (longlong)ParserTokenNumber;   // IDA sub_47D020: (long long)TokenNumber
       if (iVar2 == 2) break;
       if (iVar2 == 0) {
         pbVar5 = (byte*)TokenString;
@@ -1471,9 +1471,9 @@ LAB_0047d09b:
       TextParser_GetToken();
       TextParser_GetToken();
       TextParser_GetToken();
-      lVar8 = (longlong)ParserTokenNumber;   // IDA sub_47D020: (std::int64_t)TokenNumber
+      lVar8 = (longlong)ParserTokenNumber;   // IDA sub_47D020: (long long)TokenNumber
       TextParser_GetToken();
-      lVar9 = (longlong)ParserTokenNumber;   // IDA sub_47D020: (std::int64_t)TokenNumber
+      lVar9 = (longlong)ParserTokenNumber;   // IDA sub_47D020: (long long)TokenNumber
       TextParser_GetToken();
       if (MonsterSpawnSlotIndex == HeroKey) {
         MonsterSpawnSlotIndex = MonsterSpawnSlotIndex + 1;

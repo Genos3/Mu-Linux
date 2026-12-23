@@ -13,16 +13,16 @@
 // los de los monstruos, que antes se cortaban a 25 bytes.
 namespace EntityName {
 
-constexpr std::size_t Capacity = 96;   // bytes con el NUL ("dueño's monstruo" entra entero)
+constexpr size_t Capacity = 96;   // bytes con el NUL ("dueño's monstruo" entra entero)
 
 // Nombre completo de la entidad. Si el puntero no es un slot del pool,
 // devuelve CHARACTER::ID.
 const char* Get(const void* character);
-inline const char* Get(std::uintptr_t character) { return Get((const void*)character); }
+inline const char* Get(uintptr_t character) { return Get((const void*)character); }
 
 // Guarda `length` bytes de `text` (corta en el primer NUL) como nombre de la
 // entidad: completo en la tabla y cortado en CHARACTER::ID.
-void Set(void* character, const char* text, std::size_t length);
+void Set(void* character, const char* text, size_t length);
 void Set(void* character, const char* text);
 
 // Borra el nombre (slot liberado o reusado).

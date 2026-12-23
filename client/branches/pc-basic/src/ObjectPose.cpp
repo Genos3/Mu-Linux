@@ -125,7 +125,7 @@ static void AnimateWithScratch(void* this_, float* param_1, float param_2, unsig
     // C nuestra lo declara `unsigned int` porque el caller en Calc_RenderObject lo
     // carga con *(DWORD*)(entity+0x10c) y los bits del float caben en un DWORD.
     // Hay que reinterpretar las bits → float y truncar a int
-    // (== IDA: v12 = (std::int64_t)PriorFrame; v39 = v12).
+    // (== IDA: v12 = (long long)PriorFrame; v39 = v12).
     float priorFrame;
     memcpy(&priorFrame, &param_3, 4);
     int v39 = (int)priorFrame;
@@ -134,7 +134,7 @@ static void AnimateWithScratch(void* this_, float* param_1, float param_2, unsig
         const ModelAnimationAction* animA = actions + param_4;
         if (animA->FrameCount <= v39) v39 = 0;
         // IDA también clamp this[+0xA8] contra anim[this+0xA0]'s length:
-        //   if ( v11 >= *(std::int16_t *)(16 * *(std::uint8_t*)(This+160) + v13 + 8) )
+        //   if ( v11 >= *(short *)(16 * *(unsigned char*)(This+160) + v13 + 8) )
         //       *(_WORD *)&((BMD*)(uintptr_t)(This))->CurrentAnimationFrame = 0;
         int animBIdxClamp = model.CurrentAction;
         const ModelAnimationAction* animBHdr = actions + animBIdxClamp;
@@ -267,7 +267,7 @@ struct FrozenModel {
     std::vector<unsigned char> boneHeaders,actionHeaders;
     std::vector<std::vector<unsigned char>> vertices,normals;
     std::array<bool,200> usedBones{};
-    std::size_t epoch=0;
+    size_t epoch=0;
     bool geometry=false;
 };
 struct PreparedMesh {
@@ -297,14 +297,14 @@ struct PreparedBones {
 // huesos ni los modelos vivos durante la preparación paralela.
 std::vector<PreparedBones> prepared;
 std::unordered_map<const void*,FrozenModel> frozenModels;
-std::size_t batchEpoch=0;
+size_t batchEpoch=0;
 std::vector<PreparedBones*> jobs;
 PreparedBones* geometryPose=nullptr;
 bool batchActive=false;
-std::size_t batchCount=0;
+size_t batchCount=0;
 
-void PrepareRange(void*,std::size_t begin,std::size_t end) {
-    for(std::size_t slot=begin;slot<end;++slot) {
+void PrepareRange(void*,size_t begin,size_t end) {
+    for(size_t slot=begin;slot<end;++slot) {
         auto& p=*jobs[slot];
         auto* o=AsObject(p.object.data());
         DWORD priorFrame; memcpy(&priorFrame,&o->PriorAnimationFrame,4);
@@ -324,7 +324,7 @@ void PrepareRange(void*,std::size_t begin,std::size_t end) {
                 1.f,model->BodyScale,{model->BodyOrigin[0],model->BodyOrigin[1],model->BodyOrigin[2]},
                 {p.direction[0],p.direction[1],p.direction[2]},
                 {p.coefficients[0],p.coefficients[1],p.coefficients[2]},1.f==1.0f,true,model->LightEnable!=0};
-            std::size_t count=0;
+            size_t count=0;
             for(const auto& mesh:p.transforms)count+=mesh.vertexCount+mesh.normalCount;
             TransformMath::Run(&batch,0,count);
         }
@@ -341,11 +341,11 @@ void ObjectPose_BeginBatch() {
     // Medición de lotes pequeños: con 4 poses la coordinación era más cara.
     // Contar trabajo antes de copiar fuentes y reservar el equipo para lotes útiles.
     int visible=0;
-    std::size_t vertexWork=0,boneWork=0;
+    size_t vertexWork=0,boneWork=0;
     for(int slot=0;slot<400;++slot) {
         const auto* o=AsObject(CharactersClient+slot*sizeof(CHARACTER));
         if(!o->Live || (!o->Visible && (const void*)o!=(const void*)Hero) ||
-           o->Alpha<0.01f || o->Type<0 || (std::size_t)o->Type>=ResourceTables::ModelCount()) continue;
+           o->Alpha<0.01f || o->Type<0 || (size_t)o->Type>=ResourceTables::ModelCount()) continue;
         const BMD* model=AsModel(ModelsBase)+o->Type;
         if(model->NumActions<=0) continue;
         ++visible;
@@ -359,14 +359,14 @@ void ObjectPose_BeginBatch() {
         }
     }
     if(visible<4 || (vertexWork<16384 && boneWork<1024)) return;
-    std::size_t actualVertices=0,actualBones=0;
+    size_t actualVertices=0,actualBones=0;
     if(prepared.empty()) prepared.resize(400);
     ++batchEpoch;
-    for(std::size_t slot=0;slot<prepared.size();++slot) {
+    for(size_t slot=0;slot<prepared.size();++slot) {
         auto& p=prepared[slot]; p.valid=false; p.geometry=false;
         auto* o=AsObject(CharactersClient+slot*sizeof(CHARACTER));
         if(!o->Live || (!o->Visible && (void*)o!=(void*)Hero) || o->Alpha<0.01f) continue;
-        if(o->Type<0 || (std::size_t)o->Type>=ResourceTables::ModelCount()) continue;
+        if(o->Type<0 || (size_t)o->Type>=ResourceTables::ModelCount()) continue;
         const BMD* model=AsModel(ModelsBase)+o->Type;
         const int count=model->NumBones;
         if(count<=0 || count>200 || model->NumActions<=0 ||
@@ -430,7 +430,7 @@ void ObjectPose_BeginBatch() {
                 }
             }
             p.transforms.push_back({mesh.rawVertices->data(),mesh.rawNormals->data(),mesh.positions.data(),
-                mesh.rotatedNormals.data(),mesh.light.data(),(std::size_t)vc,(std::size_t)nc});
+                mesh.rotatedNormals.data(),mesh.light.data(),(size_t)vc,(size_t)nc});
         }
         if(fresh) { frozen.geometry=p.geometry;frozen.usedBones=p.usedBones; }
         if(o->Type!=0x145 && o->Type!=0xe1) AsModel(p.model.data())->LightEnable=o->LightEnable;
@@ -457,7 +457,7 @@ static bool ReuseBones(OBJECT* entity,void* model,float* bones,char translate) {
     if(!p.valid || p.originalModel!=model) return false;
     const BMD* current=AsModel(model);
     // Sólo entradas leídas por BMD_Animation; BodyLight/material no intervienen.
-    const std::size_t modelRanges[][2]={{offsetof(BMD,NumBones),2},{offsetof(BMD,NumActions),2},
+    const size_t modelRanges[][2]={{offsetof(BMD,NumBones),2},{offsetof(BMD,NumActions),2},
         {offsetof(BMD,Bones),sizeof(current->Bones)+sizeof(current->Actions)},
         {offsetof(BMD,BoneHead),4},{offsetof(BMD,BodyScale),16},
         {offsetof(BMD,BodyHeight),4},{offsetof(BMD,CurrentAction),1}};
@@ -499,7 +499,7 @@ bool ObjectPose_RestoreGeometry(void* model,const float* bones,float rotationSca
         if(p.usedBones[i] && memcmp(bones+i*12,p.bones.data()+i*12,48)) return false;
     const auto* sources=reinterpret_cast<const ClothModelMesh*>(current->Meshs);
     // Validar todo antes del primer store: un miss no deja resultados parciales.
-    for(std::size_t m=0;m<p.meshes.size();++m) {
+    for(size_t m=0;m<p.meshes.size();++m) {
         const auto& mesh=p.meshes[m];const auto* source=sources+m;
         if(source->VertexCount!=(int)mesh.positions.size()/3 ||
            source->NormalCount!=(int)mesh.rotatedNormals.size()/3 ||
@@ -508,7 +508,7 @@ bool ObjectPose_RestoreGeometry(void* model,const float* bones,float rotationSca
            (!mesh.rawVertices->empty() && memcmp(mesh.vertices,mesh.rawVertices->data(),mesh.rawVertices->size())) ||
            (!mesh.rawNormals->empty() && memcmp(mesh.normals,mesh.rawNormals->data(),mesh.rawNormals->size()))) return false;
     }
-    for(std::size_t m=0;m<p.meshes.size();++m) {
+    for(size_t m=0;m<p.meshes.size();++m) {
         const auto& mesh=p.meshes[m];
         if(!mesh.positions.empty())memcpy(positions+m*45000,mesh.positions.data(),mesh.positions.size()*sizeof(float));
         if(!mesh.rotatedNormals.empty())memcpy(normals+m*45000,mesh.rotatedNormals.data(),mesh.rotatedNormals.size()*sizeof(float));

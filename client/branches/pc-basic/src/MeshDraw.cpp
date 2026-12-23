@@ -33,15 +33,15 @@ namespace {
 // Buffers GL de cada malla. La topología y los vértices residentes son comunes
 // (MeshTopology); acá se rehacen cuando cambia su revisión.
 struct Mesh {
-    GLuint array=0,buffer=0,elements=0;std::uint64_t revision=0;
-    GLuint residentArray=0,residentBuffer=0;std::uint64_t residentRevision=0;
+    GLuint array=0,buffer=0,elements=0;unsigned long long revision=0;
+    GLuint residentArray=0,residentBuffer=0;unsigned long long residentRevision=0;
 };
 std::unordered_map<const void*,Mesh> meshes;
 bool residentEnabled=true;
 std::vector<BufferedDraw::Vertex> vertices;
 // Color y UV actuales tras el envío: los de la última esquina, como la ruta CPU.
 void SetCurrent(const float* color,const float* uv) {
-    auto& s=RenderState::Mutable();std::memcpy(s.color,color,sizeof(s.color));std::memcpy(s.uv,uv,sizeof(s.uv));
+    auto& s=RenderState::Mutable();memcpy(s.color,color,sizeof(s.color));memcpy(s.uv,uv,sizeof(s.uv));
 }
 void DeleteResident(Mesh& m) {
     if(m.residentArray) glDeleteVertexArrays(1,&m.residentArray);
@@ -150,9 +150,9 @@ bool Draw(const Input& input) {
         static std::vector<ShadowMapGL::CasterVertex> triangles;
         triangles.resize(mesh.indices.size());
         const bool offset=texture && input.offset;
-        for(std::size_t i=0;i<mesh.indices.size();++i) {
+        for(size_t i=0;i<mesh.indices.size();++i) {
             const auto& c=mesh.corners[mesh.indices[i]];auto& t=triangles[i];
-            std::memcpy(t.position,input.positions+c.position*3,sizeof(t.position));
+            memcpy(t.position,input.positions+c.position*3,sizeof(t.position));
             t.uv[0]=texture?input.uv[c.uv*2]+(offset?input.u:0.f):0.f;
             t.uv[1]=texture?input.uv[c.uv*2+1]+(offset?input.v:0.f):0.f;
         }
@@ -168,7 +168,7 @@ bool Draw(const Input& input) {
             // en los de la última esquina emitida.
             const auto& c=mesh.corners[mesh.indices.back()];
             float lastColor[4],lastUV[4];std::copy(color,color+4,lastColor);std::copy(uv,uv+4,lastUV);
-            if(lit) std::memcpy(lastColor,input.colors+c.normal*3,sizeof(float)*3);
+            if(lit) memcpy(lastColor,input.colors+c.normal*3,sizeof(float)*3);
             if(texture) {
                 lastUV[0]=input.uv[c.uv*2]+(offset?input.u:0.f);lastUV[1]=input.uv[c.uv*2+1]+(offset?input.v:0.f);
                 lastUV[2]=0;lastUV[3]=1;
@@ -177,11 +177,11 @@ bool Draw(const Input& input) {
         }
     }
     vertices.resize(mesh.corners.size());
-    for(std::size_t i=0;i<mesh.corners.size();++i) {
+    for(size_t i=0;i<mesh.corners.size();++i) {
         const auto& c=mesh.corners[i];auto& vertex=vertices[i];
-        std::memcpy(vertex.position,input.positions+c.position*3,sizeof(vertex.position));
-        std::memcpy(vertex.color,color,sizeof(color));std::memcpy(vertex.uv,uv,sizeof(uv));
-        if(lit) std::memcpy(vertex.color,input.colors+c.normal*3,sizeof(float)*3);
+        memcpy(vertex.position,input.positions+c.position*3,sizeof(vertex.position));
+        memcpy(vertex.color,color,sizeof(color));memcpy(vertex.uv,uv,sizeof(uv));
+        if(lit) memcpy(vertex.color,input.colors+c.normal*3,sizeof(float)*3);
         if(texture || chrome) {
             const auto* t=chrome?input.chromeUV+c.normal*2:input.uv+c.uv*2;
             vertex.uv[0]=t[0];vertex.uv[1]=t[1];

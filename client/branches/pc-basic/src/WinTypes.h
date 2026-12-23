@@ -4,25 +4,25 @@
 #include "CompilerCompat.h"
 
 // Sólo representación de datos heredados. No declara ni emula APIs Windows.
-using BYTE = std::uint8_t;
-using WORD = std::uint16_t;
-using DWORD = std::uint32_t;
-using LONG = std::int32_t;
-using ULONG = std::uint32_t;
-using BOOL = std::int32_t;
-using INT = std::int32_t;
-using UINT = std::uint32_t;
-using SHORT = std::int16_t;
-using USHORT = std::uint16_t;
+using BYTE = unsigned char;
+using WORD = unsigned short;
+using DWORD = unsigned int;
+using LONG = int;
+using ULONG = unsigned int;
+using BOOL = int;
+using INT = int;
+using UINT = unsigned int;
+using SHORT = short;
+using USHORT = unsigned short;
 using CHAR = char;
-using WCHAR = std::uint16_t;
+using WCHAR = unsigned short;
 using FLOAT = float;
-using HRESULT = std::int32_t;
-using INT_PTR = std::intptr_t;
-using UINT_PTR = std::uintptr_t;
-using LONG_PTR = std::intptr_t;
-using ULONG_PTR = std::uintptr_t;
-using DWORD_PTR = std::uintptr_t;
+using HRESULT = int;
+using INT_PTR = intptr_t;
+using UINT_PTR = uintptr_t;
+using LONG_PTR = intptr_t;
+using ULONG_PTR = uintptr_t;
+using DWORD_PTR = uintptr_t;
 using WPARAM = UINT_PTR;
 using LPARAM = LONG_PTR;
 using LRESULT = LONG_PTR;
@@ -65,7 +65,7 @@ struct tagSIZE { LONG cx, cy; };
 using SIZE = tagSIZE;
 using LPSIZE = SIZE*;
 struct RECT { LONG left, top, right, bottom; };
-union LARGE_INTEGER { std::int64_t QuadPart; };
+union LARGE_INTEGER { long long QuadPart; };
 struct TEXTMETRICA {
     LONG tmHeight, tmAscent, tmDescent, tmInternalLeading, tmExternalLeading;
     LONG tmAveCharWidth, tmMaxCharWidth, tmWeight, tmOverhang;

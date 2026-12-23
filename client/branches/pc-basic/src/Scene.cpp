@@ -1352,8 +1352,8 @@ int __cdecl Character_FindByKey_WithClear(int a1)
 void __cdecl Characters_SetActionAll(int Action)
 {
   int i; // esi
-  std::uintptr_t v2; // eax
-  std::uintptr_t v3; // [esp-8h] [ebp-14h]
+  uintptr_t v2; // eax
+  uintptr_t v3; // [esp-8h] [ebp-14h]
 
   for ( i = 0; i < 400 * CHARACTER_STRIDE; i += CHARACTER_STRIDE )
   {
@@ -1665,7 +1665,7 @@ BYTE* __fastcall CWsctlc_GetReadMsg(uintptr_t param_1)
 // el héroe con una velocidad proporcional al delta y un factor de fricción que decae.
 // Effect_PhysicsTick (IDA-activated)
 // IDA 0x0046CA00: Object se desreferencia como dirección durante todo el tick.
-void __cdecl Effect_PhysicsTick(std::uintptr_t Object)
+void __cdecl Effect_PhysicsTick(uintptr_t Object)
 {
   unsigned char v2; // al
   double v3; // st7
@@ -1789,7 +1789,7 @@ void __cdecl SkillAttribute_LoadNames(const char *param_1)
     int iVar2;
     while ((iVar2 = GetToken()) != 2) {
         if (iVar2 == 1) {
-            long long lVar7 = (longlong)ParserTokenNumber;   // IDA: (std::int64_t)TokenNumber  (ParserTokenNumber)
+            long long lVar7 = (longlong)ParserTokenNumber;   // IDA: (long long)TokenNumber  (ParserTokenNumber)
             GetToken();
             // Copia TokenString a la entrada de SkillAttribute en el índice lVar7
             size_t uLen = strlen(TokenString) + 1;
@@ -2311,7 +2311,7 @@ void __fastcall CSQuest_ClickDialogAnswers(void *param_1)
         uint ok = CSQuest_CheckRequestCondition(param_1, slotData, '\x01');
         if ((char)ok == '\0') {
             local_d29 = '\x01';
-            // IDA L145: `v65 = *(std::int16_t *)(v1 + 116864);` — es un SHORT.
+            // IDA L145: `v65 = *(short *)(v1 + 116864);` — es un SHORT.
             // Leerlo como int se lleva ademas el byte de estado (0x1c882),
             // que CheckRequestCondition acaba de poner en 5, asi que el
             // indice salia con 5<<16 y el dialogo de fallo nunca se mostraba.
@@ -3737,7 +3737,7 @@ void __cdecl SaveMacro(const char* map_name)
 }
 
 // Preservar los patrones de bits del binario al pasar a campos float.
-static void SceneObject_StoreFloatBits(float& value, std::uint32_t bits)
+static void SceneObject_StoreFloatBits(float& value, unsigned int bits)
 {
     memcpy(&value, &bits, sizeof(value));
 }
@@ -3888,7 +3888,7 @@ void* __cdecl CreateObject(int param_1, float* param_2, float* param_3, float pa
             //   HeadTargetAngle[0..2] (+52,+56,+60) = Position[0..2]
             // y normaliza el giro:  Angle[2] = HeadAngle[2] = (int)Angle[2] % 360.
             // El `% 360` es sobre el VALOR truncado, no sobre los bits del float (IDA:
-            // `(std::int64_t)*((float *)v6 + 9) % 360`); el tick compara HeadAngle[2] con
+            // `(long long)*((float *)v6 + 9) % 360`); el tick compara HeadAngle[2] con
             // 90/270/0/180.
             memcpy(object.HeadAngle, object.Angle, sizeof(object.HeadAngle));
             memcpy(object.HeadTargetAngle, object.Position, sizeof(object.HeadTargetAngle));
@@ -6096,7 +6096,7 @@ section2:
             if (ParserFileHandle != NULL) {
                 while (true) {
                     int typeId = ParseNextToken();
-                    long long lv = (longlong)ParserTokenNumber;   // IDA: (std::int64_t)TokenNumber  (ParserTokenNumber)
+                    long long lv = (longlong)ParserTokenNumber;   // IDA: (long long)TokenNumber  (ParserTokenNumber)
                     int puVar10 = (int)lv;
                     if (typeId == 2) break;
                     ParseNextToken();
@@ -6183,7 +6183,7 @@ void __cdecl Object_MoveUpdate(void) {
 // Update/render por frame de los objetos de la escena y de los bugs ambientales.
 
 
-extern void __cdecl Effect_PhysicsTick(std::uintptr_t Object);
+extern void __cdecl Effect_PhysicsTick(uintptr_t Object);
 // MoveObject_PerWorld @ 0x004FDC00 (~608 lines) — SUMMARY STUB, sin llamadores:
 // la copia viva es el port de Object_TickUpdate más abajo en este archivo.
 // Per-world object animation. Per-frame for each visible scene object.
@@ -6199,7 +6199,7 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
     // these carry context from the MoveObjects caller loop. We implement only
     // the real logic paths that don't depend on phantom registers.
 
-    const std::uintptr_t objPtr = reinterpret_cast<std::uintptr_t>(object);
+    const uintptr_t objPtr = reinterpret_cast<uintptr_t>(object);
     if (objPtr == 0) return (float*)0;
     extern void __cdecl AddTerrainLight(float x, float y, float* light, int range, float* buffer);
 
@@ -6210,7 +6210,7 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
         // IDA 0x004FDC00: the storm flash is independent from the object type.
         // It happens during the first quarter of the 4-second cycle, one time
         // in 100, around the local player.  The former port kept only sound.
-        if (((std::int64_t)WorldTime % 4000) < 1000 && !(rand() % 100) && Hero) {
+        if (((long long)WorldTime % 4000) < 1000 && !(rand() % 100) && Hero) {
             const float intensity = (float)(rand() % 12 + 4) * 0.1f;
             float light[3] = { intensity * 0.2f, intensity * 0.3f, intensity * 0.5f };
             const float x = (float)(rand() % 1200) + *(float*)(Hero + 16) - 600.0f;
@@ -6276,7 +6276,7 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
     if (SceneFlag == 2 || SceneFlag == 4) {
         short t = AsObject(objPtr)->Type;
         if (t == 160 || t == 161) {
-            AsObject(objPtr)->BlendMeshTexCoordV = -((float)((std::int64_t)WorldTime % 4000) * 0.00025f);
+            AsObject(objPtr)->BlendMeshTexCoordV = -((float)((long long)WorldTime % 4000) * 0.00025f);
         } else if (t == 162) {
             // CameraWalkCut → over-bright final; si no, rampa 0..0.08.
             float v8 = (CameraWalkCut != 0) ? 1.5f
@@ -6353,7 +6353,7 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
             break;
         case 0x76:
         case 0x77:
-            AsObject(objPtr)->BlendMeshTexCoordV = (float)(-((std::int64_t)WorldTime % 1000)) * 0.001f;
+            AsObject(objPtr)->BlendMeshTexCoordV = (float)(-((long long)WorldTime % 1000)) * 0.001f;
             break;
         case 0x82:
         case 0x83:
@@ -6385,7 +6385,7 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
         case 0x18:
             // IDA writes the model loop flag (+136) and scrolls texture V.
             AsModel(model)->StreamMesh = 1;
-            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((std::int64_t)WorldTime % 1000) * 0.001f;
+            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((long long)WorldTime % 1000) * 0.001f;
             break;
         case 0x27:
         case 0x28:
@@ -6447,22 +6447,22 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
     case 3:
         switch (objType) {
         case 0x12:
-            AsObject(objPtr)->BlendMeshTexCoordV = (float)((std::int64_t)WorldTime % 1000) * 0.001f;
+            AsObject(objPtr)->BlendMeshTexCoordV = (float)((long long)WorldTime % 1000) * 0.001f;
             break;
         case 0x27:
             AsObject(objPtr)->BlendMesh = 1;
             break;
         case 0x29:
             AsObject(objPtr)->BlendMesh = 0;
-            AsObject(objPtr)->BlendMeshTexCoordV = (float)((std::int64_t)WorldTime % 2000) * 0.0005f;
+            AsObject(objPtr)->BlendMeshTexCoordV = (float)((long long)WorldTime % 2000) * 0.0005f;
             break;
         case 0x2a:
             AsModel(model)->StreamMesh = 0;
-            AsObject(objPtr)->BlendMeshTexCoordU = (float)((std::int64_t)WorldTime % 500) * -0.002f;
+            AsObject(objPtr)->BlendMeshTexCoordU = (float)((long long)WorldTime % 500) * -0.002f;
             break;
         case 0x2b:
             AsModel(model)->StreamMesh = 0;
-            AsObject(objPtr)->BlendMeshTexCoordU = (float)((std::int64_t)WorldTime % 500) * 0.002f;
+            AsObject(objPtr)->BlendMeshTexCoordU = (float)((long long)WorldTime % 500) * 0.002f;
             break;
         }
         break;
@@ -6471,7 +6471,7 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
         switch (objType) {
         case 3:
         case 4:
-            AsObject(objPtr)->BlendMeshTexCoordU = -(float)((std::int64_t)WorldTime % 1000) * 0.001f;
+            AsObject(objPtr)->BlendMeshTexCoordU = -(float)((long long)WorldTime % 1000) * 0.001f;
             break;
         case 0x12:
         case 0x17:
@@ -6480,7 +6480,7 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
         case 0x13:
         case 0x14:
             AsObject(objPtr)->BlendMesh = 4;
-            AsObject(objPtr)->BlendMeshTexCoordU = -(float)((std::int64_t)WorldTime % 1000) * 0.001f;
+            AsObject(objPtr)->BlendMeshTexCoordU = -(float)((long long)WorldTime % 1000) * 0.001f;
             break;
         case 0x18:
             AsObject(objPtr)->HiddenMesh = -2;
@@ -6509,7 +6509,7 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
     case 6:
         if (objType == 0x15) {
             AsObject(objPtr)->BlendMesh = 3;
-            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((std::int64_t)WorldTime % 1000) * 0.001f;
+            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((long long)WorldTime % 1000) * 0.001f;
         } else if (objType == 0x26) {
             AsObject(objPtr)->HiddenMesh = -2;  // SubType = -2
         }
@@ -6548,14 +6548,14 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
     case 8:
         if (objType == 2) {
             AsObject(objPtr)->BlendMesh = 0;
-            AsObject(objPtr)->BlendMeshTexCoordU = -(float)((std::int64_t)WorldTime % 1000) * 0.001f;
+            AsObject(objPtr)->BlendMeshTexCoordU = -(float)((long long)WorldTime % 1000) * 0.001f;
             return (float*)0;
         }
         if (objType == 4) {
             const float wave = sinf((float)WorldTime * 0.002f) * 0.35f + 0.65f;
             AsObject(objPtr)->BlendMesh = 0;
             AsObject(objPtr)->BlendMeshLight = wave;
-            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((std::int64_t)WorldTime % 10000) * 0.0001f;
+            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((long long)WorldTime % 10000) * 0.0001f;
         } else if (objType == 7) {
             const float wave = sinf((AsObject(objPtr)->Angle[2] * 100.0f + (float)WorldTime) * 0.002f) * 0.35f + 0.65f;
             float light[3] = { wave, wave * 0.6f, wave * 0.2f };
@@ -6564,18 +6564,18 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
             AddTerrainLight(AsObject(objPtr)->Position[0], AsObject(objPtr)->Position[1], (float*)light, 3, (float*)PrimaryTerrainLight[0]);
             return (float*)0;
         } else if (objType == 0x0b) {
-            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((std::int64_t)WorldTime % 10000) * 0.0002f;
+            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((long long)WorldTime % 10000) * 0.0002f;
             return (float*)0;
         } else if (objType == 0x0c) {
-            const float scroll = -(float)((std::int64_t)WorldTime % 50000) * 0.00005f;
+            const float scroll = -(float)((long long)WorldTime % 50000) * 0.00005f;
             AsObject(objPtr)->BlendMeshTexCoordU = scroll;
             AsObject(objPtr)->BlendMeshTexCoordV = scroll;
             return (float*)0;
         } else if (objType == 0x0d) {
-            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((std::int64_t)WorldTime % 10000) * 0.0002f;
+            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((long long)WorldTime % 10000) * 0.0002f;
             return (float*)0;
         } else if (objType == 0x3d || objType == 0x41 || objType == 0x42) {
-            const float scroll = -(float)((std::int64_t)WorldTime % 1000) * 0.001f;
+            const float scroll = -(float)((long long)WorldTime % 1000) * 0.001f;
             const float wave = sinf((float)WorldTime * 0.002f) * 0.35f + 0.65f;
             float light[3] = { wave, wave * 0.6f, wave * 0.2f };
             AsObject(objPtr)->BlendMesh = 1;
@@ -6585,9 +6585,9 @@ float* __cdecl MoveObject_PerWorld(OBJECT* object) {
             AsObject(objPtr)->HiddenMesh = -2;
         } else if (objType == 0x48) {
             AsObject(objPtr)->BlendMesh = 0;
-            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((std::int64_t)WorldTime % 10000) * 0.0002f;
+            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((long long)WorldTime % 10000) * 0.0002f;
         } else if (objType == 0x49 || objType == 0x4b || objType == 0x4f) {
-            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((std::int64_t)WorldTime % 10000) * 0.0002f;
+            AsObject(objPtr)->BlendMeshTexCoordV = -(float)((long long)WorldTime % 10000) * 0.0002f;
         } else if (objType == 0x52) {
             *(DWORD *)&AsObject(objPtr)->BlendMesh = 0;
             *(DWORD *)&AsObject(objPtr)->Light[0] = 0x3f800000;  // light R = 1.0
@@ -7167,17 +7167,17 @@ using namespace pc_m17_1;
 // Scene_ObjectLegacy.cpp, esta bajo `#ifndef IDA_PORT_004FDC00`).
 // Alias locales para este port. #undef al final del bloque.
 #define Models      ModelsBase
-extern void __cdecl Effect_PhysicsTick(std::uintptr_t Object); // Efectos del mapa 4
+extern void __cdecl Effect_PhysicsTick(uintptr_t Object); // Efectos del mapa 4
 extern "C" void DbgLogPublic(const char*);        // [DIAG activación temporal]
 void __cdecl Object_TickUpdate(OBJECT* object)
 {
   // IDA 0x004FDD00/0x004FDD0D: carga la dirección y lee Type en +2.
   // Se conserva la aritmética en bytes hasta migrar los layouts en su propia capa.
-  const std::uintptr_t o = reinterpret_cast<std::uintptr_t>(object);
+  const uintptr_t o = reinterpret_cast<uintptr_t>(object);
   double v1; // st7
   short v3; // ax
   short v4; // ax
-  std::uintptr_t v5; // Dirección del modelo, IDA 0x004FDC00.
+  uintptr_t v5; // Dirección del modelo, IDA 0x004FDC00.
   float *v6; // ebp
   float *v7; // edi
   double v8; // st7
@@ -7209,7 +7209,7 @@ void __cdecl Object_TickUpdate(OBJECT* object)
 
   if ( gMapManager.GetCurrentMap() == 9 )
   {
-    if ( (std::int64_t)WorldTime % 4000 < 1000 && !(rand() % 100) )
+    if ( (long long)WorldTime % 4000 < 1000 && !(rand() % 100) )
     {
       v1 = (double)(rand() % 12 + 4) * 0.1;
       Light[0] = v1 * 0.2;
@@ -7276,7 +7276,7 @@ LABEL_22:
   {
     if ( *(WORD *)(o + 2) == 160 )
     {
-      v9 = (double)((std::int64_t)WorldTime % 4000);
+      v9 = (double)((long long)WorldTime % 4000);
     }
     else
     {
@@ -7299,7 +7299,7 @@ LABEL_22:
         }
         goto LABEL_38;
       }
-      v9 = (double)((std::int64_t)WorldTime % 4000);
+      v9 = (double)((long long)WorldTime % 4000);
     }
     *(float *)(o + 112) = -(v9 * 0.00025000001);
   }
@@ -7324,7 +7324,7 @@ LABEL_38:
           goto LABEL_59;
         case 0x76:
         case 0x77:
-          *(float *)(o + 112) = (double)(-(std::int64_t)WorldTime % 1000) * 0.001;
+          *(float *)(o + 112) = (double)(-(long long)WorldTime % 1000) * 0.001;
           break;
         case 0x96:
           v12 = (double)(rand() % 4 + 3) * 0.1;
@@ -7340,7 +7340,7 @@ LABEL_38:
         case 0x17:
         case 0x18:
           *(BYTE *)(Models + BMD_STRIDE * *(short *)(o + 2) + 136 + BMD_FIELD_SHIFT) = 1;
-          *(float *)(o + 112) = (double)((std::int64_t)WorldTime % 1000) * -0.001;
+          *(float *)(o + 112) = (double)((long long)WorldTime % 1000) * -0.001;
           break;
         case 0x27:
         case 0x28:
@@ -7453,21 +7453,21 @@ LABEL_59:
       switch ( *(WORD *)(o + 2) )
       {
         case 0x12:
-          *(float *)(o + 112) = (double)((std::int64_t)WorldTime % 1000) * 0.001;
+          *(float *)(o + 112) = (double)((long long)WorldTime % 1000) * 0.001;
           break;
         case 0x27:
           goto LABEL_92;
         case 0x29:
           *(DWORD *)(o + 100) = 0;
-          *(float *)(o + 112) = (double)((std::int64_t)WorldTime % 2000) * 0.00050000002;
+          *(float *)(o + 112) = (double)((long long)WorldTime % 2000) * 0.00050000002;
           break;
         case 0x2A:
           *(BYTE *)(Models + BMD_STRIDE * v17 + 136 + BMD_FIELD_SHIFT) = 0;
-          *(float *)(o + 108) = (double)((std::int64_t)WorldTime % 500) * -0.0020000001;
+          *(float *)(o + 108) = (double)((long long)WorldTime % 500) * -0.0020000001;
           break;
         case 0x2B:
           *(BYTE *)(Models + BMD_STRIDE * v17 + 136 + BMD_FIELD_SHIFT) = 0;
-          *(float *)(o + 108) = (double)((std::int64_t)WorldTime % 500) * 0.0020000001;
+          *(float *)(o + 108) = (double)((long long)WorldTime % 500) * 0.0020000001;
           break;
         default:
           return;
@@ -7478,7 +7478,7 @@ LABEL_59:
       {
         case 3:
         case 4:
-          *(float *)(o + 108) = (double)(-(std::int64_t)WorldTime % 1000) * 0.001;
+          *(float *)(o + 108) = (double)(-(long long)WorldTime % 1000) * 0.001;
           break;
         case 0x12:
         case 0x17:
@@ -7488,7 +7488,7 @@ LABEL_92:
         case 0x13:
         case 0x14:
           *(DWORD *)(o + 100) = 4;
-          *(float *)(o + 108) = (double)(-(std::int64_t)WorldTime % 1000) * 0.001;
+          *(float *)(o + 108) = (double)(-(long long)WorldTime % 1000) * 0.001;
           break;
         case 0x18:
           *(DWORD *)(o + 88) = -2;
@@ -7530,7 +7530,7 @@ LABEL_111:
       if ( v20 == 21 )
       {
         *(DWORD *)(o + 100) = 3;
-        *(float *)(o + 112) = (double)(-(std::int64_t)WorldTime % 1000) * 0.001;
+        *(float *)(o + 112) = (double)(-(long long)WorldTime % 1000) * 0.001;
       }
       else if ( v20 == 38 )
       {
@@ -7579,14 +7579,14 @@ LABEL_111:
       {
         case 2:
           *(DWORD *)(o + 100) = 0;
-          *(float *)(o + 108) = (double)(-(std::int64_t)WorldTime % 1000) * 0.001;
+          *(float *)(o + 108) = (double)(-(long long)WorldTime % 1000) * 0.001;
           return;
         case 4:
           v23 = WorldTime * 0.0020000001;
           *(DWORD *)(o + 100) = 0;
           v11 = sin(v23) * 0.34999999 + 0.64999998;
           *(float *)(o + 104) = v11;
-          *(float *)(o + 112) = (double)(-(std::int64_t)WorldTime % 10000) * 0.000099999997;
+          *(float *)(o + 112) = (double)(-(long long)WorldTime % 10000) * 0.000099999997;
           v30[0] = v11;
           v30[1] = v11;
           goto LABEL_116;
@@ -7604,15 +7604,15 @@ LABEL_116:
           AddTerrainLight(*v7, *(float *)(o + 20), v30, 3, PrimaryTerrainLight[0]);
           return;
         case 0xB: case 0xD: case 0x49: case 0x4B: case 0x4F:
-          *(float *)(o + 112) = (double)(-(std::int64_t)WorldTime % 10000) * 0.00019999999;
+          *(float *)(o + 112) = (double)(-(long long)WorldTime % 10000) * 0.00019999999;
           return;
         case 0xC:
-          *(float *)(o + 108) = (double)(-(std::int64_t)WorldTime % 50000) * 0.000049999999;
-          *(float *)(o + 112) = (double)(-(std::int64_t)WorldTime % 50000) * 0.000049999999;
+          *(float *)(o + 108) = (double)(-(long long)WorldTime % 50000) * 0.000049999999;
+          *(float *)(o + 112) = (double)(-(long long)WorldTime % 50000) * 0.000049999999;
           return;
         case 0x3D:
           *(DWORD *)(o + 100) = 1;
-          v25 = (double)(-(std::int64_t)WorldTime % 1000);
+          v25 = (double)(-(long long)WorldTime % 1000);
           goto LABEL_123;
         case 0x3F:
         case 0x40:
@@ -7620,7 +7620,7 @@ LABEL_116:
         case 0x41:
         case 0x42:
           *(DWORD *)(o + 100) = 1;
-          v25 = (double)(-(std::int64_t)WorldTime % 1000);
+          v25 = (double)(-(long long)WorldTime % 1000);
 LABEL_123:
           *(float *)(o + 112) = v25 * 0.001;
           v26 = sin(WorldTime * 0.0020000001) * 0.34999999 + 0.64999998;
@@ -7631,7 +7631,7 @@ LABEL_123:
           break;
         case 0x48:
           *(DWORD *)(o + 100) = 0;
-          *(float *)(o + 112) = (double)(-(std::int64_t)WorldTime % 10000) * 0.00019999999;
+          *(float *)(o + 112) = (double)(-(long long)WorldTime % 10000) * 0.00019999999;
           break;
         case 0x52:
           *(DWORD *)(o + 100) = 0;

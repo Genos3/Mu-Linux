@@ -619,7 +619,7 @@ extern "C" {
 #define dword_55C9CC4        ChatHistoryIndex                      // chat scroll cursor
 #define byte_7E11D6E         HudTextVisibleFlag
 #define ItemAttribute        ((ITEM_ATTRIBUTE*)ItemAttributeBase)
-extern "C" std::uintptr_t ItemAttributeBase;     // ItemAttribute base (ITEM_ATTRIBUTE*, stride 64)
+extern "C" uintptr_t ItemAttributeBase;     // ItemAttribute base (ITEM_ATTRIBUTE*, stride 64)
 
 // aTime_0 — string constant.  In IDA it lives in .rdata; replicate.
 static const char aTime_0[] = "Time";
@@ -731,7 +731,7 @@ double __cdecl RenderNumber2D(float x, float y, int Num,
                                float Width, float Height)
 {
     char Buffer[32];
-    std::sprintf(Buffer, "%d", Num);
+    sprintf(Buffer, "%d", Num);
     int n = (int)strlen(Buffer);
     float xa = x - (double)(n) * Width * 0.5;
     if (n <= 0) return xa;
@@ -1406,7 +1406,7 @@ extern "C" void   __cdecl RenderTipText(int, int, const char*);
 
 // Aliases.  ItemAttribute already defined in HUD_Pass2 via a #define on
 // ItemAttributeBase — but #defines don't propagate across TUs.  Re-establish here.
-extern "C" std::uintptr_t ItemAttributeBase;
+extern "C" uintptr_t ItemAttributeBase;
 #define ItemAttribute            ((ITEM_ATTRIBUTE*)ItemAttributeBase)
 
 #define byte_7E11D6E             HudTextVisibleFlag
@@ -2236,7 +2236,7 @@ void Render_MapLoadText_(void)
         if (v0 < 15) {
             CHAR v3[12];
             // WorldTime is the engine animation tick (used as 60Hz seconds approx).
-            Platform::TextFormat(v3, ": %.2d", (int)((std::int64_t)WorldTime % 60));
+            Platform::TextFormat(v3, ": %.2d", (int)((long long)WorldTime % 60));
             strcat(String, v3);
         }
         // IDA usa g_hFontBig (0x055CA014) para el reloj: es la bold al DOBLE de
@@ -2502,7 +2502,7 @@ int __cdecl HUD_RenderInventoryGrid(float a1, float a2, const void* items, int a
                             float green = c.green;
                             float red = c.red;
                             Gfx::Color3f(red, green, 0.2f);
-                            int seed = (int)((double)((std::int64_t)WorldTime % 100) * 20.0);
+                            int seed = (int)((double)((long long)WorldTime % 100) * 20.0);
                             float v20 = c.size;
                             float v28 = c.x + sxa;
                             float sxb = c.y + sy;
@@ -2883,10 +2883,10 @@ extern "C" int __cdecl HUD_CountQuickSlotItems(int a1)
     // Se conserva la forma legible de `main` (recorrer el inventario como
     // ITEM[64]) en vez del walk de punteros del decompile: son equivalentes —
     // IDA visita cada (tipo buscado, slot) y acá se filtra por rango, y el
-    // acumulador `*((std::uint8_t *)v6 - 30)` es el byte +26 = Durability.
+    // acumulador `*((unsigned char *)v6 - 30)` es el byte +26 = Durability.
     //
     // Lo unico que se corrige es el GATE.  IDA sub_482E40 usa
-    // `*((std::int16_t *)v6 - 28) == v9 && *v6 > 0`, donde `*v6` es el campo en
+    // `*((short *)v6 - 28) == v9 && *v6 > 0`, donde `*v6` es el campo en
     // slot+56 = ITEM::Key, no Durability.  Coinciden casi siempre porque
     // InsertInventoryItem hace `Key = max(Durability, 1)`, pero no cuando la
     // durabilidad es 0: ahi el item sigue teniendo Key = 1 y el original lo
@@ -4234,7 +4234,7 @@ extern "C" void __cdecl RenderCharacterInfoWindow(int iPosX, int iPosY)
             double pct  = CalcDurabilityPercent(pWeaponLeft->Durability, magicDur,
                                                 pWeaponLeft->Level, pWeaponLeft->Option1);
             sprintf(Buffer, GlobalText[215], piMin, piMax,
-                    (unsigned int)(std::int64_t)((mult - pct * mult) * (double)piMax));
+                    (unsigned int)(long long)((mult - pct * mult) * (double)piMax));
         } else {
             sprintf(Buffer, GlobalText[216], piMin, piMax);
         }
@@ -5917,7 +5917,7 @@ void CBuffBar::Receive(const unsigned char* packet, int size)
 {
     if (size < (int)sizeof(Proto::PMSG_EFFECT_INFO_SEND)) return;
     Proto::PMSG_EFFECT_INFO_SEND msg;
-    std::memcpy(&msg, packet, sizeof(msg));
+    memcpy(&msg, packet, sizeof(msg));
     int slot = 0;
     while (slot < m_Count && m_Buffs[slot].effect != msg.effect) ++slot;
     if (!msg.state) {
@@ -5936,9 +5936,9 @@ void CBuffBar::Receive(const unsigned char* packet, int size)
     buff.skill = msg.skill;
     buff.seconds = msg.time;
     buff.receivedAt = Platform::GetTimer().Ticks();
-    std::memcpy(buff.value, msg.value, sizeof(buff.value));
-    std::memcpy(buff.caster, msg.caster, sizeof(msg.caster));
-    std::memcpy(buff.name, msg.name, sizeof(msg.name));
+    memcpy(buff.value, msg.value, sizeof(buff.value));
+    memcpy(buff.caster, msg.caster, sizeof(msg.caster));
+    memcpy(buff.name, msg.name, sizeof(msg.name));
 }
 
 void CBuffBar::Clear()

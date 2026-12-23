@@ -28,7 +28,7 @@ struct Rotation { float q[4], scale[3]; };
 bool Decompose(const float *m, Rotation &r) {
     float a[9];
     for (int column=0;column<3;++column) {
-        const float length=std::sqrt(m[column]*m[column]+m[4+column]*m[4+column]+m[8+column]*m[8+column]);
+        const float length=sqrt(m[column]*m[column]+m[4+column]*m[4+column]+m[8+column]*m[8+column]);
         if (!(length>0)) return false;
         r.scale[column]=length;
     }
@@ -37,13 +37,13 @@ bool Decompose(const float *m, Rotation &r) {
     for (int row=0;row<3;++row) for (int col=0;col<3;++col) a[row*3+col]=m[row*4+col]/r.scale[col];
     const float trace=a[0]+a[4]+a[8];
     if (trace>0) {
-        const float s=std::sqrt(trace+1)*2;
+        const float s=sqrt(trace+1)*2;
         r.q[3]=s*.25f; r.q[0]=(a[7]-a[5])/s; r.q[1]=(a[2]-a[6])/s; r.q[2]=(a[3]-a[1])/s;
     } else {
         int i=a[4]>a[0] ? 1 : 0;
         if (a[8]>a[i*3+i]) i=2;
         const int j=(i+1)%3,k=(i+2)%3;
-        const float s=std::sqrt(1+a[i*3+i]-a[j*3+j]-a[k*3+k])*2;
+        const float s=sqrt(1+a[i*3+i]-a[j*3+j]-a[k*3+k])*2;
         if (!(s>0)) return false;
         r.q[i]=s*.25f; r.q[j]=(a[j*3+i]+a[i*3+j])/s; r.q[k]=(a[k*3+i]+a[i*3+k])/s;
         r.q[3]=(a[k*3+j]-a[j*3+k])/s;
@@ -64,12 +64,12 @@ void RenderBlendMatrix(const float *a, const float *b, float t, float *out) {
     if (dot<0) { for (float &value:current.q) value=-value; dot=-dot; }
     float wa=1-t,wb=t;
     if (dot<.9995f) {
-        const float theta=std::acos(dot), sine=std::sin(theta);
-        wa=std::sin((1-t)*theta)/sine; wb=std::sin(t*theta)/sine;
+        const float theta=std::acos(dot), sine=sin(theta);
+        wa=sin((1-t)*theta)/sine; wb=sin(t*theta)/sine;
     }
     float q[4],norm=0;
     for (int i=0;i<4;++i) { q[i]=wa*previous.q[i]+wb*current.q[i]; norm+=q[i]*q[i]; }
-    norm=std::sqrt(norm);
+    norm=sqrt(norm);
     for (float &value:q) value/=norm;
     const float x=q[0],y=q[1],z=q[2],w=q[3];
     const float rotation[9]={1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),

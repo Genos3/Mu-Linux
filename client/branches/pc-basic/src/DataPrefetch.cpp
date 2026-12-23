@@ -51,10 +51,10 @@ private:
         fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, error), end;
         for (; !error && it != end && !m_Stop; it.increment(error)) {
             if (!it->is_regular_file(error)) continue;
-            FILE* file = std::fopen(it->path().string().c_str(), "rb");
+            FILE* file = fopen(it->path().string().c_str(), "rb");
             if (!file) continue;
-            while (!m_Stop && std::fread(buffer, 1, sizeof(buffer), file) == sizeof(buffer)) {}
-            std::fclose(file);
+            while (!m_Stop && fread(buffer, 1, sizeof(buffer), file) == sizeof(buffer)) {}
+            fclose(file);
         }
 #ifdef _WIN32
         SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END);

@@ -22,19 +22,19 @@ struct ModelAnimationKeys {
 };
 struct ModelAnimationBone {
     char Name[32];
-    std::int16_t Parent;
-    std::uint8_t Dummy;
-    std::uint8_t Padding35;
+    short Parent;
+    unsigned char Dummy;
+    unsigned char Padding35;
     ModelAnimationKeys* Keys;
-    std::uint8_t BoundingBoxEnabled;
-    std::uint8_t BoundingBoxPadding[3];
+    unsigned char BoundingBoxEnabled;
+    unsigned char BoundingBoxPadding[3];
     float BoundingBox[8][3];
 };
 struct ModelAnimationAction {
-    std::uint8_t Unknown0[8];
-    std::int16_t FrameCount;
-    std::uint8_t LockPositions;
-    std::uint8_t Padding11;
+    unsigned char Unknown0[8];
+    short FrameCount;
+    unsigned char LockPositions;
+    unsigned char Padding11;
     float* Positions;
 };
 static_assert(sizeof(ModelAnimationKeys) == 3 * sizeof(void*));
@@ -55,16 +55,16 @@ static_assert(offsetof(ModelAnimationAction, Positions) == 12);
 
 // Vistas de ejecución sin punteros; no sustituyen la descripción del archivo .bmd.
 struct ModelRuntimeVertex {
-    std::int16_t Bone;
-    std::uint8_t Padding[2];
+    short Bone;
+    unsigned char Padding[2];
     float Position[3];
 };
 struct ModelRuntimeTriangle {
-    std::uint8_t Unknown0[2];
-    std::int16_t VertexIndex[3];
-    std::uint8_t Unknown8[18];
-    std::int16_t Adjacent[3];
-    std::uint8_t Unknown32[4];
+    unsigned char Unknown0[2];
+    short VertexIndex[3];
+    unsigned char Unknown8[18];
+    short Adjacent[3];
+    unsigned char Unknown32[4];
 };
 static_assert(sizeof(ModelRuntimeVertex) == 16 && offsetof(ModelRuntimeVertex, Position) == 4);
 static_assert(sizeof(ModelRuntimeTriangle) == 36);
@@ -80,21 +80,21 @@ static_assert(offsetof(ModelAnimationBone, BoundingBox) == 40 + sizeof(void*));
 struct BMD {
     char     Name[32];              // 0x00
     char     Version;               // 0x20
-    std::uint8_t     _unk21;
+    unsigned char     _unk21;
     short    NumBones;              // 0x22
     short    NumMeshs;              // 0x24
     short    NumActions;            // 0x26
-    std::uint8_t*    Meshs;                 // 0x28  Mesh_t[NumMeshs], 40 bytes cada uno
-    std::uint8_t*    Bones;                 // 0x2C  Bone_t[NumBones], 140 bytes cada uno
-    std::uint8_t*    Actions;               // 0x30  Action_t[NumActions], 16 bytes cada uno
-    std::uint8_t*    Textures;              // 0x34  Texture_t[NumMeshs], 32 bytes cada uno
+    unsigned char*    Meshs;                 // 0x28  Mesh_t[NumMeshs], 40 bytes cada uno
+    unsigned char*    Bones;                 // 0x2C  Bone_t[NumBones], 140 bytes cada uno
+    unsigned char*    Actions;               // 0x30  Action_t[NumActions], 16 bytes cada uno
+    unsigned char*    Textures;              // 0x34  Texture_t[NumMeshs], 32 bytes cada uno
     short*   IndexTexture;          // 0x38  en el 0.97k son shorts (new 2 * NumMeshs)
     short    NumLightMaps;          // 0x3C
     short    IndexLightMap;         // 0x3E
-    std::uint8_t*    LightMaps;             // 0x40
-    std::uint8_t     LightEnable;           // 0x44
-    std::uint8_t     ContrastEnable;        // 0x45
-    std::uint8_t     _unk46[2];
+    unsigned char*    LightMaps;             // 0x40
+    unsigned char     LightEnable;           // 0x44
+    unsigned char     ContrastEnable;        // 0x45
+    unsigned char     _unk46[2];
     float    BodyLight[3];             // 0x48
     int      BoneHead;              // 0x54
     int      BoneFoot[4];           // 0x58
@@ -103,24 +103,24 @@ struct BMD {
     float    BodyAngle[3];             // 0x78
     float    BodyHeight;            // 0x84
     char     StreamMesh;            // 0x88
-    std::uint8_t     _unk89[3];
+    unsigned char     _unk89[3];
     float    ShadowAngle[3];           // 0x8C
     char     Skin;                  // 0x98
-    std::uint8_t     HideSkin;              // 0x99
-    std::uint8_t     _unk9A[2];
+    unsigned char     HideSkin;              // 0x99
+    unsigned char     _unk9A[2];
     float    Velocity;              // 0x9C
-    std::uint8_t     CurrentAction;         // 0xA0
-    std::uint8_t     PriorAction;           // 0xA1
-    std::uint8_t     _unkA2[2];
+    unsigned char     CurrentAction;         // 0xA0
+    unsigned char     PriorAction;           // 0xA1
+    unsigned char     _unkA2[2];
     float    CurrentAnimation;      // 0xA4
     short    CurrentAnimationFrame; // 0xA8
     short    Sounds[5];             // 0xAA  paso x2, ataque x2, muerte
-    std::uint8_t     _unkB4[8];
+    unsigned char     _unkB4[8];
 };
 #pragma pack(pop)
 
 // Cada puntero anterior al campo agrega cuatro bytes sólo en x64.
-constexpr std::size_t ModelNativeOffset(std::size_t off) {
+constexpr size_t ModelNativeOffset(size_t off) {
     return off + ((off > 0x28) + (off > 0x2C) + (off > 0x30) +
                   (off > 0x34) + (off > 0x38) + (off > 0x40)) * (sizeof(void*) - 4);
 }
@@ -161,7 +161,7 @@ constexpr int BMD_STRIDE = (int)sizeof(BMD);
 constexpr int BMD_FIELD_SHIFT = BMD_STRIDE - 0xBC;
 
 // Traduce un offset x86 de la tabla de acciones (stride 16) al registro nativo.
-constexpr std::size_t ModelActionByte(std::size_t x86) {
+constexpr size_t ModelActionByte(size_t x86) {
     return x86 / 16 * sizeof(ModelAnimationAction) + x86 % 16;
 }
 

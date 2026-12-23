@@ -1010,8 +1010,8 @@ LAB_00469366:
             AsObject(param_1)->Direction[1] = AsObject(param_1)->Direction[1] * HalfScale;
             AsObject(param_1)->Scale = AsObject(param_1)->Scale * 1.1f;
           }
-          lVar19 = (longlong)(AsObject(param_1)->Position[0] * 0.0099999998f);   // IDA Terrain_Load((std::int64_t)(x*0.01),...)
-          lVar20 = (longlong)(AsObject(param_1)->Position[1] * 0.0099999998f);   // IDA Terrain_Load(...,(std::int64_t)(y*0.01))
+          lVar19 = (longlong)(AsObject(param_1)->Position[0] * 0.0099999998f);   // IDA Terrain_Load((long long)(x*0.01),...)
+          lVar20 = (longlong)(AsObject(param_1)->Position[1] * 0.0099999998f);   // IDA Terrain_Load(...,(long long)(y*0.01))
           iVar9 = Terrain_GetTileIndex((uint)lVar19,(uint)lVar20);
           if ((AsObject(param_1)->LifeTime == 1) || (((TerrainWallFlags)[iVar9] & 8) == 8)) {
             local_224 = AsObject(param_1)->Position[0];
@@ -1044,8 +1044,8 @@ LAB_00469366:
 LAB_00469769:
       if (*(int*)&fVar13 == 4) {
 LAB_00469772:
-        lVar19 = (longlong)(AsObject(param_1)->Position[0] * 0.0099999998f);   // IDA Terrain_Load((std::int64_t)(x*0.01),...)
-        lVar20 = (longlong)(AsObject(param_1)->Position[1] * 0.0099999998f);   // IDA Terrain_Load(...,(std::int64_t)(y*0.01))
+        lVar19 = (longlong)(AsObject(param_1)->Position[0] * 0.0099999998f);   // IDA Terrain_Load((long long)(x*0.01),...)
+        lVar20 = (longlong)(AsObject(param_1)->Position[1] * 0.0099999998f);   // IDA Terrain_Load(...,(long long)(y*0.01))
         iVar9 = Terrain_GetTileIndex((uint)lVar19,(uint)lVar20);
         if (((TerrainWallFlags)[iVar9] & 8) == 8) {
           if (AsObject(param_1)->Position[2] < (-200.0f)) {
@@ -1486,8 +1486,8 @@ switchD_00466b93_caseD_c7:
         if (45.0f < fVar13) {
           *pfVar10 = 45.0;
         }
-        lVar19 = (longlong)(AsObject(param_1)->Position[0] * 0.0099999998f);   // IDA Terrain_Load((std::int64_t)(x*0.01),...)
-        lVar20 = (longlong)(AsObject(param_1)->Position[1] * 0.0099999998f);   // IDA Terrain_Load(...,(std::int64_t)(y*0.01))
+        lVar19 = (longlong)(AsObject(param_1)->Position[0] * 0.0099999998f);   // IDA Terrain_Load((long long)(x*0.01),...)
+        lVar20 = (longlong)(AsObject(param_1)->Position[1] * 0.0099999998f);   // IDA Terrain_Load(...,(long long)(y*0.01))
         iVar9 = Terrain_GetTileIndex((uint)lVar19,(uint)lVar20);
         if ((((TerrainWallFlags)[iVar9] & 8) != 8) &&
            (fVar17 = RequestTerrainHeight(AsObject(param_1)->Position[0], AsObject(param_1)->Position[1]), (float10)AsObject(param_1)->Position[2] < fVar17)) {
@@ -1511,10 +1511,10 @@ switchD_00466b93_caseD_c7:
         pfVar15 = param_1 + 0x3a;
         pfVar10 = param_1 + 4;
         uVar29 = 0;
-        lVar19 = (longlong)WorldTime;   // IDA: (std::int64_t)WorldTime * 0.1
+        lVar19 = (longlong)WorldTime;   // IDA: (long long)WorldTime * 0.1
         CreateSprite(0x4a7,pfVar10,0.5f,pfVar15,(intptr_t)param_1,(float)(int)lVar19 * 0.1f,uVar29);
         uVar29 = 0;
-        lVar19 = (longlong)WorldTime;   // IDA: -(std::int64_t)WorldTime * 0.1
+        lVar19 = (longlong)WorldTime;   // IDA: -(long long)WorldTime * 0.1
         CreateSprite(0x4a7,pfVar10,1.0f,pfVar15,(intptr_t)param_1,(float)-(int)lVar19 * 0.1f,uVar29);
         iVar9 = 4;
         do {
@@ -1542,10 +1542,10 @@ switchD_00466b93_caseD_c7:
         pfVar15 = param_1 + 0x3a;
         pfVar10 = param_1 + 4;
         uVar29 = 0;
-        lVar19 = (longlong)WorldTime;   // IDA: (std::int64_t)WorldTime * 0.1
+        lVar19 = (longlong)WorldTime;   // IDA: (long long)WorldTime * 0.1
         CreateSprite(0x4a7,pfVar10,0.5f,pfVar15,(intptr_t)param_1,(float)(int)lVar19 * 0.1f,uVar29);
         uVar29 = 0;
-        lVar19 = (longlong)WorldTime;   // IDA: -(std::int64_t)WorldTime * 0.1
+        lVar19 = (longlong)WorldTime;   // IDA: -(long long)WorldTime * 0.1
         CreateSprite(0x4a7,pfVar10,1.0f,pfVar15,(intptr_t)param_1,(float)-(int)lVar19 * 0.1f,uVar29);
         local_35c = (float *)0x4;
         do {
@@ -1568,10 +1568,10 @@ switchD_00466b93_caseD_c7:
         local_360 = 0.4;
         pfVar10 = param_1 + 4;
         uVar29 = 0;
-        lVar19 = (longlong)WorldTime;   // IDA: (std::int64_t)WorldTime * 0.1
+        lVar19 = (longlong)WorldTime;   // IDA: (long long)WorldTime * 0.1
         CreateSprite(0x47e,pfVar10,1.0f,&local_368,(intptr_t)param_1,(float)(int)lVar19 * 0.1f,uVar29);
         uVar29 = 0;
-        lVar19 = (longlong)WorldTime;   // IDA: -(std::int64_t)WorldTime * 0.1
+        lVar19 = (longlong)WorldTime;   // IDA: -(long long)WorldTime * 0.1
         CreateSprite(0x47e,pfVar10,2.0f,&local_368,(intptr_t)param_1,(float)-(int)lVar19 * 0.1f,uVar29);
         iVar9 = 4;
         do {
@@ -1972,8 +1972,8 @@ LAB_00466e5e:
           iVar9 = _rand();
           local_35c = (float *)(iVar9 % 0x1e + -0xf);
           local_338 = (float)(int)(intptr_t)local_35c + 45.0f;
-          lVar19 = (longlong)(local_328 * 0.0099999998f);   // IDA TERRAIN_INDEX((std::int64_t)(TargetPosition[0]*0.01),...)
-          lVar20 = (longlong)(local_324 * 0.0099999998f);   // IDA TERRAIN_INDEX(...,(std::int64_t)(TargetPosition[1]*0.01))
+          lVar19 = (longlong)(local_328 * 0.0099999998f);   // IDA TERRAIN_INDEX((long long)(TargetPosition[0]*0.01),...)
+          lVar20 = (longlong)(local_324 * 0.0099999998f);   // IDA TERRAIN_INDEX(...,(long long)(TargetPosition[1]*0.01))
           iVar9 = TERRAIN_INDEX((int)lVar19,(int)lVar20);
           bVar28 = (TerrainWallFlags)[iVar9];
           if ((((bVar28 & 4) != 4) || ((bVar28 & 8) != 8)) || ((bVar28 & 0x10) != 0x10)) {
@@ -2039,8 +2039,8 @@ LAB_00466e5e:
             *pfVar14 = local_328 + pfVar15[-1];
             *pfVar15 = local_324 + *pfVar15;
             pfVar15[1] = local_320 + pfVar15[1];
-            lVar19 = (longlong)(pfVar15[-1] * 0.0099999998f);   // IDA TERRAIN_INDEX((std::int64_t)(*(v74-1)*0.01),...)
-            lVar20 = (longlong)(pfVar15[0] * 0.0099999998f);   // IDA TERRAIN_INDEX(...,(std::int64_t)(*v74*0.01))
+            lVar19 = (longlong)(pfVar15[-1] * 0.0099999998f);   // IDA TERRAIN_INDEX((long long)(*(v74-1)*0.01),...)
+            lVar20 = (longlong)(pfVar15[0] * 0.0099999998f);   // IDA TERRAIN_INDEX(...,(long long)(*v74*0.01))
             iVar9 = TERRAIN_INDEX((int)lVar19,(int)lVar20);
             bVar28 = (TerrainWallFlags)[iVar9];
             if ((((bVar28 & 4) != 4) || ((bVar28 & 8) != 8)) || ((bVar28 & 0x10) != 0x10)) {

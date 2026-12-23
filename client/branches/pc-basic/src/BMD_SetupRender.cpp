@@ -37,9 +37,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
 
   if ((((param_3 == 0x29f) || (param_3 == 0x2df)) || (param_3 == 0x2bf)) || (param_3 == 0x2ff)) {
     // White knight / dark knight variant — full brightness
-    { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }   // R=1.0
-    { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }   // G=1.0
-    { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }   // B=1.0
+    { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }   // R=1.0
+    { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }   // G=1.0
+    { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }   // B=1.0
 
     fVar11 = owner->BlendMeshTexCoordV;
     fVar10 = owner->BlendMeshTexCoordU;
@@ -51,9 +51,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
   else {
     if (((param_3 == 0x2a4) || (param_3 == 0x2e4)) || ((param_3 == 0x2c4 || (param_3 == 0x304)))) {
       // Variant with custom color anim
-      { const std::uint32_t bits = 0x3f59999a; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }   // R≈0.85
-      { const std::uint32_t bits = 0x3f59999a; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }   // G≈0.85
-      { const std::uint32_t bits = 0x3f99999a; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }   // B≈1.2
+      { const unsigned int bits = 0x3f59999a; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }   // R≈0.85
+      { const unsigned int bits = 0x3f59999a; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }   // G≈0.85
+      { const unsigned int bits = 0x3f99999a; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }   // B≈1.2
       BMD__RenderBody(param_1, 6, owner->Alpha, owner->BlendMesh,
                    owner->BlendMeshLight, owner->BlendMeshTexCoordU,
                    owner->BlendMeshTexCoordV, owner->HiddenMesh, 0x493);
@@ -61,9 +61,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
     }
     if (param_3 != 0x316) {
       if (param_3 == 0x1a3) {
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
         BMD__RenderMesh(param_1, 0.0f, 10, param_4, 0,
                      owner->BlendMeshLight, owner->BlendMeshTexCoordU,
                      owner->BlendMeshTexCoordV, 0xffffffff);
@@ -76,9 +76,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
         return;
       }
       if (param_3 == 0x23a) {
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
         BMD__RenderMesh(param_1, 0.0f, 10, param_4, 0,
                      owner->BlendMeshLight, owner->BlendMeshTexCoordU,
                      owner->BlendMeshTexCoordV, 0xffffffff);
@@ -91,9 +91,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
         return;
       }
       if (param_3 == 0x222) {
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
         BMD__RenderMesh(param_1, 0.0f, 10, param_4, 0,
                      owner->BlendMeshLight, owner->BlendMeshTexCoordU,
                      owner->BlendMeshTexCoordV, 0xffffffff);
@@ -106,9 +106,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
         return;
       }
       if (param_3 == 0x1af) {
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
         BMD__BeginRender();
         // glColor3f espera float: leer como float, no como undefined4 (int → float = basura).
         BufferedDraw::Color3f(param_1->BodyLight[0], param_1->BodyLight[1],
@@ -137,9 +137,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
       }
       else {
         if (param_3 == 0x1fa) {
-          { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
-          { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
-          { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
+          { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
+          { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
+          { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
           BMD__RenderBody(param_1, param_5, param_4, owner->BlendMesh,
                        owner->BlendMeshLight, owner->BlendMeshTexCoordU,
                        owner->BlendMeshTexCoordV, owner->HiddenMesh, 0xffffffff);
@@ -149,9 +149,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
           return;
         }
         if (param_3 == 0x1d7) {
-          { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
-          { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
-          { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
+          { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
+          { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
+          { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
           BMD__RenderBody(param_1, param_5, param_4, owner->BlendMesh,
                        owner->BlendMeshLight, owner->BlendMeshTexCoordU,
                        owner->BlendMeshTexCoordV, owner->HiddenMesh, 0xffffffff);
@@ -169,9 +169,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
         }
         if (param_3 != 0x25f) {
           if (param_3 == 0x260) {
-            { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
-            { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
-            { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
+            { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
+            { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
+            { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
             BMD__BeginRender();
             // Leer como float, no como undefined4 (int). Alpha 0x3f4ccccd=0.8f, 0x3f000000=0.5f.
             BufferedDraw::Color4f(param_1->BodyLight[0], param_1->BodyLight[1],
@@ -208,17 +208,17 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
         }
         // param_3 == 0x25f
         BMD__BeginRender();
-        { const std::uint32_t bits = 0x3e99999a; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3e99999a; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3e99999a; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3e99999a; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3e99999a; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3e99999a; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
         // 0x3e99999a = bits de 0.3f (≈ gris oscuro)
         BufferedDraw::Color3f(0.3f, 0.3f, 0.3f);
         BMD__RenderMesh(param_1, 2.8026e-45f, 1, 1.0f, -1,
                      owner->BlendMeshLight, owner->BlendMeshTexCoordU,
                      owner->BlendMeshTexCoordV, 0xffffffff);
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
-        { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
+        { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
         // 0x3f800000 = bits de 1.0f (blanco)
         BufferedDraw::Color3f(1.0f, 1.0f, 1.0f);
         BMD__RenderMesh(param_1, 2.8026e-45f, 0x44, 1.0f, 2,
@@ -249,9 +249,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
       return;
     }
     // param_3 == 0x316
-    { const std::uint32_t bits = 0x3f4ccccd; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }   // R≈0.8
-    { const std::uint32_t bits = 0x3f19999a; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }   // G≈0.6
-    { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }   // B=1.0
+    { const unsigned int bits = 0x3f4ccccd; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }   // R≈0.8
+    { const unsigned int bits = 0x3f19999a; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }   // G≈0.6
+    { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }   // B=1.0
 
     fVar11 = owner->BlendMeshTexCoordV;
     fVar10 = owner->BlendMeshTexCoordU;
@@ -266,9 +266,9 @@ void __cdecl BMD_SetupRenderByType(void *model, uintptr_t param_2, int param_3, 
   BMD__RenderBody(param_1, uVar5, fVar6, fVar7, fVar8, fVar10, fVar11,
                owner->HiddenMesh, 0x493);
 LAB_00504925:
-  { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
-  { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
-  { const std::uint32_t bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
+  { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[0], &bits, sizeof(bits)); }
+  { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[1], &bits, sizeof(bits)); }
+  { const unsigned int bits = 0x3f800000; memcpy(&param_1->BodyLight[2], &bits, sizeof(bits)); }
   BMD__RenderBody(param_1, 2, owner->Alpha, owner->BlendMesh,
                owner->BlendMeshLight, owner->BlendMeshTexCoordU,
                owner->BlendMeshTexCoordV, owner->HiddenMesh, 0xffffffff);

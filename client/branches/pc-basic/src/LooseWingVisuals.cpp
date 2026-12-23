@@ -78,9 +78,9 @@ void LooseWingVisuals_TickPreviews() {
     if (publishedScene!=SceneFlag || publishedWorld!=gMapManager.GetCurrentMap() ||
         publishedModels!=ModelsBase || !ModelsBase) return;
     std::vector<bool> consumed(expected.size(),false);
-    for (std::size_t index=0;index<published.size();++index) {
+    for (size_t index=0;index<published.size();++index) {
         const Preview &value=published[index];
-        std::size_t match=0;
+        size_t match=0;
         while (match<expected.size() && (consumed[match] || expected[match]!=value.level)) ++match;
         if (match==expected.size()) continue; // La celda ya no está en la UI lógica.
         consumed[match]=true;

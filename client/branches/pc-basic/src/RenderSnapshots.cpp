@@ -37,8 +37,8 @@ float BlendAngle(float a, float b, float alpha) {
 }
 struct Sample {
     RenderPose pose;
-    std::uint64_t generation = 0;
-    std::uintptr_t owner = 0;
+    unsigned long long generation = 0;
+    uintptr_t owner = 0;
     int key = 0, type = 0, detail = 0;
     bool live = false;
     int teleport = 0;
@@ -50,7 +50,7 @@ struct Track {
 Track characters[401], parts[401][11], items[1000], points[100];
 std::unordered_map<const void*,Track> objects;
 std::vector<const void*> movingObjects;
-std::uint64_t characterGeneration[401] = {}, itemGeneration[1000] = {}, pointGeneration[100] = {};
+unsigned long long characterGeneration[401] = {}, itemGeneration[1000] = {}, pointGeneration[100] = {};
 int scene = -1, world = -1;
 RenderCameraPair camera;
 bool cameraPublished=false, cameraLive=false;
@@ -108,9 +108,9 @@ CHARACTER* Character(int slot) {
 }
 int CharacterSlot(const void* entity) {
     if (entity == CharSelPreviewEntity) return 400;
-    const std::uintptr_t address = (std::uintptr_t)entity, base = (std::uintptr_t)CharactersClient;
+    const uintptr_t address = (uintptr_t)entity, base = (uintptr_t)CharactersClient;
     if (!base || address < base || address - base >= 400 * sizeof(CHARACTER)) return -1;
-    const std::uintptr_t offset = address - base;
+    const uintptr_t offset = address - base;
     return offset % sizeof(CHARACTER) == 0 ? (int)(offset / sizeof(CHARACTER)) : -1;
 }
 Sample ObjectSample(const OBJECT& object) {
@@ -134,7 +134,7 @@ Sample CharacterSample(int slot) {
     CHARACTER* character = Character(slot);
     if (!character) return {};
     Sample sample = ObjectSample(character->Object);
-    sample.owner = (std::uintptr_t)character;
+    sample.owner = (uintptr_t)character;
     sample.generation = characterGeneration[slot];
     if (sample.live) sample.key = character->Key;
     return sample;
@@ -165,7 +165,7 @@ Sample PartSample(int slot, int index) {
 }
 Sample ItemSample(int slot) {
     Sample sample = ObjectSample(*(OBJECT*)(GroundItemPool + slot * GROUND_ITEM_STRIDE + 72));
-    sample.owner = (std::uintptr_t)GroundItemPool;
+    sample.owner = (uintptr_t)GroundItemPool;
     sample.generation = itemGeneration[slot];
     return sample;
 }
@@ -192,7 +192,7 @@ void Capture(bool begin) {
     if (!begin) movingObjects.clear();
     for (const void *node:SceneObjects::LiveNodes()) {
         Sample sample=ObjectSample(*(const OBJECT *)node);
-        sample.owner=(std::uintptr_t)node; sample.generation=SceneObjects::Generation(node);
+        sample.owner=(uintptr_t)node; sample.generation=SceneObjects::Generation(node);
         Track& track=objects[node];
         if (begin) { Begin(track,sample,sameScene); continue; }
         End(track,sample,sameScene);
@@ -334,7 +334,7 @@ const std::vector<const void*>& RenderSnapshots_MovingObjects() { return movingO
 bool RenderSnapshots_Object(const void* node, float maximum, RenderPosePair& out) {
     if (!SceneObjects::Contains(node)) return false;
     Sample live=ObjectSample(*(const OBJECT *)node);
-    live.owner=(std::uintptr_t)node; live.generation=SceneObjects::Generation(node);
+    live.owner=(uintptr_t)node; live.generation=SceneObjects::Generation(node);
     const auto found=objects.find(node);
     const Track empty;
     if (!Read(found!=objects.end() ? found->second : empty,live,out)) return false;

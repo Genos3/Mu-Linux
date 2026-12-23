@@ -92,7 +92,7 @@ void RenderHelpWindow(void)
     // IDA: v30 = v12 / v10 (sin guarda; con otra resolucion divide por 0).
     int scale = (maxVal && colW) ? maxVal / colW : 0;
     int blankRows = isKind5 ? 0 : 11;
-    std::uintptr_t attr = id * 0x40 + ItemAttributeBase;    // &ItemAttribute[id]
+    uintptr_t attr = id * 0x40 + ItemAttributeBase;    // &ItemAttribute[id]
 
     CharMenu_BuildStatRequirements(id);
     TextNum = 0;

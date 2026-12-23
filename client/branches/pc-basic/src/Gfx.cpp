@@ -58,7 +58,7 @@ void ApplyDevice(const RenderState::Fixed& before) {
     if (before.depthFunction != s.depthFunction) { RenderProfile::Change(RenderProfile::State::Depth);GfxDevice::ApplyDepthFunc(s.depthFunction); }
     if (before.depthWrite != s.depthWrite) { RenderProfile::Change(RenderProfile::State::Depth);GfxDevice::ApplyDepthMask(s.depthWrite); }
     if (before.texture != s.texture) { RenderProfile::Change(RenderProfile::State::Texture);GfxDevice::ApplyTexture(s.texture); }
-    if (std::memcmp(before.viewport, s.viewport, sizeof(s.viewport)))
+    if (memcmp(before.viewport, s.viewport, sizeof(s.viewport)))
         GfxDevice::ApplyViewport(s.viewport[0], s.viewport[1], s.viewport[2], s.viewport[3]);
 }
 }
@@ -106,7 +106,7 @@ void Color3f(float r, float g, float b) { BufferedDraw::Color4f(r, g, b, 1.0f); 
 void Color4f(float r, float g, float b, float a) { BufferedDraw::Color4f(r, g, b, a); }
 void Color4fv(const float* rgba) { BufferedDraw::Color4f(rgba[0], rgba[1], rgba[2], rgba[3]); }
 void Color4ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a) { BufferedDraw::Color4ub(r, g, b, a); }
-void CurrentColor(float rgba[4]) { std::memcpy(rgba, RenderState::Get().color, 4 * sizeof(float)); }
+void CurrentColor(float rgba[4]) { memcpy(rgba, RenderState::Get().color, 4 * sizeof(float)); }
 
 void MatrixMode(Matrix mode) { RenderState::SetMatrixMode(mode); }
 void PushMatrix() { MatrixChange();RenderState::PushMatrix(); }
@@ -116,7 +116,7 @@ void Translate(float x, float y, float z) { MatrixChange();RenderState::Translat
 void Rotate(float degrees, float x, float y, float z) { MatrixChange();RenderState::Rotate(degrees, x, y, z); }
 void Ortho2D(double left, double right, double bottom, double top) { MatrixChange();RenderState::Ortho(left, right, bottom, top, -1, 1); }
 void Perspective(double fovy, double aspect, double zNear, double zFar) { MatrixChange();RenderState::Perspective(fovy, aspect, zNear, zFar); }
-void GetMatrix(Matrix which, float out[16]) { std::memcpy(out, RenderState::Top(which), 16 * sizeof(float)); }
+void GetMatrix(Matrix which, float out[16]) { memcpy(out, RenderState::Top(which), 16 * sizeof(float)); }
 
 void Viewport(int x, int y, int width, int height) {
     auto& v = RenderState::Mutable().viewport;
@@ -243,8 +243,8 @@ void FogEnd(float value) { auto& s = RenderState::Mutable();if (s.fogEnd == valu
 void FogDensity(float value) { auto& s = RenderState::Mutable();if (s.fogDensity == value) return;MaterialChange();s.fogDensity = value; }
 void FogColor(const float rgba[4]) {
     auto& s = RenderState::Mutable();
-    if (!std::memcmp(s.fogColor, rgba, sizeof(s.fogColor))) return;
-    MaterialChange();std::memcpy(s.fogColor, rgba, sizeof(s.fogColor));
+    if (!memcmp(s.fogColor, rgba, sizeof(s.fogColor))) return;
+    MaterialChange();memcpy(s.fogColor, rgba, sizeof(s.fogColor));
 }
 
 }

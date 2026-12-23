@@ -12,17 +12,17 @@ namespace {
 struct Block {
     void *address;
     const void *owner;
-    std::uint64_t generation;
+    unsigned long long generation;
     bool registered, bones, valid=true;
     std::vector<unsigned char> bytes;
 };
 std::vector<Block> blocks;
 FramePointerSet savedObjects;
-std::size_t used=0;
+size_t used=0;
 bool active=false;
 int scene=-1, world=-1;
 intptr_t models=0;
-void Save(void *address, std::size_t size, const void *owner=nullptr,
+void Save(void *address, size_t size, const void *owner=nullptr,
     bool registered=false, bool bones=false) {
     if (!address || !size) return;
     // Incluir capturas diferidas durante el dibujo, sin duplicar el ámbito inicial.
@@ -35,7 +35,7 @@ void Save(void *address, std::size_t size, const void *owner=nullptr,
     block.bytes.resize(size);
     memcpy(block.bytes.data(),address,size);
 }
-void SaveObject(void *address, std::size_t size, bool registered=false) {
+void SaveObject(void *address, size_t size, bool registered=false) {
     if (!address || !savedObjects.Insert(address)) return;
     Save(address,size,address,registered);
     const auto found=SceneObjects::Bones().find(address);
@@ -89,20 +89,20 @@ void RenderDerivedState_Begin() {
 void RenderDerivedState_SaveObject(void *node) {
     if (active && node) SaveObject(node,sizeof(OBJECT),true);
 }
-void RenderDerivedState_SaveFx(void *slot, std::size_t size) {
+void RenderDerivedState_SaveFx(void *slot, size_t size) {
     if (active && savedObjects.Insert(slot)) Save(slot,size,slot);
 }
 // Una recarga puede conservar escena/mapa/base BMD: invalida explícitamente.
 void RenderDerivedState_Cancel() { active=false; }
 void RenderDerivedState_Forget(const void *owner) {
     if (!active) return;
-    for (std::size_t i=0; i<used; ++i) if (blocks[i].owner==owner) blocks[i].valid=false;
+    for (size_t i=0; i<used; ++i) if (blocks[i].owner==owner) blocks[i].valid=false;
 }
 void RenderDerivedState_End() {
     if (!active) return;
     active=false;
     if (scene!=SceneFlag || world!=gMapManager.GetCurrentMap() || models!=ModelsBase) return;
-    for (std::size_t i=0; i<used; ++i) {
+    for (size_t i=0; i<used; ++i) {
         Block &block=blocks[i];
         if (!block.valid) continue;
         // Validar antes de leer o escribir una dirección que pudo liberarse.

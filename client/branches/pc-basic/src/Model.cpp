@@ -65,7 +65,7 @@ void Bind(int channel, int emote)
     auto* actions = reinterpret_cast<ModelAnimationAction*>(model->Actions);
     ModelAnimationAction& a = actions[s_first + channel];
     memset(&a, 0, sizeof(a));
-    a.FrameCount = (std::int16_t)e.frames;
+    a.FrameCount = (short)e.frames;
     a.LockPositions = 0;
     memcpy(&a.Unknown0[4], &e.speed, sizeof(e.speed));
     auto* bones = reinterpret_cast<ModelAnimationBone*>(model->Bones);
@@ -505,7 +505,7 @@ void __cdecl Model_LoadPlayerAndItemMeshes(void)
     RenderDerivedState_Cancel();Skinning::Invalidate();
     ResourceTables::ResetModels();
     ModelMemoryPool=ResourceTables::ModelBase();
-    ModelsBase = reinterpret_cast<std::uintptr_t>(ModelMemoryPool);
+    ModelsBase = reinterpret_cast<uintptr_t>(ModelMemoryPool);
 
     // ── Korean-locale SMD animations (skipped in compressed-asset mode) ──────
     if (g_tex_ext_mode == '\0') {

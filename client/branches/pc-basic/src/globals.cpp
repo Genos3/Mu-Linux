@@ -447,8 +447,8 @@ BYTE*    HashKeysAlloc  = nullptr;
 DWORD    ErrorReportCtx  = 0;
 DWORD    LocaleStringPtr  = 0;
 DWORD    ServerAddressStr  = 0;
-std::uintptr_t ItemAttrTableBase = 0; // Reserva de atributos primarios de items.
-std::uintptr_t EntityArrayAlloc = 0;
+uintptr_t ItemAttrTableBase = 0; // Reserva de atributos primarios de items.
+uintptr_t EntityArrayAlloc = 0;
 int      RandomTable[100] = {};   // RandomTable — lo siembra WinMain
 BYTE*    ChatHistoryWidget  = nullptr;  // objeto del historial de chat
 BYTE*    WhisperChatWidget  = nullptr;  // objeto de susurros
@@ -563,7 +563,7 @@ DWORD    FpsWindowFrameCount  = 0;
 // BMD_Animation (0x440060 L157-166: `(char *)&unk_5826E18 + 16 * boneIdx`).
 // MAX_BONES = 200, igual que g_BoneScratch → 200 x 16 bytes (paso de 16 por hueso).
 char     BoneQuaternionScratch[200 * 0x10] = {0};
-std::uintptr_t ModelsBase = 0; // Base de Models, sin truncar la dirección.
+uintptr_t ModelsBase = 0; // Base de Models, sin truncar la dirección.
 void*    ModelMemoryPool  = nullptr;  // model memory pool
 
 // BMD bounding-box scratch arrays (BMD_CreateBoundingBox)
@@ -617,7 +617,7 @@ char     g_BoneScratch[200 * 0x30] = {0};   // = 0x2580 (BoneTransform[200][3][4
 // acceden por macros (ver globals.h).
 char     CharSelPreviewEntity[0x580] = {0};
 char     ClassNameTable[9000] = {};  // class name table (stride 300, 30 slots) — símbolo aparte
-std::uintptr_t CharactersClient = 0; // IDA: CharactersClient (0x07ABF5D0)
+uintptr_t CharactersClient = 0; // IDA: CharactersClient (0x07ABF5D0)
 int      VisibleEntityCount  = 0;
 char    *Hero  = NULL; // IDA: Hero (0x07ABF5D8)
 DWORD    EntitySlotCount  = 0;
@@ -1179,7 +1179,7 @@ int      TextBold[30] = {};  // TextBold      - 30 slots, igual que lpString
 // LegacyClassNameA / LegacyClassInfoA / LegacyClassNameB / LegacyClassInfoB / LegacyClassNameC son
 // GlobalText[120] / [121] / [140] / [141] / [160] (ver el bloque de alias al final
 // de globals.h).
-std::uintptr_t ItemAttributeBase = 0; // Base de atributos primarios de items.
+uintptr_t ItemAttributeBase = 0; // Base de atributos primarios de items.
 // El backup de ItemAttributeBase está en Render/Render_Frame.cpp y no acá: junto a
 // ItemAttributeBase lo pisaba el mismo escritor (dos ints consecutivos).
 // IDA: FontHeight (0x07D78080) vive en CFont.
@@ -2216,7 +2216,7 @@ float  RingOrbitScaleZ  = 0.1113f;  // Ring_ComputeOrbit ring trig scale Z
 // Leida de 0x00559B78: 19 1a 1b 14 22 23 24 00.
 // Unico consumidor: MoveEffect (0x0046A3D1), que la lee en las DOS direcciones:
 // hacia adelante desde 0x559B78 y hacia ATRAS desde 0x559B7F
-//   IDA: Scalex = *((std::uint8_t *)&unk_559B7F - v227);
+//   IDA: Scalex = *((unsigned char *)&unk_559B7F - v227);
 // Por eso MoveEffectBufOff7 no es un array aparte sino un alias al offset 7 de esta
 // misma tabla (mismo patron que PrimaryTerrainLightG). Con dos arrays sueltos el indice
 // negativo leia fuera de rango.

@@ -108,7 +108,7 @@ bool Draw(unsigned key,float x,float y,const char* text,int count,int width,int 
             if (c>=atlas.glyphs.size()) continue;
             const auto& g=atlas.glyphs[c];
             if (g.w && g.h) {
-                const float gx=std::floor(s.raster[0]+penX)+g.left,gy=std::floor(s.raster[1]+penY)+g.bottom;
+                const float gx=floor(s.raster[0]+penX)+g.left,gy=floor(s.raster[1]+penY)+g.bottom;
                 const float u=float(g.x)/atlas.width,v=float(g.y)/atlas.height;
                 const float u1=float(g.x+g.w)/atlas.width,v1=float(g.y+g.h)/atlas.height;
                 BufferedDraw::TexCoord2f(u,v);BufferedDraw::Vertex3f(gx,gy,z);

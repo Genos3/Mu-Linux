@@ -9,22 +9,22 @@ namespace BmdFile {
 #pragma pack(push, 1)
 struct Header {
     char Signature[3];
-    std::uint8_t Version;
+    unsigned char Version;
     char Name[32];
-    std::int16_t MeshCount;
-    std::int16_t BoneCount;
-    std::int16_t ActionCount;
+    short MeshCount;
+    short BoneCount;
+    short ActionCount;
 };
 struct MeshHeader {
-    std::int16_t VertexCount, NormalCount, TexCoordCount, TriangleCount, TextureIndex;
+    short VertexCount, NormalCount, TexCoordCount, TriangleCount, TextureIndex;
 };
 struct ActionHeader {
-    std::int16_t FrameCount;
-    std::uint8_t LockPositions;
+    short FrameCount;
+    unsigned char LockPositions;
 };
 struct BoneHeader {
     char Name[32];
-    std::int16_t Parent;
+    short Parent;
 };
 #pragma pack(pop)
 static_assert(sizeof(Header) == 42 && offsetof(Header, Name) == 4);
@@ -37,5 +37,5 @@ static_assert(std::is_standard_layout_v<Header> && std::is_trivially_copyable_v<
 static_assert(std::is_standard_layout_v<MeshHeader> && std::is_trivially_copyable_v<MeshHeader>);
 static_assert(std::is_standard_layout_v<ActionHeader> && std::is_trivially_copyable_v<ActionHeader>);
 static_assert(std::is_standard_layout_v<BoneHeader> && std::is_trivially_copyable_v<BoneHeader>);
-inline constexpr std::size_t VectorBytes = 12, VertexBytes = 16, NormalBytes = 20, TexCoordBytes = 8, TriangleBytes = 64;
+inline constexpr size_t VectorBytes = 12, VertexBytes = 16, NormalBytes = 20, TexCoordBytes = 8, TriangleBytes = 64;
 }

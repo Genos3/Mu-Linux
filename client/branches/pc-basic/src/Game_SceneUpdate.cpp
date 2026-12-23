@@ -390,15 +390,15 @@ int Game_SceneUpdate(void)
     // the login scene nudges the three background characters into alternate
     // idle/gesture actions with a 1/128 chance each frame.
     {
-        std::uintptr_t e3 = CharactersClient + CHARACTER_STRIDE * 3;  // entity 3
+        uintptr_t e3 = CharactersClient + CHARACTER_STRIDE * 3;  // entity 3
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e3), 113);
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e3), 99);
 
-        std::uintptr_t e2 = CharactersClient + CHARACTER_STRIDE * 2;  // entity 2
+        uintptr_t e2 = CharactersClient + CHARACTER_STRIDE * 2;  // entity 2
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e2), 115);
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e2), 111);
 
-        std::uintptr_t e1 = CharactersClient + CHARACTER_STRIDE;  // entity 1
+        uintptr_t e1 = CharactersClient + CHARACTER_STRIDE;  // entity 1
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e1), 101);
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e1), 111);
     }

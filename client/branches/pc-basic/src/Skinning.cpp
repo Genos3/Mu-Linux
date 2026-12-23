@@ -10,23 +10,23 @@ namespace {
 const void* poseModel=nullptr;
 std::vector<float> palette;
 std::vector<Pose::Mesh> poseMeshes;
-std::size_t poseMeshCount=0;
+size_t poseMeshCount=0;
 float rotationScale=1,bodyScale=1,origin[3]{},direction[3]{},coefficients[3]{};
 unsigned long long revision=0;
 }
 void Invalidate() { poseModel=nullptr; }
 void Capture(const void* model,const float* bones,int boneCount,float rotation,float scale,
     const float* translation,const float* lightDirection,const float* lightCoefficients,
-    const Source* sources,std::size_t count) {
+    const Source* sources,size_t count) {
     Invalidate();if(!model || !bones || boneCount<=0) return;
-    palette.assign(bones,bones+std::size_t(boneCount)*12);rotationScale=rotation;bodyScale=scale;
+    palette.assign(bones,bones+size_t(boneCount)*12);rotationScale=rotation;bodyScale=scale;
     std::copy(translation,translation+3,origin);std::copy(lightDirection,lightDirection+3,direction);
     std::copy(lightCoefficients,lightCoefficients+3,coefficients);
     // DESVIACION: conservar capacidad por orden de malla entre objetos.
     // No liberar y recrear todos los vectores al cambiar de modelo.
     if(poseMeshes.size()<count) poseMeshes.resize(count);
     poseMeshCount=0;
-    for(std::size_t i=0;i<count;++i) { const auto& s=sources[i];
+    for(size_t i=0;i<count;++i) { const auto& s=sources[i];
         if(s.vertexCount<=0 || !s.vertices || !s.world || s.normalCount<0 || (s.normalCount && (!s.normals || !s.lighting))) continue;
         auto& m=poseMeshes[poseMeshCount++];m.key=s.key;
         m.vertices=s.vertices;m.normals=s.normals;m.vertexCount=s.vertexCount;m.normalCount=s.normalCount;
@@ -36,15 +36,15 @@ void Capture(const void* model,const float* bones,int boneCount,float rotation,f
     poseModel=model;++revision;
 }
 namespace Pose {
-int BoneOf(const unsigned char* base,int stride,int index) { short bone;std::memcpy(&bone,base+index*stride,2);return bone; }
+int BoneOf(const unsigned char* base,int stride,int index) { short bone;memcpy(&bone,base+index*stride,2);return bone; }
 const float* XyzOf(const unsigned char* base,int stride,int index) { return reinterpret_cast<const float*>(base+index*stride+4); }
 const Mesh* Find(const void* model,const void* key,const float* world,int positionCount) {
     if(!model || model!=poseModel) return nullptr;
-    for(std::size_t i=0;i<poseMeshCount;++i) if(poseMeshes[i].key==key) {
+    for(size_t i=0;i<poseMeshCount;++i) if(poseMeshes[i].key==key) {
         const auto& m=poseMeshes[i];
         // Las pasadas deformadas modifican BoneVertex después de la pose. Deben
         // usar esos datos CPU, nunca una pose previa aunque coincida el modelo.
-        if(positionCount!=m.vertexCount || std::memcmp(world,m.world.data(),m.world.size()*sizeof(float))) return nullptr;
+        if(positionCount!=m.vertexCount || memcmp(world,m.world.data(),m.world.size()*sizeof(float))) return nullptr;
         return &m;
     }
     return nullptr;

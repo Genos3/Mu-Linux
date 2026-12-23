@@ -23,55 +23,55 @@ inline unsigned TextCharacterBytes(const unsigned char* text)
 {
     if (!text || !*text) return 1;
     const std::string_view view(reinterpret_cast<const char*>(text));
-    const std::size_t next = TextEngine::NextCluster(view, 0);
+    const size_t next = TextEngine::NextCluster(view, 0);
     return next ? unsigned(next) : 1u;
 }
 
 
 // Adaptadores CRT acotados. Windows conserva la CRT nativa; POSIX mantiene
 // NUL y retornos (-1 para formato truncado, ERANGE para copia sin espacio).
-constexpr std::size_t TruncateText = static_cast<std::size_t>(-1);
-inline int TextCopySecure(char* out, std::size_t capacity, const char* input, std::size_t count)
+constexpr size_t TruncateText = static_cast<size_t>(-1);
+inline int TextCopySecure(char* out, size_t capacity, const char* input, size_t count)
 {
 #ifdef _WIN32
     return strncpy_s(out, capacity, input, count);
 #else
     if (!out || !capacity) return EINVAL;
     if (!input && count) { out[0] = 0; return EINVAL; }
-    std::size_t length = 0;
+    size_t length = 0;
     while (length < count && input && input[length]) ++length;
     if (length >= capacity) {
         if (count != TruncateText) { out[0] = 0; return ERANGE; }
-        std::memcpy(out, input, capacity - 1); out[capacity - 1] = 0;
+        memcpy(out, input, capacity - 1); out[capacity - 1] = 0;
         return 80; // STRUNCATE de la CRT de Windows.
     }
-    if (length) std::memcpy(out, input, length);
+    if (length) memcpy(out, input, length);
     out[length] = 0; return 0;
 #endif
 }
-template<std::size_t N>
-inline int TextCopySecure(char (&out)[N], const char* input, std::size_t count)
+template<size_t N>
+inline int TextCopySecure(char (&out)[N], const char* input, size_t count)
 { return TextCopySecure(out, N, input, count); }
-inline int TextCopySecure(char* out, std::size_t capacity, const char* input)
+inline int TextCopySecure(char* out, size_t capacity, const char* input)
 {
 #ifdef _WIN32
     return strcpy_s(out, capacity, input);
 #else
     if (!input) { if (out && capacity) out[0] = 0; return EINVAL; }
-    return TextCopySecure(out, capacity, input, std::strlen(input));
+    return TextCopySecure(out, capacity, input, strlen(input));
 #endif
 }
-template<std::size_t N>
+template<size_t N>
 inline int TextCopySecure(char (&out)[N], const char* input)
 { return TextCopySecure(out, N, input); }
-inline int TextConcatSecure(char* out, std::size_t capacity, const char* input)
+inline int TextConcatSecure(char* out, size_t capacity, const char* input)
 {
 #ifdef _WIN32
     return strcat_s(out, capacity, input);
 #else
     if (!out || !capacity) return EINVAL;
     if (!input) { out[0] = 0; return EINVAL; }
-    std::size_t used = 0;
+    size_t used = 0;
     while (used < capacity && out[used]) ++used;
     if (used == capacity) { out[0] = 0; return EINVAL; }
     const int result = TextCopySecure(out + used, capacity - used, input);
@@ -79,7 +79,7 @@ inline int TextConcatSecure(char* out, std::size_t capacity, const char* input)
     return result;
 #endif
 }
-inline int TextVFormatTruncated(char* out, std::size_t capacity, std::size_t count,
+inline int TextVFormatTruncated(char* out, size_t capacity, size_t count,
                                const char* format, va_list args)
 {
 #ifdef _WIN32
@@ -89,38 +89,38 @@ inline int TextVFormatTruncated(char* out, std::size_t capacity, std::size_t cou
     const auto limit = count == TruncateText ? capacity : (std::min)(capacity, count + 1);
     const int written = std::vsnprintf(out, limit, format, args);
     if (written < 0) { out[0] = 0; return -1; }
-    if (static_cast<std::size_t>(written) >= limit) {
+    if (static_cast<size_t>(written) >= limit) {
         if (count != TruncateText && count >= capacity) out[0] = 0;
         return -1;
     }
     return written;
 #endif
 }
-inline int TextFormatTruncated(char* out, std::size_t capacity, std::size_t count,
+inline int TextFormatTruncated(char* out, size_t capacity, size_t count,
                               const char* format, ...)
 {
     va_list args; va_start(args, format);
     const int result = TextVFormatTruncated(out, capacity, count, format, args);
     va_end(args); return result;
 }
-template<std::size_t N, class... Args>
-inline int TextFormatTruncated(char (&out)[N], std::size_t count, const char* format, Args... args)
+template<size_t N, class... Args>
+inline int TextFormatTruncated(char (&out)[N], size_t count, const char* format, Args... args)
 { return TextFormatTruncated(out, N, count, format, args...); }
 template<class... Args>
-inline int TextFormatSecure(char* out, std::size_t capacity, const char* format, Args... args)
+inline int TextFormatSecure(char* out, size_t capacity, const char* format, Args... args)
 {
 #ifdef _WIN32
     return sprintf_s(out, capacity, format, args...);
 #else
     if (!out || !capacity || !format) { if (out && capacity) out[0] = 0; return -1; }
-    const int result = std::snprintf(out, capacity, format, args...);
-    if (result < 0 || static_cast<std::size_t>(result) >= capacity) {
+    const int result = snprintf(out, capacity, format, args...);
+    if (result < 0 || static_cast<size_t>(result) >= capacity) {
         out[0] = 0; return -1;
     }
     return result;
 #endif
 }
-template<std::size_t N, class... Args>
+template<size_t N, class... Args>
 inline int TextFormatSecure(char (&out)[N], const char* format, Args... args)
 { return TextFormatSecure(out, N, format, args...); }
 
@@ -132,7 +132,7 @@ inline int TextCompareIgnoreCase(const char* left, const char* right)
     return strcasecmp(left, right);
 #endif
 }
-inline int TextCompareIgnoreCaseN(const char* left, const char* right, std::size_t count)
+inline int TextCompareIgnoreCaseN(const char* left, const char* right, size_t count)
 {
 #ifdef _WIN32
     return _strnicmp(left, right, count);
@@ -145,7 +145,7 @@ inline int TextCompareIgnoreCaseN(const char* left, const char* right, std::size
 // Los textos del cliente caben en int (buffers y longitudes de protocolo x86).
 inline int TextLength(const char* text)
 {
-    return text ? static_cast<int>(std::strlen(text)) : 0;
+    return text ? static_cast<int>(strlen(text)) : 0;
 }
 // Capacidad incluye NUL. Como lstrcpynA, no rellena el resto del buffer.
 // Origen/destino deben apuntar a memoria válida y no solaparse.
@@ -163,15 +163,15 @@ inline char* TextCopy(char* destination, const char* source, int capacity)
 }
 // Capacidad explícita: conserva el retorno destino para concatenaciones válidas.
 // En desborde no escribe y devuelve nullptr; los callers actuales caben por diseño.
-inline char* TextConcat(char* destination, std::size_t capacity, const char* source)
+inline char* TextConcat(char* destination, size_t capacity, const char* source)
 {
     if (!destination || !source) return nullptr;
-    std::size_t used = 0;
+    size_t used = 0;
     while (used < capacity && destination[used]) ++used;
     if (used == capacity) return nullptr;
-    const std::size_t extra = std::strlen(source);
+    const size_t extra = strlen(source);
     if (extra >= capacity - used) return nullptr;
-    std::memcpy(destination + used, source, extra + 1);
+    memcpy(destination + used, source, extra + 1);
     return destination;
 }
 // Contrato wsprintfA del cliente: máximo 1024 bytes escritos más NUL.
@@ -216,7 +216,7 @@ inline int TextVFormat(char* destination, const char* format, va_list input)
                 text = va_arg(args, const char*);
                 if (!text) text = "(null)";
             }
-            int length = conversion == 'c' ? 1 : static_cast<int>(std::strlen(text));
+            int length = conversion == 'c' ? 1 : static_cast<int>(strlen(text));
             if (precision >= 0 && conversion == 's') length = (std::min)(length, precision);
             if (!left) for (int i = length; i < width && written < 1024; ++i) emit(' ');
             for (int i = 0; i < length && written < 1024; ++i) emit(text[i]);
@@ -228,17 +228,17 @@ inline int TextVFormat(char* destination, const char* format, va_list input)
             if (left) *out++ = '-';
             if (alternate) *out++ = '#';
             if (zero || conversion == 'p') *out++ = '0';
-            out += std::snprintf(out, 32, "%d", conversion == 'p' ? 8 : width);
-            if (precision >= 0) out += std::snprintf(out, 20, ".%d", (std::max)(1, precision));
+            out += snprintf(out, 32, "%d", conversion == 'p' ? 8 : width);
+            if (precision >= 0) out += snprintf(out, 20, ".%d", (std::max)(1, precision));
             *out++ = 'l'; *out++ = 'l';
             *out++ = conversion == 'p' ? 'X' : conversion; *out = 0;
             if (conversion == 'd' || conversion == 'i') {
                 const auto number = wideInteger ? va_arg(args, long long) : va_arg(args, int);
-                std::snprintf(value, sizeof(value), spec, number);
+                snprintf(value, sizeof(value), spec, number);
             } else {
                 const auto number = wideInteger ? va_arg(args, unsigned long long) :
                     static_cast<unsigned long long>(va_arg(args, unsigned int));
-                std::snprintf(value, sizeof(value), spec, number);
+                snprintf(value, sizeof(value), spec, number);
                 // wsprintfA conserva el prefijo hexadecimal también para cero.
                 if (alternate && number == 0 && (conversion == 'x' || conversion == 'X')) {
                     const int digits = (std::max)(1, precision);

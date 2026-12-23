@@ -7,21 +7,21 @@
 // IDA: CreatePoint 0x004792C0, MovePoints y RenderPoints 0x00479330.
 // El pool no contiene punteros: conserva el mismo contrato en x86 y x64.
 struct DamagePoint {
-    std::uint8_t Active;
-    std::uint8_t Reserved001[3];
-    std::int32_t Value;
-    std::uint8_t Reserved008[4];
+    unsigned char Active;
+    unsigned char Reserved001[3];
+    int Value;
+    unsigned char Reserved008[4];
     float Scale;
     float Position[3];
     float Color[3];
-    std::uint8_t Reserved028[16];
-    std::int32_t Delay;
-    std::uint8_t Reserved03C[12];
+    unsigned char Reserved028[16];
+    int Delay;
+    unsigned char Reserved03C[12];
     float LifeTime;
-    std::uint8_t Reserved04C[36];
+    unsigned char Reserved04C[36];
 };
 
-constexpr std::size_t kDamagePointCount = 100;
+constexpr size_t kDamagePointCount = 100;
 static_assert(sizeof(void*) == 4 || sizeof(void*) == 8, "Arquitectura de punteros admitida");
 static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559, "Float IEEE de32 bits");
 static_assert(std::is_standard_layout<DamagePoint>::value, "Layout estandar de numeros de dano");

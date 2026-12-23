@@ -752,7 +752,7 @@ void __cdecl Player_ProcessInput(void)
                     // binario: sin ella el walker nunca se apaga.
                     AsCharacter(ent)->Movement = 0;
                     SetPlayerStop(AsCharacter(ent));
-                    // IDA L401: `dword_7E11DBC = (std::int64_t)*(float *)(v0 + 36);`
+                    // IDA L401: `dword_7E11DBC = (long long)*(float *)(v0 + 36);`
                     // — es el FACING del héroe, no un timestamp.
                     FacingAngle = (int)AsCharacter(ent)->Object.Angle[2];
                     MoveStepCounter = 0;
@@ -1400,8 +1400,8 @@ void __cdecl Player_ProcessInput(void)
             if (mountOk && tgtEntityPtr != 0) {
                 // TargetX/TargetY salen de la POSICION DEL OBJETO, no del tile bajo el
                 // cursor.  IDA L1138:
-                //     TargetX = (std::int64_t)(o->Position[0] * 0.01);
-                //     TargetY = (std::int64_t)(o->Position[1] * 0.01);
+                //     TargetX = (long long)(o->Position[0] * 0.01);
+                //     TargetY = (long long)(o->Position[1] * 0.01);
                 TargetX = (DWORD)(int)(*(float*)(tgtEntityPtr + 0x10) * 0.01f);
                 TargetY = (DWORD)(int)(*(float*)(tgtEntityPtr + 0x14) * 0.01f);
 
@@ -1658,8 +1658,8 @@ end_tick:
 
     // ── HeroTile: atributo de terreno bajo el HÉROE ───────────────────────────
     // IDA Player_InputTick L570-582:
-    //     v227 = (std::int64_t)*(float *)(Hero + 16) / 100
-    //          + (((std::int64_t)*(float *)(Hero + 20) / 100) << 8);
+    //     v227 = (long long)*(float *)(Hero + 16) / 100
+    //          + (((long long)*(float *)(Hero + 20) / 100) << 8);
     //     clamp [0, 0xFFFF]
     //     HeroTile = TerrainMappingLayer1[v227];
     //

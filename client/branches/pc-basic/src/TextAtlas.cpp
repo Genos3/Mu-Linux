@@ -109,7 +109,7 @@ void Draw(const TextEngine::ShapedText& text, float x, float baseline,
     }
     Gfx::Enable(Gfx::Cap::Texture2D);
     Gfx::TexEnvMode(Gfx::TexEnv::Modulate);
-    const float originX = std::floor(x), originY = std::floor(baseline);
+    const float originX = floor(x), originY = floor(baseline);
     // Contorno o sombra: el mismo texto en negro corrido de a un píxel, debajo
     // del color. El alfa es el del texto, así no se ve más fuerte que él.
     // (y va hacia arriba: la sombra cae a y - 1.)

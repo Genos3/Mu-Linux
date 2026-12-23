@@ -57,7 +57,7 @@ extern "C" { void DbgLogPublic(const char* msg); }
 void __cdecl Alpha(OBJECT* object)
 
 {
-  const std::uintptr_t param_1 = reinterpret_cast<std::uintptr_t>(object);
+  const uintptr_t param_1 = reinterpret_cast<uintptr_t>(object);
   float fVar1;
 
   if (*(char *)&((OBJECT*)(uintptr_t)(param_1))->AlphaEnable == '\0') {
@@ -134,10 +134,10 @@ void __cdecl Particle_PathUpdate(OBJECT* object, int param_2, const void* table,
     if (0 < iVar8) {
       fVar1 = *(float *)(param_1 + 0x10);
       fVar2 = *(float *)(param_1 + 0x14);
-      lVar9 = (longlong)(*(float *)(param_1 + 0xd8));   // IDA sub_43E680: (std::int64_t)*(float*)(a1+216)
+      lVar9 = (longlong)(*(float *)(param_1 + 0xd8));   // IDA sub_43E680: (long long)*(float*)(a1+216)
       iVar7 = (int)lVar9;
       iVar8 = Math_GetAngleFromPoints(fVar1,fVar2,fVar3 / (float)iVar8 + fVar1,fVar5 / (float)iVar8 + fVar2);
-      lVar9 = (longlong)(*(float *)(param_1 + 0x24));   // IDA sub_43E680: (std::int64_t)*(float*)(a1+36)
+      lVar9 = (longlong)(*(float *)(param_1 + 0x24));   // IDA sub_43E680: (long long)*(float*)(a1+36)
       iVar7 = Angle_Clamp((int)lVar9,iVar8,iVar7);
       *(float *)(param_1 + 0x24) = (float)iVar7;
       return;
@@ -1722,7 +1722,7 @@ void __cdecl Particle_RenderAll(void)
         case 1265: {
             // IDA repeats EnableAlphaBlend for type 1265.
             GL_SetBlendAdditive();
-            float v24 = (float)(((std::int64_t)WorldTime) % 3600) * 0.1f;
+            float v24 = (float)(((long long)WorldTime) % 3600) * 0.1f;
             float v5 = 1.0f;
             float v0val = 0.0f;
             if (variant == 2) {
@@ -2127,8 +2127,8 @@ int __cdecl Particle_Spawn(int param_1, float *param_2, float *param_3, float *p
             *(float *)(pcVar11 + 0x0c) = (float)(int)(uVar8 + 0x30) * 0.01f;
             iVar7 = _rand();
             *pfVar2 = (float)(iVar7 % 0x168);
-            // IDA: `*((float *)v8 + 16) = (float)((std::int64_t)WorldTime % 360);`
-            *(float *)(pcVar11 + 0x40) = (float)(int)((std::int64_t)WorldTime % 360);
+            // IDA: `*((float *)v8 + 16) = (float)((long long)WorldTime % 360);`
+            *(float *)(pcVar11 + 0x40) = (float)(int)((long long)WorldTime % 360);
             return iVar6;
         case 1: case 3: case 11:
             InitializeFireParticle(pcVar11, ParticleFires[param_5 == 1 ? 0 : (param_5 == 3 ? 1 : 2)]);

@@ -11,7 +11,7 @@ struct CasterVertex { float position[3], uv[2]; };
 // (depth test y escritura de profundidad, sin mezcla aditiva).
 bool Capturing();
 // Triángulos en el espacio del modelView actual; se pasan al mundo al guardar.
-void Capture(const CasterVertex* triangles, std::size_t count);
+void Capture(const CasterVertex* triangles, size_t count);
 // Envío de BufferedDraw con la numeración de primitivas de OpenGL 1.1.
-void CaptureImmediate(unsigned mode, const BufferedDraw::Vertex* vertices, std::size_t count);
+void CaptureImmediate(unsigned mode, const BufferedDraw::Vertex* vertices, size_t count);
 }

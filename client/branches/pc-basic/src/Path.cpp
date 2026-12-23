@@ -964,7 +964,7 @@ PATH_FindPath(PathContext *ctx, int param_1, float param_2, int param_3, int par
     }
     else {
       // Circle pre-mark mode
-      lVar14 = (longlong)param_7;   // IDA sub_43F500: v15 = (std::int64_t)a8  (radio del circle pre-mark)
+      lVar14 = (longlong)param_7;   // IDA sub_43F500: v15 = (long long)a8  (radio del circle pre-mark)
       local_24 = (int)lVar14;
       uVar8 = -local_24;
       if (-local_24 == local_24 || (int)uVar8 < local_24) {

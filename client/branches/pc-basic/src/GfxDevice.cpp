@@ -94,7 +94,7 @@ float MaxAnisotropy() {
     GLint count=0;glGetIntegerv(GL_NUM_EXTENSIONS,&count);
     for (GLint i=0;i<count;++i) {
         const char* name=reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS,GLuint(i)));
-        if (name && (!std::strcmp(name,"GL_EXT_texture_filter_anisotropic") || !std::strcmp(name,"GL_ARB_texture_filter_anisotropic"))) {
+        if (name && (!strcmp(name,"GL_EXT_texture_filter_anisotropic") || !strcmp(name,"GL_ARB_texture_filter_anisotropic"))) {
             glGetFloatv(0x84FF,&value); // GL_MAX_TEXTURE_MAX_ANISOTROPY
             value=std::min(value,16.f);
             break;
@@ -108,7 +108,7 @@ void Reset() {
         if (const GLenum device = DeviceCap(static_cast<Cap>(i))) { if (RenderState::Get().caps[i]) glEnable(device); else glDisable(device); }
     glBlendFunc(GL_ONE, GL_ZERO);glDepthFunc(GL_LESS);glDepthMask(GL_TRUE);glBindTexture(GL_TEXTURE_2D, 0);
     GLint viewport[4]{};glGetIntegerv(GL_VIEWPORT, viewport);
-    std::memcpy(RenderState::Mutable().viewport, viewport, sizeof(viewport));
+    memcpy(RenderState::Mutable().viewport, viewport, sizeof(viewport));
 }
 void ApplyCap(Cap cap, bool on) {
     if (const GLenum device = DeviceCap(cap)) { if (on) glEnable(device); else glDisable(device); }

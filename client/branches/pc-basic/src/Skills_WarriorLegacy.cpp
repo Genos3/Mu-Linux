@@ -90,7 +90,7 @@ static void Warrior_CollectMultiTargets(const float* centre, float radius,
         if (!AsCharacter(candidate)->Object.Live || !AsCharacter(candidate)->Object.Visible || candidate == (BYTE*)(uintptr_t)Hero || AsCharacter(candidate)->Dead)
             continue;
 
-        const int key = *(short *)&AsCharacter(candidate)->Key; // IDA: *(std::int16_t *)(v9 + 456)
+        const int key = *(short *)&AsCharacter(candidate)->Key; // IDA: *(short *)(v9 + 456)
         const BYTE type = AsCharacter(candidate)->Object.Kind; // IDA: v10 = *(_BYTE *)(v9 + 112)
         if (type != 2 && (type != 1 || key != relationKey))
             continue;
@@ -136,7 +136,7 @@ static void Warrior_SendMultiSkill(BYTE skill, const float* centre, BYTE serial,
 //   selectedSlot = SelectedSkillSlot (0x07D7809C, el slot que siembra Attack)
 //   targetIdx    = MovementSkillTarget (0x07D780A0)
 //   targetEntity = CharactersClient + 916 * MovementSkillTarget
-//   targetKey    = v285   (*(std::int16_t *)(targetEntity + 476))
+//   targetKey    = v285   (*(short *)(targetEntity + 476))
 //   centre       = Angle[3] (L624-642, el centro desplazado 120u del multiataque)
 //   keys/count   = &v285 / SkillIndex (el par que llena sub_45FDB0)
 //   serial       = *(BYTE *)(CharacterMachine + 1408)  ->  o+136
@@ -234,7 +234,7 @@ void __cdecl Combat_UseWarriorSkill(intptr_t c /* IDA: c */, intptr_t o /* IDA: 
             // mundo del objetivo (c+788/792) que usaba el port.
             const BYTE tileX = (BYTE)*(DWORD *)&AsCharacter(c)->PositionX;   // IDA: *(_DWORD *)v39
             const BYTE tileY = (BYTE)*(DWORD *)&AsCharacter(c)->PositionY;   // IDA: LOBYTE(x2), v38
-            // IDA L818: v50 = (std::int64_t)(*(float *)(o + 36) * 0.71111113) — el mismo
+            // IDA L818: v50 = (long long)(*(float *)(o + 36) * 0.71111113) — el mismo
             // paso de 256/360 que usan el resto de los constructores C3:1E del port.
             // El port aplicaba aca el empaquetado de 8 direcciones (16*(a&7)), que
             // en el binario solo se usa para el paquete de movimiento 0x10.
@@ -443,11 +443,11 @@ void __cdecl Entity_TeleportAnim(float* world_pos, float entity_id, float* dst_p
         RenderSnapshots_NewDamagePoint(i);
         point.Active = 1;
         // El wrapper conserva Value como bits, no como conversión numérica.
-        std::memcpy(&point.Value, &entity_id, sizeof(point.Value));
+        memcpy(&point.Value, &entity_id, sizeof(point.Value));
         point.Position[0] = world_pos[0];
         point.Position[1] = world_pos[1];
         point.Position[2] = world_pos[2] + TeleportZOffset;
-        std::memcpy(point.Color, dst_pos, sizeof(point.Color));
+        memcpy(point.Color, dst_pos, sizeof(point.Color));
         point.Scale = param_4;
         point.Delay = 0;
         point.LifeTime = 10.0f;

@@ -348,8 +348,8 @@ extern BYTE*   HashKeysAlloc;  // DAT_055c9bec
 extern DWORD   ErrorReportCtx;  // DAT_055c9bf0
 extern DWORD   LocaleStringPtr;  // DAT_055c9d00
 extern DWORD   ServerAddressStr;  // DAT_055c9e04
-extern std::uintptr_t ItemAttrTableBase; // Reserva de la tabla primaria de atributos de items.  // DAT_055c9e44
-extern std::uintptr_t EntityArrayAlloc;  // DAT_055c9e48
+extern uintptr_t ItemAttrTableBase; // Reserva de la tabla primaria de atributos de items.  // DAT_055c9e44
+extern uintptr_t EntityArrayAlloc;  // DAT_055c9e48
 // RandomTable @ 0x055C9E58 — 100 enteros (`rand() % 360`) que siembra WinMain
 // (0x41E8A0 L522-525).  Sólo lo usa Entity_Render (0x5038E0) para repartir en
 // círculo las monedas del montón de Zen del suelo.
@@ -505,7 +505,7 @@ extern char    ClassNameTable[];  // class name table (stride 300, 30 slots)  //
 #define PreviewBodyOriginX (*(float*)(CharSelPreviewEntity + 0x574))  // preview entity field (BodyOrigin x)  // _DAT_07abf5c4
 #define PreviewBodyOriginY (*(float*)(CharSelPreviewEntity + 0x578))  // preview entity field (BodyOrigin y)  // _DAT_07abf5c8
 #define PreviewBodyOriginZ (*(float*)(CharSelPreviewEntity + 0x57c))  // preview entity field (BodyOrigin z)  // _DAT_07abf5cc
-extern std::uintptr_t CharactersClient; // IDA: CharactersClient (0x07ABF5D0)  // DAT_07abf5d0
+extern uintptr_t CharactersClient; // IDA: CharactersClient (0x07ABF5D0)  // DAT_07abf5d0
 extern int     VisibleEntityCount;   // visible entity counter (reset each frame)  // DAT_07abf5d4
 extern char   *Hero; // IDA: Hero (0x07ABF5D8)  // DAT_07abf5d8
 extern DWORD   EntitySlotCount;  // DAT_07abf5dc
@@ -1037,7 +1037,7 @@ extern DWORD   RandomTimeSeed;  // DAT_083bbb74
 // ── Named pipe handle (0x00563b58) ────────────────────────────────────────────
 
 // ── Model data table (0x05828d58, stride 0xbc per entity_type) ────────────────
-extern std::uintptr_t ModelsBase; // Base de Models; los desplazamientos siguen expresados en bytes.  // DAT_05828d58
+extern uintptr_t ModelsBase; // Base de Models; los desplazamientos siguen expresados en bytes.  // DAT_05828d58
 extern void*   ModelMemoryPool;   // model memory pool base (allocated once in Model_LoadItems)  // DAT_06f42a58
 // BoneVertex pool (see globals.cpp). Backed by g_BoneVertexBuf.
 // BoneVertBufBase = base del slot 0; &BoneVertBufBase es DWORD*, así que el código existente
@@ -1134,7 +1134,7 @@ extern int     TextBold[30];    // TextBold      @0x07EA7B10 - negrita por linea
 // extern char    LegacyClassNameB;        // class name table B (first entry base)   // -> alias a GlobalText, ver el final del archivo
 // extern char    LegacyClassInfoB;        // class info list B (stride 300, limit 0x7d358a4)   // -> alias a GlobalText, ver el final del archivo
 // extern char    LegacyClassNameC;        // class name / info buffer C   // -> alias a GlobalText, ver el final del archivo
-extern "C" std::uintptr_t ItemAttributeBase; // Base desplazada de atributos de items, filas de 64 bytes.  // DAT_07d78068
+extern "C" uintptr_t ItemAttributeBase; // Base desplazada de atributos de items, filas de 64 bytes.  // DAT_07d78068
 // ── Posición del item que se está arrastrando ───────────────────────────────
 // En IDA esto vive en `Inventory[32].Type` (el pool de shop/trade-in,
 // slot 32, campo Type en offset 0) — lo usan sub_47D410 (preview de stats) y el
@@ -1150,9 +1150,9 @@ extern "C" BYTE Inventory[];  // player inventory item pool (stride 0x44 per ite
 
 // Base de la tabla ItemAttribute.  Devuelve 0 si todavia no se cargo, para
 // que los callers no computen attrBase = type*0x40 + basura.
-static __forceinline std::uintptr_t ItemAttribute_Base(void) {
-    const std::uintptr_t p = ItemAttributeBase;
-    const std::uintptr_t allocation = ItemAttrTableBase;
+static __forceinline uintptr_t ItemAttribute_Base(void) {
+    const uintptr_t p = ItemAttributeBase;
+    const uintptr_t allocation = ItemAttrTableBase;
     // Reserva: (ITEM_MAX_EX + 0x400) filas de 64 bytes, con base
     // desplazada hasta 0x3ff filas. No asumir un mapa virtual de Windows.
     if (!allocation || p < allocation || p - allocation > 0x400u * 64u ||

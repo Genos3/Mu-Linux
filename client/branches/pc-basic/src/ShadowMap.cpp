@@ -14,7 +14,7 @@ extern "C" void DbgLogPublic(const char*);
 
 namespace ShadowMapGL {
 namespace {
-struct Batch { GLuint texture; bool textured; std::size_t first, count; };
+struct Batch { GLuint texture; bool textured; size_t first, count; };
 bool scene = false, casting = true, failed = false;
 float strength = 0.5f;
 // Niebla por profundidad: modo (0 nada, 1 bruma, 2 agua), color, densidad, inicio.
@@ -193,7 +193,7 @@ bool EnsureDepth(int width, int height) {
         glGetFramebufferAttachmentParameteriv(GL_READ_FRAMEBUFFER, GL_DEPTH, GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE, &depthBits);
         glGetFramebufferAttachmentParameteriv(GL_READ_FRAMEBUFFER, GL_STENCIL, GL_FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE, &stencilBits);
         depthFormat = stencilBits ? GL_DEPTH24_STENCIL8 : depthBits >= 32 ? GL_DEPTH_COMPONENT32 : depthBits >= 24 ? GL_DEPTH_COMPONENT24 : GL_DEPTH_COMPONENT16;
-        char line[96]; std::snprintf(line, sizeof(line), "Sombras (OpenGL): profundidad de la ventana %d bits, stencil %d", depthBits, stencilBits);
+        char line[96]; snprintf(line, sizeof(line), "Sombras (OpenGL): profundidad de la ventana %d bits, stencil %d", depthBits, stencilBits);
         DbgLogPublic(line);
     }
     if (depthTexture && depthWidth == width && depthHeight == height) return true;
@@ -340,7 +340,7 @@ bool Capturing() {
     const bool additive = s.caps[RenderState::CapIndex(Gfx::Cap::Blend)] && s.blendDestination == Gfx::Factor::One;
     return s.caps[RenderState::CapIndex(Gfx::Cap::DepthTest)] && s.depthWrite && !additive;
 }
-void Capture(const CasterVertex* triangles, std::size_t count) {
+void Capture(const CasterVertex* triangles, size_t count) {
     if (!count) return;
     if (matrixRevision != RenderState::MatrixRevision()) {
         ShadowLight::Multiply(inverseView, RenderState::Top(Gfx::Matrix::ModelView), toWorld);
@@ -349,10 +349,10 @@ void Capture(const CasterVertex* triangles, std::size_t count) {
     const auto& s = RenderState::Get();
     const bool textured = s.caps[RenderState::CapIndex(Gfx::Cap::Texture2D)];
     const GLuint texture = textured ? GLuint(s.texture) : 0u;
-    const std::size_t first = casters.size();
+    const size_t first = casters.size();
     casters.resize(first + count);
     const float* m = toWorld;
-    for (std::size_t i = 0; i < count; ++i) {
+    for (size_t i = 0; i < count; ++i) {
         const float* p = triangles[i].position;
         CasterVertex& v = casters[first + i];
         v.position[0] = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12];
@@ -364,21 +364,21 @@ void Capture(const CasterVertex* triangles, std::size_t count) {
         batches.back().first + batches.back().count == first) batches.back().count += count;
     else batches.push_back({texture, textured, first, count});
 }
-void CaptureImmediate(unsigned mode, const BufferedDraw::Vertex* vertices, std::size_t count) {
+void CaptureImmediate(unsigned mode, const BufferedDraw::Vertex* vertices, size_t count) {
     // Triángulos, strips, abanicos y quads (numeración de OpenGL 1.1).
     static std::vector<CasterVertex> triangles;
     triangles.clear();
-    auto corner = [&](std::size_t i) {
+    auto corner = [&](size_t i) {
         const auto& v = vertices[i];
         triangles.push_back({{v.position[0], v.position[1], v.position[2]}, {v.uv[0] / (v.uv[3] ? v.uv[3] : 1.0f), v.uv[1] / (v.uv[3] ? v.uv[3] : 1.0f)}});
     };
     // Lo que se dibuja semitransparente por su color no proyecta.
-    for (std::size_t i = 0; i < count; ++i) if (vertices[i].color[3] < 0.99f) return;
+    for (size_t i = 0; i < count; ++i) if (vertices[i].color[3] < 0.99f) return;
     switch (mode) {
-    case 4: for (std::size_t i = 0; i + 2 < count; i += 3) { corner(i); corner(i + 1); corner(i + 2); } break;
-    case 5: for (std::size_t i = 0; i + 2 < count; ++i) { corner(i); corner(i + 1); corner(i + 2); } break;
-    case 6: for (std::size_t i = 1; i + 1 < count; ++i) { corner(0); corner(i); corner(i + 1); } break;
-    case 7: for (std::size_t i = 0; i + 3 < count; i += 4) { corner(i); corner(i + 1); corner(i + 2); corner(i); corner(i + 2); corner(i + 3); } break;
+    case 4: for (size_t i = 0; i + 2 < count; i += 3) { corner(i); corner(i + 1); corner(i + 2); } break;
+    case 5: for (size_t i = 0; i + 2 < count; ++i) { corner(i); corner(i + 1); corner(i + 2); } break;
+    case 6: for (size_t i = 1; i + 1 < count; ++i) { corner(0); corner(i); corner(i + 1); } break;
+    case 7: for (size_t i = 0; i + 3 < count; i += 4) { corner(i); corner(i + 1); corner(i + 2); corner(i); corner(i + 2); corner(i + 3); } break;
     default: return;
     }
     Capture(triangles.data(), triangles.size());
@@ -396,7 +396,7 @@ void ShadowScene(bool begin, const float* focus, float shadowStrength) {
         ShadowLight::Multiply(RenderState::Top(Gfx::Matrix::Projection), RenderState::Top(Gfx::Matrix::ModelView), viewProj);
         if (!ShadowLight::Invert(viewProj, inverseViewProj)) return;
         ShadowLight::ViewProj(focus, light);
-        std::memcpy(viewport, RenderState::Get().viewport, sizeof(viewport));
+        memcpy(viewport, RenderState::Get().viewport, sizeof(viewport));
         strength = shadowStrength;
         fogMode = 0;
         casters.clear(); batches.clear();
@@ -413,6 +413,6 @@ void Atmosphere(int mode, const float* color, float density, float start) {
     using namespace ShadowMapGL;
     if (!scene) return;
     fogMode = mode; fogDensity = density; fogStart = start;
-    if (color) std::memcpy(fogColor, color, sizeof(fogColor));
+    if (color) memcpy(fogColor, color, sizeof(fogColor));
 }
 }

@@ -156,7 +156,7 @@ extern "C" void   __cdecl RenderTipText(int, int, const char*);
 
 // Aliases.  ItemAttribute already defined in HUD_Pass2 via a #define on
 // ItemAttributeBase — but #defines don't propagate across TUs.  Re-establish here.
-extern "C" std::uintptr_t ItemAttributeBase;
+extern "C" uintptr_t ItemAttributeBase;
 #define ItemAttribute            ((ITEM_ATTRIBUTE*)ItemAttributeBase)
 
 #define byte_7E11D6E             HudTextVisibleFlag

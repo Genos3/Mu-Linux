@@ -3,7 +3,7 @@
 namespace Platform {
 struct InitialClientSettings {
     char username[11]{};
-    std::uint32_t sound = 1, music = 0, resolution = 0, textOut = 0;
+    unsigned int sound = 1, music = 0, resolution = 0, textOut = 0;
 };
 class IClientSettings {
 public:

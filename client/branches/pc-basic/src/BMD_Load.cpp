@@ -101,7 +101,7 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
             operator_delete(Buffer);
             return;
         }
-        std::int32_t encSize;
+        int encSize;
         memcpy(&encSize, Buffer + 4, sizeof(encSize));
         if (encSize <= 0 || encSize > fileSize - 8) {
             char line[160];
@@ -201,7 +201,7 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
     model->Bones = static_cast<BYTE*>(operator_new(nB * sizeof(ModelAnimationBone)));
     model->Actions = static_cast<BYTE*>(operator_new(nA * sizeof(ModelAnimationAction)));
     model->Textures = static_cast<BYTE*>(operator_new(nM * 32));
-    model->IndexTexture = static_cast<short*>(operator_new(nM * sizeof(std::int16_t)));
+    model->IndexTexture = static_cast<short*>(operator_new(nM * sizeof(short)));
     int cursor = sizeof(BmdFile::Header);
 
     // Caras de archivo: 64 bytes; vista de ejecución: 36 bytes.
@@ -389,10 +389,10 @@ void __cdecl BMD__FindNearTriangle(void *pThis)
 void __cdecl BMD_CreateBoundingBox(BMD* model)
 {
     // IDA 0x00442E60: conservar centinelas, comparaciones y contador de 16 bits.
-    auto* counts = reinterpret_cast<std::uint16_t*>(BoneVertexCounts);
+    auto* counts = reinterpret_cast<unsigned short*>(BoneVertexCounts);
     float* maximum = BoneBBoxMax;
     float* minimum = BoneBBoxMin;
-    constexpr std::uint32_t lowerBits = 0xc61c3c00, upperBits = 0x461c3c00;
+    constexpr unsigned int lowerBits = 0xc61c3c00, upperBits = 0x461c3c00;
     for (int b = 0; b < model->NumBones; ++b) {
         counts[b] = 0;
         for (int axis = 0; axis < 3; ++axis) {

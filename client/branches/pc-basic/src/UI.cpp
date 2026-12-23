@@ -2156,7 +2156,7 @@ void __cdecl CutText(void *param_1_v, char* param_2, void *param_3_v, int param_
     char *param_3 = (char*)param_3_v;
     unsigned int uVar4 = 0, uVar3 = 0;
     const std::vector<unsigned char> breaks =
-        TextEngine::LineBreaks(std::string_view(param_1, param_4 > 0 ? (std::size_t)param_4 : 0));
+        TextEngine::LineBreaks(std::string_view(param_1, param_4 > 0 ? (size_t)param_4 : 0));
     if (param_4 > 0) {
         do {
             uVar3 = uVar4;
@@ -2379,8 +2379,8 @@ void __cdecl CUIRenderText_RenderText(HDC /*hdc_unused*/, int x, int y, const ch
     //     CUIRenderText::RenderText(g_pRenderText, iPos_x, iPos_y, ..., 640)
     // y ese 640 es el ancho del espacio de referencia. Quien convierte a pixel
     // es el subclass, `sub_410AF0` (L101-103):
-    //     sub_47F4C0((std::int64_t)(v22 * g_fScreenRate_x + (v15 << 8)),
-    //                (std::int64_t)(v24 * g_fScreenRate_y), Width, Height, ...);
+    //     sub_47F4C0((long long)(v22 * g_fScreenRate_x + (v15 << 8)),
+    //                (long long)(v24 * g_fScreenRate_y), Width, Height, ...);
     // o sea logico * escala = pixel. `sub_47F4C0` ya recibe TODO en pixeles y
     // por eso compara contra WindowWidth directamente.
     //
@@ -2737,7 +2737,7 @@ void __cdecl Item_ReturnPickedItem(void)
 {
     if ((int)ItemPickedFlag < 1) return;
 
-    const int type = (int)*(short*)PickedItemData;           // (std::int16_t)pPickedItem
+    const int type = (int)*(short*)PickedItemData;           // (short)pPickedItem
     const BYTE* attr = (const BYTE*)(uintptr_t)ItemAttributeBase + type * 0x40;
     const int w = attr[0x20];
     const int h = attr[0x21];
@@ -2874,20 +2874,20 @@ extern void ClearActionObject(void);
 int __cdecl SeparateTextIntoLines(const char *lpszText, char *lpszSeparated, int iMaxLine, int iLineSize) {
     if (!lpszText || !lpszSeparated || iMaxLine <= 0 || iLineSize <= 0) return 0;  // guard de port
 
-    const std::size_t width = (std::size_t)(iLineSize - 1);
-    std::size_t rewind = (std::size_t)(iLineSize / 2);
+    const size_t width = (size_t)(iLineSize - 1);
+    size_t rewind = (size_t)(iLineSize / 2);
     if (rewind > 10) rewind = 10;
 
     std::string_view rest(lpszText);
     int iLine = 0;
     while (true) {
-        char *pDst = lpszSeparated + (std::size_t)iLine * (std::size_t)iLineSize;
-        std::size_t take = TextEngine::FitLineBreak(rest, width);
+        char *pDst = lpszSeparated + (size_t)iLine * (size_t)iLineSize;
+        size_t take = TextEngine::FitLineBreak(rest, width);
         if (rest.size() > width && (take == 0 || width - take + 1 >= rewind))
             take = TextEngine::FitBytes(rest, width);
         if (take == 0 && !rest.empty())
             take = TextEngine::NextCluster(rest, 0);   // un cluster mas ancho que la linea
-        std::size_t copy = take < width ? take : width;
+        size_t copy = take < width ? take : width;
         while (copy > 0 && (rest[copy - 1] == '\n' || rest[copy - 1] == '\r')) --copy;
         memcpy(pDst, rest.data(), copy);
         pDst[copy] = 0;
@@ -4929,7 +4929,7 @@ void __cdecl UI_OpenWindow(char* title, int mode) {
 // IDA: FindHotKey @ 0x004B1170 — int __cdecl FindHotKey(int Skill)
 //   v17 = 0;                                        // <- valor por defecto
 //   v4  = 0;
-//   while ( *(std::uint8_t *)(CharacterAttribute + v4 + 87) != Skill )
+//   while ( *(unsigned char *)(CharacterAttribute + v4 + 87) != Skill )
 //     if ( ++v4 >= 20 ) goto LABEL_22;
 //   v17 = v4;
 // LABEL_22:
@@ -5310,7 +5310,7 @@ LAB_0051c13d:
         uVar10 = 0;
         cVar13 = '\0';
         ptVar12 = (LPSIZE)0x0;
-        lVar8 = (longlong)(*(float*)&local_dc + 12.0f);   // IDA RenderErrorMessage case 143: (std::int64_t)(Height + 12.0)
+        lVar8 = (longlong)(*(float*)&local_dc + 12.0f);   // IDA RenderErrorMessage case 143: (long long)(Height + 12.0)
         UI_RenderText(0x140 - ((uint)(local_e4.cx * 0x280) / gWindow.GetWidth() >> 1),(int)lVar8,pCVar6,
                      ptVar12,cVar13,uVar10);
         { float _fdc = *(float*)&local_dc + 85.0f; local_dc = *(unsigned int*)&_fdc; }
@@ -6192,7 +6192,7 @@ void __cdecl Font_RenderBitmapText(int a1, int a2, float Width, float Height, in
 #ifndef MU_SDL_FONTS
   { RenderProfile::TextScope profileText(RenderProfile::TextWork::Upload);
   Gfx::BindTexture(Bitmaps[0].TextureNumber);
-  Gfx::TexImage2D(Bitmaps[0].Components, (std::int64_t)Bitmaps[0].Width, (std::int64_t)Bitmaps[0].Height, Gfx::Format::RGBA, Bitmaps[0].Buffer);
+  Gfx::TexImage2D(Bitmaps[0].Components, (long long)Bitmaps[0].Width, (long long)Bitmaps[0].Height, Gfx::Format::RGBA, Bitmaps[0].Buffer);
   }
 #endif
   // DESVIACION (Fase 4, pantalla ancha): los límites son los de la ventana, no

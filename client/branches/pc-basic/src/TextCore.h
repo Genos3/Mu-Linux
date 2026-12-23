@@ -27,7 +27,7 @@ std::string ToWindows1252(std::string_view text, char replacement = '?');
 // Decodifica el code point en `offset`. Devuelve los bytes consumidos (1 a 4);
 // una secuencia inválida (mal formada, sobrelarga, surrogate o > U+10FFFF)
 // consume 1 byte y da ReplacementCharacter. Con offset al final devuelve 0.
-std::size_t Decode(std::string_view text, std::size_t offset, char32_t& codepoint);
+size_t Decode(std::string_view text, size_t offset, char32_t& codepoint);
 // Escribe el UTF-8 de `codepoint` (los inválidos se escriben como U+FFFD).
 void Append(std::string& out, char32_t codepoint);
 bool IsValid(std::string_view text);
@@ -35,26 +35,26 @@ bool IsValid(std::string_view text);
 std::string Sanitize(std::string_view text);
 
 // ── Conteo y cortes ─────────────────────────────────────────────────────────
-std::size_t CodepointCount(std::string_view text);
-std::size_t ClusterCount(std::string_view text);
+size_t CodepointCount(std::string_view text);
+size_t ClusterCount(std::string_view text);
 // Inicio del cluster siguiente / anterior a `offset` (cursor y borrado).
-std::size_t NextCluster(std::string_view text, std::size_t offset);
-std::size_t PreviousCluster(std::string_view text, std::size_t offset);
+size_t NextCluster(std::string_view text, size_t offset);
+size_t PreviousCluster(std::string_view text, size_t offset);
 // Mayor prefijo, terminado en un límite de cluster, con a lo sumo
 // `maxBytes` bytes / `maxClusters` clusters. Devuelve su largo en bytes.
-std::size_t FitBytes(std::string_view text, std::size_t maxBytes);
-std::size_t FitClusters(std::string_view text, std::size_t maxClusters);
+size_t FitBytes(std::string_view text, size_t maxBytes);
+size_t FitClusters(std::string_view text, size_t maxClusters);
 // Copia a un buffer C de `capacity` bytes (NUL incluido) sin partir un
 // cluster. Devuelve los bytes escritos sin el NUL.
-std::size_t CopyTruncated(char* out, std::size_t capacity, std::string_view text);
+size_t CopyTruncated(char* out, size_t capacity, std::string_view text);
 // Convierte en el lugar un campo C de `capacity` bytes que trae texto
 // Windows-1252 (recursos y paquetes viejos) a UTF-8, cortando sin partir un
 // cluster si no entra. Devuelve los bytes escritos sin el NUL.
-std::size_t ConvertWindows1252InPlace(char* field, std::size_t capacity);
+size_t ConvertWindows1252InPlace(char* field, size_t capacity);
 // Para texto que puede venir traducido (los .bmd de Data/Local, NPCName.txt,
 // macros, nombres de mapas y eventos del server): si ya es UTF-8 válido se deja
 // (el ASCII también lo es); si no, se toma como 1252.
-std::size_t NormalizeTextFileInPlace(char* field, std::size_t capacity);
+size_t NormalizeTextFileInPlace(char* field, size_t capacity);
 
 // ── Normalización y comparación ─────────────────────────────────────────────
 std::string NormalizeNFC(std::string_view text);
@@ -71,7 +71,7 @@ std::vector<unsigned char> LineBreaks(std::string_view text);
 // Largo del mayor prefijo de a lo sumo `maxBytes` bytes que termina en un
 // punto de corte (incluye los espacios del final); un salto de línea del
 // texto corta antes aunque entre todo. 0 si no hay ningún corte posible.
-std::size_t FitLineBreak(std::string_view text, std::size_t maxBytes);
+size_t FitLineBreak(std::string_view text, size_t maxBytes);
 
 // true si los dos textos de formato llevan los mismos especificadores (%d, %s,
 // %.0f...) en el mismo orden: es lo que hace falta para usar uno en lugar del
@@ -87,6 +87,6 @@ std::string ExpandEmoticons(std::string_view text);
 // TextName::IsValid del server: UTF-8 válido en NFC, de 1 a `maxClusters`
 // clusters, sólo letras, marcas y dígitos de cualquier escritura y sin una
 // marca combinante al principio.
-bool IsNameText(std::string_view text, std::size_t maxClusters);
+bool IsNameText(std::string_view text, size_t maxClusters);
 
 } // namespace TextEngine

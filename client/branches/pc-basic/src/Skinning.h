@@ -14,7 +14,7 @@ struct Source { const void* key;const unsigned char* vertices;const unsigned cha
 struct StaticVertex { float position[3],bone,normal[4],uv[2]; };
 struct ResidentDraw {
     const void* model;const void* key;
-    unsigned array;std::size_t indices;int maxBone;
+    unsigned array;size_t indices;int maxBone;
     const float* world;int positionCount;
     const float* colors;int normalCount;
     bool lit,textured;
@@ -32,7 +32,7 @@ struct ResidentDraw {
 void Invalidate();
 void Capture(const void* model,const float* bones,int boneCount,float rotationScale,float bodyScale,
     const float* origin,const float* lightDirection,const float* lightCoefficients,
-    const Source* sources,std::size_t count);
+    const Source* sources,size_t count);
 // Pose capturada, común a los backends (Render/Skinning.cpp).
 namespace Pose {
 struct Mesh { const void* key=nullptr;const unsigned char* vertices=nullptr;const unsigned char* normals=nullptr;
@@ -54,7 +54,7 @@ const float* Direction();
 const float* Coefficients();
 }
 bool Draw(const void* model,const void* mesh,unsigned elements,const BufferedDraw::Vertex* attributes,
-    const int* positions,const int* normals,std::size_t count,std::size_t indices,
+    const int* positions,const int* normals,size_t count,size_t indices,
     const float* world,int positionCount,const float* colors,bool lit,const float* bodyLight);
 // Configura en el VAO enlazado el formato de StaticVertex sobre `buffer`.
 void ResidentLayout(unsigned buffer);

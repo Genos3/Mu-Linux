@@ -16,7 +16,7 @@ struct Stream {
     float color[4]{1,1,1,1},uv[4]{0,0,0,1};
     std::vector<Vertex> vertices;
     std::vector<Vertex>* destination=nullptr;
-    std::size_t first=0;
+    size_t first=0;
 };
 extern Stream stream;
 bool Initialize();
@@ -34,7 +34,7 @@ void Suspend();
 void Activate(unsigned shader,unsigned array,unsigned buffer);
 // El dueño de recursos auxiliares los restaura en la misma frontera GL.
 void SetExitHook(void (*hook)());
-void DrawIndexed(unsigned array,unsigned buffer,const Vertex* vertices,std::size_t count,std::size_t indices,const Vertex* current=nullptr);
+void DrawIndexed(unsigned array,unsigned buffer,const Vertex* vertices,size_t count,size_t indices,const Vertex* current=nullptr);
 void NativeColor(float r,float g,float b,float a);
 void NativeUV(float u,float v);
 void NativeVertex(float x,float y,float z);
@@ -61,9 +61,9 @@ inline void Vertex2f(float x,float y) { Vertex3f(x,y,0); }
 namespace Backend {
 bool Initialize();
 void Release();
-void Submit(unsigned mode, const BufferedDraw::Vertex* vertices, std::size_t count);
+void Submit(unsigned mode, const BufferedDraw::Vertex* vertices, size_t count);
 void Suspend();
 void Activate(unsigned shader, unsigned array, unsigned buffer);
-void DrawIndexed(unsigned array, unsigned buffer, const BufferedDraw::Vertex* vertices, std::size_t count, std::size_t indices);
+void DrawIndexed(unsigned array, unsigned buffer, const BufferedDraw::Vertex* vertices, size_t count, size_t indices);
 }
 } // namespace BufferedDraw

@@ -37,8 +37,8 @@ inline int CapIndex(Gfx::Cap cap) { return static_cast<int>(cap); }
 inline bool Enabled(Gfx::Cap cap) { return Get().caps[CapIndex(cap)]; }
 
 // Revisiones: cambian cada vez que se modifica algo que viaja como uniform.
-std::uint64_t MatrixRevision();
-std::uint64_t MaterialRevision();
+unsigned long long MatrixRevision();
+unsigned long long MaterialRevision();
 void TouchMaterial();
 
 // Pilas de matrices por columnas, con la semántica de OpenGL: un push con la

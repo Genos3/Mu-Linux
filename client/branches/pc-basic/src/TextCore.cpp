@@ -33,13 +33,13 @@ bool EncodeWindows1252(char32_t codepoint, unsigned char& byte)
 template<class Visit>
 void ForEachCluster(std::string_view text, Visit visit)
 {
-    std::size_t begin = 0, offset = 0;
+    size_t begin = 0, offset = 0;
     utf8proc_int32_t state = 0;
     char32_t previous = 0;
     bool first = true;
     while (offset < text.size()) {
         char32_t codepoint;
-        const std::size_t length = Decode(text, offset, codepoint);
+        const size_t length = Decode(text, offset, codepoint);
         if (!first && utf8proc_grapheme_break_stateful(
                 static_cast<utf8proc_int32_t>(previous), static_cast<utf8proc_int32_t>(codepoint), &state)) {
             if (!visit(begin, offset)) return;
@@ -62,7 +62,7 @@ std::string Map(std::string_view text, int options)
         static_cast<utf8proc_ssize_t>(valid.size()), &mapped,
         static_cast<utf8proc_option_t>(options));
     if (length < 0 || !mapped) return valid;
-    std::string result(reinterpret_cast<const char*>(mapped), static_cast<std::size_t>(length));
+    std::string result(reinterpret_cast<const char*>(mapped), static_cast<size_t>(length));
     std::free(mapped);
     return result;
 }
@@ -86,9 +86,9 @@ std::string ToWindows1252(std::string_view text, char replacement)
     const std::string normalized = NormalizeNFC(text);
     std::string out;
     out.reserve(normalized.size());
-    ForEachCluster(normalized, [&](std::size_t begin, std::size_t end) {
+    ForEachCluster(normalized, [&](size_t begin, size_t end) {
         char32_t codepoint;
-        const std::size_t length = Decode(normalized, begin, codepoint);
+        const size_t length = Decode(normalized, begin, codepoint);
         unsigned char byte;
         if (begin + length == end && EncodeWindows1252(codepoint, byte))
             out.push_back(static_cast<char>(byte));
@@ -99,13 +99,13 @@ std::string ToWindows1252(std::string_view text, char replacement)
     return out;
 }
 
-std::size_t Decode(std::string_view text, std::size_t offset, char32_t& codepoint)
+size_t Decode(std::string_view text, size_t offset, char32_t& codepoint)
 {
     if (offset >= text.size()) { codepoint = 0; return 0; }
     const auto* s = reinterpret_cast<const unsigned char*>(text.data()) + offset;
-    const std::size_t available = text.size() - offset;
+    const size_t available = text.size() - offset;
     const unsigned char lead = s[0];
-    std::size_t length;
+    size_t length;
     char32_t value, minimum;
     if (lead < 0x80) { codepoint = lead; return 1; }
     else if ((lead & 0xE0) == 0xC0) { length = 2; value = lead & 0x1F; minimum = 0x80; }
@@ -113,7 +113,7 @@ std::size_t Decode(std::string_view text, std::size_t offset, char32_t& codepoin
     else if ((lead & 0xF8) == 0xF0) { length = 4; value = lead & 0x07; minimum = 0x10000; }
     else { codepoint = ReplacementCharacter; return 1; }
     if (available < length) { codepoint = ReplacementCharacter; return 1; }
-    for (std::size_t i = 1; i < length; ++i) {
+    for (size_t i = 1; i < length; ++i) {
         if ((s[i] & 0xC0) != 0x80) { codepoint = ReplacementCharacter; return 1; }
         value = (value << 6) | (s[i] & 0x3F);
     }
@@ -148,9 +148,9 @@ void Append(std::string& out, char32_t codepoint)
 
 bool IsValid(std::string_view text)
 {
-    for (std::size_t offset = 0; offset < text.size();) {
+    for (size_t offset = 0; offset < text.size();) {
         char32_t codepoint;
-        const std::size_t length = Decode(text, offset, codepoint);
+        const size_t length = Decode(text, offset, codepoint);
         // U+FFFD escrito tal cual ocupa 3 bytes; el de error, 1.
         if (codepoint == ReplacementCharacter && length == 1) return false;
         offset += length;
@@ -163,7 +163,7 @@ std::string Sanitize(std::string_view text)
     if (IsValid(text)) return std::string(text);
     std::string out;
     out.reserve(text.size() + 8);
-    for (std::size_t offset = 0; offset < text.size();) {
+    for (size_t offset = 0; offset < text.size();) {
         char32_t codepoint;
         offset += Decode(text, offset, codepoint);
         Append(out, codepoint);
@@ -171,39 +171,39 @@ std::string Sanitize(std::string_view text)
     return out;
 }
 
-std::size_t CodepointCount(std::string_view text)
+size_t CodepointCount(std::string_view text)
 {
-    std::size_t count = 0;
-    for (std::size_t offset = 0; offset < text.size(); ++count) {
+    size_t count = 0;
+    for (size_t offset = 0; offset < text.size(); ++count) {
         char32_t codepoint;
         offset += Decode(text, offset, codepoint);
     }
     return count;
 }
 
-std::size_t ClusterCount(std::string_view text)
+size_t ClusterCount(std::string_view text)
 {
-    std::size_t count = 0;
-    ForEachCluster(text, [&](std::size_t, std::size_t) { ++count; return true; });
+    size_t count = 0;
+    ForEachCluster(text, [&](size_t, size_t) { ++count; return true; });
     return count;
 }
 
-std::size_t NextCluster(std::string_view text, std::size_t offset)
+size_t NextCluster(std::string_view text, size_t offset)
 {
     if (offset >= text.size()) return text.size();
-    std::size_t next = text.size();
-    ForEachCluster(text, [&](std::size_t, std::size_t end) {
+    size_t next = text.size();
+    ForEachCluster(text, [&](size_t, size_t end) {
         if (end > offset) { next = end; return false; }
         return true;
     });
     return next;
 }
 
-std::size_t PreviousCluster(std::string_view text, std::size_t offset)
+size_t PreviousCluster(std::string_view text, size_t offset)
 {
     if (offset > text.size()) offset = text.size();
-    std::size_t previous = 0;
-    ForEachCluster(text, [&](std::size_t begin, std::size_t) {
+    size_t previous = 0;
+    ForEachCluster(text, [&](size_t begin, size_t) {
         if (begin >= offset) return false;
         previous = begin;
         return true;
@@ -211,11 +211,11 @@ std::size_t PreviousCluster(std::string_view text, std::size_t offset)
     return previous;
 }
 
-std::size_t FitBytes(std::string_view text, std::size_t maxBytes)
+size_t FitBytes(std::string_view text, size_t maxBytes)
 {
     if (text.size() <= maxBytes) return text.size();
-    std::size_t fit = 0;
-    ForEachCluster(text, [&](std::size_t, std::size_t end) {
+    size_t fit = 0;
+    ForEachCluster(text, [&](size_t, size_t end) {
         if (end > maxBytes) return false;
         fit = end;
         return true;
@@ -223,10 +223,10 @@ std::size_t FitBytes(std::string_view text, std::size_t maxBytes)
     return fit;
 }
 
-std::size_t FitClusters(std::string_view text, std::size_t maxClusters)
+size_t FitClusters(std::string_view text, size_t maxClusters)
 {
-    std::size_t fit = 0, count = 0;
-    ForEachCluster(text, [&](std::size_t, std::size_t end) {
+    size_t fit = 0, count = 0;
+    ForEachCluster(text, [&](size_t, size_t end) {
         if (count == maxClusters) return false;
         ++count;
         fit = end;
@@ -235,22 +235,22 @@ std::size_t FitClusters(std::string_view text, std::size_t maxClusters)
     return fit;
 }
 
-std::size_t CopyTruncated(char* out, std::size_t capacity, std::string_view text)
+size_t CopyTruncated(char* out, size_t capacity, std::string_view text)
 {
     if (!out || !capacity) return 0;
-    const std::size_t length = FitBytes(text, capacity - 1);
-    if (length) std::memcpy(out, text.data(), length);
+    const size_t length = FitBytes(text, capacity - 1);
+    if (length) memcpy(out, text.data(), length);
     out[length] = '\0';
     return length;
 }
 
-std::size_t ConvertWindows1252InPlace(char* field, std::size_t capacity)
+size_t ConvertWindows1252InPlace(char* field, size_t capacity)
 {
     if (!field || !capacity) return 0;
-    std::size_t length = 0;
+    size_t length = 0;
     while (length < capacity && field[length]) ++length;
     bool ascii = true;
-    for (std::size_t i = 0; i < length; ++i)
+    for (size_t i = 0; i < length; ++i)
         if (static_cast<unsigned char>(field[i]) >= 0x80) { ascii = false; break; }
     if (ascii) {
         if (length == capacity) { field[capacity - 1] = 0; return capacity - 1; }
@@ -260,10 +260,10 @@ std::size_t ConvertWindows1252InPlace(char* field, std::size_t capacity)
     return CopyTruncated(field, capacity, converted);
 }
 
-std::size_t NormalizeTextFileInPlace(char* field, std::size_t capacity)
+size_t NormalizeTextFileInPlace(char* field, size_t capacity)
 {
     if (!field || !capacity) return 0;
-    std::size_t length = 0;
+    size_t length = 0;
     while (length < capacity && field[length]) ++length;
     if (IsValid(std::string_view(field, length))) {
         if (length < capacity) return length;
@@ -294,7 +294,7 @@ std::vector<unsigned char> LineBreaks(std::string_view text)
     // "antes del byte siguiente". Una secuencia inválida se corta como un byte.
     std::vector<char> after(text.size());
     set_linebreaks_utf8(reinterpret_cast<const utf8_t*>(text.data()), text.size(), nullptr, after.data());
-    for (std::size_t i = 0; i < text.size(); ++i) {
+    for (size_t i = 0; i < text.size(); ++i) {
         if (after[i] == LINEBREAK_MUSTBREAK) result[i + 1] = 2;
         else if (after[i] == LINEBREAK_ALLOWBREAK) result[i + 1] = 1;
     }
@@ -303,15 +303,15 @@ std::vector<unsigned char> LineBreaks(std::string_view text)
     return result;
 }
 
-std::size_t FitLineBreak(std::string_view text, std::size_t maxBytes)
+size_t FitLineBreak(std::string_view text, size_t maxBytes)
 {
     const auto breaks = LineBreaks(text);
-    const std::size_t limit = maxBytes < text.size() ? maxBytes : text.size();
+    const size_t limit = maxBytes < text.size() ? maxBytes : text.size();
     // Un salto obligatorio antes del tope manda.
-    for (std::size_t i = 1; i <= limit; ++i)
+    for (size_t i = 1; i <= limit; ++i)
         if (breaks[i] == 2) return i;
     if (maxBytes >= text.size()) return text.size();
-    for (std::size_t i = maxBytes; i > 0; --i)
+    for (size_t i = maxBytes; i > 0; --i)
         if (breaks[i]) return i;
     return 0;
 }
@@ -358,10 +358,10 @@ namespace {
 std::vector<std::string> FormatSpecifiers(std::string_view text)
 {
     std::vector<std::string> specs;
-    for (std::size_t i = 0; i < text.size(); ++i) {
+    for (size_t i = 0; i < text.size(); ++i) {
         if (text[i] != '%') continue;
         if (i + 1 < text.size() && text[i + 1] == '%') { ++i; continue; }
-        std::size_t j = i + 1;
+        size_t j = i + 1;
         while (j < text.size() && std::string_view("-+ #0123456789.*hlLzjt").find(text[j]) != std::string_view::npos) ++j;
         if (j < text.size()) ++j;   // la conversión
         specs.emplace_back(text.substr(i, j - i));
@@ -380,10 +380,10 @@ std::string ExpandEmoticons(std::string_view text)
 {
     std::string out;
     bool changed = false;
-    std::size_t i = 0;
+    size_t i = 0;
     while (i < text.size()) {
         if (text[i] == ' ' || text[i] == '\t') { out.push_back(text[i++]); continue; }
-        std::size_t end = i;
+        size_t end = i;
         while (end < text.size() && text[end] != ' ' && text[end] != '\t') ++end;
         const std::string_view word = text.substr(i, end - i);
         bool whole = false;
@@ -391,10 +391,10 @@ std::string ExpandEmoticons(std::string_view text)
             if (word == e.code) { out += e.emoji; whole = changed = true; break; }
         if (!whole) {
             // Códigos ":nombre:" dentro de la palabra.
-            for (std::size_t k = 0; k < word.size();) {
+            for (size_t k = 0; k < word.size();) {
                 bool replaced = false;
                 if (word[k] == ':') {
-                    const std::size_t close = word.find(':', k + 1);
+                    const size_t close = word.find(':', k + 1);
                     if (close != std::string_view::npos) {
                         const std::string_view name = word.substr(k + 1, close - k - 1);
                         for (const Emoticon& e : kShortcodes)
@@ -409,13 +409,13 @@ std::string ExpandEmoticons(std::string_view text)
     return changed ? out : std::string(text);
 }
 
-bool IsNameText(std::string_view text, std::size_t maxClusters)
+bool IsNameText(std::string_view text, size_t maxClusters)
 {
     if (text.empty() || !IsValid(text) || NormalizeNFC(text) != text) return false;
-    const std::size_t clusters = ClusterCount(text);
+    const size_t clusters = ClusterCount(text);
     if (clusters < 1 || clusters > maxClusters) return false;
     bool first = true;
-    for (std::size_t at = 0; at < text.size();) {
+    for (size_t at = 0; at < text.size();) {
         char32_t codepoint = 0;
         at += Decode(text, at, codepoint);
         const utf8proc_category_t category = utf8proc_category((utf8proc_int32_t)codepoint);

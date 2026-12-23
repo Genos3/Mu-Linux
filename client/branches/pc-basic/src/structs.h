@@ -245,27 +245,27 @@ struct ITEM_ATTRIBUTE  // size = 64
 {
     /*+00*/ char  Name[30];
     /*+30*/ bool  TwoHand;
-    /*+31*/ std::uint8_t  Level;
-    /*+32*/ std::uint8_t  Width;
-    /*+33*/ std::uint8_t  Height;
-    /*+34*/ std::uint8_t  DamageMin;
-    /*+35*/ std::uint8_t  DamageMax;
-    /*+36*/ std::uint8_t  DefenseRate;
-    /*+37*/ std::uint8_t  Defense;
-    /*+38*/ std::uint8_t  MagicDefense;
-    /*+39*/ std::uint8_t  AttackSpeed;
-    /*+40*/ std::uint8_t  WalkSpeed;
-    /*+41*/ std::uint8_t  Durability;
-    /*+42*/ std::uint8_t  MagicDurability;
-    /*+43*/ std::uint8_t  MagicPower;
-    /*+44*/ std::uint16_t  RequireStrength;
-    /*+46*/ std::uint16_t  RequireAgility;
-    /*+48*/ std::uint8_t  RequireEnergy;
-    /*+49*/ std::uint8_t  RequireLevel;
-    /*+50*/ std::uint8_t  Value;
-    /*+52*/ std::int32_t   Money;
-    /*+56*/ std::uint8_t  RequireClass[MAX_CLASS];
-    /*+60*/ std::uint8_t  Resistance[MAX_RESISTANCE];
+    /*+31*/ unsigned char  Level;
+    /*+32*/ unsigned char  Width;
+    /*+33*/ unsigned char  Height;
+    /*+34*/ unsigned char  DamageMin;
+    /*+35*/ unsigned char  DamageMax;
+    /*+36*/ unsigned char  DefenseRate;
+    /*+37*/ unsigned char  Defense;
+    /*+38*/ unsigned char  MagicDefense;
+    /*+39*/ unsigned char  AttackSpeed;
+    /*+40*/ unsigned char  WalkSpeed;
+    /*+41*/ unsigned char  Durability;
+    /*+42*/ unsigned char  MagicDurability;
+    /*+43*/ unsigned char  MagicPower;
+    /*+44*/ unsigned short  RequireStrength;
+    /*+46*/ unsigned short  RequireAgility;
+    /*+48*/ unsigned char  RequireEnergy;
+    /*+49*/ unsigned char  RequireLevel;
+    /*+50*/ unsigned char  Value;
+    /*+52*/ int   Money;
+    /*+56*/ unsigned char  RequireClass[MAX_CLASS];
+    /*+60*/ unsigned char  Resistance[MAX_RESISTANCE];
 };
 // IDA: Item_LoadBMD (0x0047B740): registros de 0x40 bytes tras BuxConvert.
 // TwoHand conserva bool y su representación 0/1 usada por el código de items.
@@ -281,15 +281,15 @@ static_assert(offsetof(ITEM_ATTRIBUTE, Resistance) == 60, "item.bmd Resistance")
 
 struct GATE_ATTRIBUTE
 {
-    std::uint8_t Flag;
-    std::uint8_t Map;
-    std::uint8_t StartX;
-    std::uint8_t StartY;
-    std::uint8_t EndX;
-    std::uint8_t EndY;
-    std::uint8_t Target;
-    std::uint8_t Direction;
-    std::uint8_t RequireLevel;
+    unsigned char Flag;
+    unsigned char Map;
+    unsigned char StartX;
+    unsigned char StartY;
+    unsigned char EndX;
+    unsigned char EndY;
+    unsigned char Target;
+    unsigned char Direction;
+    unsigned char RequireLevel;
 };
 // IDA: Gate_LoadBMD (0x0047A4D0): registros de nueve bytes tras BuxConvert.
 static_assert(sizeof(GATE_ATTRIBUTE) == 9, "Registro de gate.bmd");

@@ -38,7 +38,7 @@ public:
     Platform::SDLFont* FontFor(char32_t codepoint);
     const ShapedText& Shape(std::string_view utf8);
     // Para tests y diagnóstico: cuántas fuentes de respaldo se encontraron.
-    std::size_t FallbackCount();
+    size_t FallbackCount();
 private:
     void LoadFallbacks();
     Platform::SDLFont* SystemFontFor(char32_t codepoint);
@@ -49,7 +49,7 @@ private:
     int m_Height = 0;
     bool m_Bold = false;
     bool m_FallbacksLoaded = false;
-    std::size_t m_SystemTried = 0;
+    size_t m_SystemTried = 0;
     std::vector<Platform::SDLFont*> m_Fallbacks;     // Data/Font
     std::vector<Platform::SDLFont*> m_SystemFonts;   // del sistema, en el orden en que se abrieron
     struct Cache;

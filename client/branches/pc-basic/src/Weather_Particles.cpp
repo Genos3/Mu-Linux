@@ -65,8 +65,8 @@ void WeatherParticles_Update(void)
 
     // ── Per-frame wind / oscillation globals ─────────────────────────────────
     // IDA MoveLeaves (0x46CC80):
-    //   RainSpeed = 10 * ((std::int64_t)sin(WorldTime * 0.001) + 3);
-    //   RainAngle = 20 * (std::int64_t)sin(WorldTime * 0.00050000002 + 50.0);
+    //   RainSpeed = 10 * ((long long)sin(WorldTime * 0.001) + 3);
+    //   RainAngle = 20 * (long long)sin(WorldTime * 0.00050000002 + 50.0);
     // (RainWindSpeed = RainSpeed, RainYOffset = RainAngle.)
     RainWindSpeed = (int)(10 * ((longlong)sin((double)WorldTime * 0.001) + 3));
     RainYOffset  = (int)(20 * (longlong)sin((double)WorldTime * 0.00050000002 + 50.0));

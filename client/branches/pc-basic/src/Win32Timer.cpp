@@ -80,12 +80,12 @@ double Win32Timer::Wait(const TimerStart& start, double FrameMilliseconds)
         const double remaining = FrameMilliseconds - elapsed;
         if (m_Timer) {
             LARGE_INTEGER due;
-            due.QuadPart = -(LONGLONG)std::ceil(remaining * 10000.0);
+            due.QuadPart = -(LONGLONG)ceil(remaining * 10000.0);
             if (SetWaitableTimer(m_Timer, &due, 0, nullptr, nullptr, FALSE) &&
                 WaitForSingleObject(m_Timer, INFINITE) == WAIT_OBJECT_0) continue;
             UseSleep();
         }
-        Sleep((DWORD)std::ceil(remaining));
+        Sleep((DWORD)ceil(remaining));
     }
     return elapsed;
 }

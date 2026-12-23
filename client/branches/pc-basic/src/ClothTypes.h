@@ -12,15 +12,15 @@ struct ClothNode {
     float Acceleration[3];
     float Velocity[3];
     float Position[3];
-    std::uint8_t Flags;
-    std::uint8_t Padding[3];
-    std::uint32_t CorrectionCount;
+    unsigned char Flags;
+    unsigned char Padding[3];
+    unsigned int CorrectionCount;
     float Correction[3];
 };
 struct ClothAnchor {
     void** VTable;
     float LocalPosition[3];
-    std::int32_t Bone;
+    int Bone;
     float WorldPosition[3];
     float Radius;
 };
@@ -30,57 +30,57 @@ struct ClothLink {
     ClothLink* Next;
 };
 struct ClothSpring {
-    std::int16_t A;
-    std::int16_t B;
+    short A;
+    short B;
     float Minimum;
     float Rest;
-    std::uint8_t Flags;
-    std::uint8_t Padding[3];
+    unsigned char Flags;
+    unsigned char Padding[3];
 };
 struct ClothWidget {
     void** VTable;
     OBJECT* Owner;
-    std::int32_t Bone;
-    std::int32_t FrontTexture;
-    std::int32_t BackTexture;
-    std::uint32_t Flags;
+    int Bone;
+    int FrontTexture;
+    int BackTexture;
+    unsigned int Flags;
     float OriginU;
     float OriginV;
     float Width;
     float Height;
-    std::int32_t Columns;
-    std::int32_t Rows;
-    std::int32_t NodeCount;
+    int Columns;
+    int Rows;
+    int NodeCount;
     ClothNode* Nodes;
-    std::int32_t SpringCount;
+    int SpringCount;
     ClothSpring* Springs;
     float StepU;
     float StepV;
-    std::int32_t AnchorCount;
+    int AnchorCount;
     ClothLink* Head;
     ClothLink* Tail;
 };
 struct ClothMeshWidget {
     ClothWidget Base;
-    std::int32_t MeshIndex;
-    std::uint8_t Unknown[4];
-    std::int32_t ModelType;
+    int MeshIndex;
+    unsigned char Unknown[4];
+    int ModelType;
 };
 // Vista de ejecución que consume SpringMesh_Create (IDA 0x4093E0).
 // No se usa para leer bytes de .bmd; el lector de assets tiene contrato propio.
 struct ClothModelMesh {
-    std::uint8_t Unknown0[2];
-    std::int16_t TextureIndex;
-    std::int16_t VertexCount;
-    std::int16_t NormalCount;
-    std::int16_t TexCoordCount;
-    std::int16_t TriangleCount;
-    std::uint8_t Unknown12[4];
-    std::uint8_t* Vertices;
+    unsigned char Unknown0[2];
+    short TextureIndex;
+    short VertexCount;
+    short NormalCount;
+    short TexCoordCount;
+    short TriangleCount;
+    unsigned char Unknown12[4];
+    unsigned char* Vertices;
     void* Normals;
     void* TexCoords;
-    std::uint8_t* Triangles;
-    std::uint8_t Unknown32[4];
+    unsigned char* Triangles;
+    unsigned char Unknown32[4];
     void* TextureFlags;
 };
 #pragma pack(pop)
@@ -108,11 +108,11 @@ static_assert(std::is_standard_layout_v<ClothNode> && std::is_trivially_copyable
 
 inline ClothWidget& ClothSystem(void* p) { return *static_cast<ClothWidget*>(p); }
 inline const ClothWidget& ClothSystem(const void* p) { return *static_cast<const ClothWidget*>(p); }
-inline ClothWidget& ClothSystem(std::uintptr_t p) { return *reinterpret_cast<ClothWidget*>(p); }
+inline ClothWidget& ClothSystem(uintptr_t p) { return *reinterpret_cast<ClothWidget*>(p); }
 inline ClothNode& ClothPoint(void* p) { return *static_cast<ClothNode*>(p); }
-inline ClothNode& ClothPoint(std::uintptr_t p) { return *reinterpret_cast<ClothNode*>(p); }
+inline ClothNode& ClothPoint(uintptr_t p) { return *reinterpret_cast<ClothNode*>(p); }
 inline ClothAnchor& ClothBody(void* p) { return *static_cast<ClothAnchor*>(p); }
-inline ClothAnchor& ClothBody(std::uintptr_t p) { return *reinterpret_cast<ClothAnchor*>(p); }
+inline ClothAnchor& ClothBody(uintptr_t p) { return *reinterpret_cast<ClothAnchor*>(p); }
 
 // Mantener el tipo real del constructor: nodos (void) y widgets (this).
 template<class T, class Constructor>

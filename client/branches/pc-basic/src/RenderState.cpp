@@ -11,7 +11,7 @@ Fixed state;
 struct Stack { std::array<std::array<float,16>,StackDepth> m{};int top=0; };
 Stack stacks[3];
 Gfx::Matrix mode=Gfx::Matrix::ModelView;
-std::uint64_t matrixRevision=1,materialRevision=1,mvpRevision=0;
+unsigned long long matrixRevision=1,materialRevision=1,mvpRevision=0;
 float mvp[16]{};
 bool stackError=false;
 struct Saved { unsigned mask;Fixed fixed; };
@@ -27,7 +27,7 @@ void Multiply(const float* a,const float* b,float* r) {
         float v=0;for(int k=0;k<4;++k)v+=a[k*4+row]*b[c*4+k];
         t[c*4+row]=v;
     }
-    std::memcpy(r,t,sizeof(t));
+    memcpy(r,t,sizeof(t));
 }
 void Changed() { ++matrixRevision; }
 void MultiplyCurrent(const double* m) {
@@ -38,8 +38,8 @@ void MultiplyCurrent(const double* m) {
 
 const Fixed& Get() { return state; }
 Fixed& Mutable() { return state; }
-std::uint64_t MatrixRevision() { return matrixRevision; }
-std::uint64_t MaterialRevision() { return materialRevision; }
+unsigned long long MatrixRevision() { return matrixRevision; }
+unsigned long long MaterialRevision() { return materialRevision; }
 void TouchMaterial() { ++materialRevision; }
 
 void SetMatrixMode(Gfx::Matrix next) { mode=next; }
@@ -54,17 +54,17 @@ bool PopMatrix() {
     if(s.top==0) { stackError=true;return false; }
     --s.top;Changed();return true;
 }
-void LoadIdentity() { std::memcpy(CurrentTop(),Identity,sizeof(Identity));Changed(); }
-void LoadMatrix(const float m[16]) { std::memcpy(CurrentTop(),m,16*sizeof(float));Changed(); }
+void LoadIdentity() { memcpy(CurrentTop(),Identity,sizeof(Identity));Changed(); }
+void LoadMatrix(const float m[16]) { memcpy(CurrentTop(),m,16*sizeof(float));Changed(); }
 void MultiplyMatrix(const float m[16]) { float* top=CurrentTop();Multiply(top,m,top);Changed(); }
 void Translate(float x,float y,float z) {
     const float t[16]{1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1};
     MultiplyMatrix(t);
 }
 void Rotate(float degrees,float x,float y,float z) {
-    const double length=std::sqrt(double(x)*x+double(y)*y+double(z)*z);
+    const double length=sqrt(double(x)*x+double(y)*y+double(z)*z);
     if(length==0)return;
-    const double a=double(degrees)*3.14159265358979323846/180.0,c=std::cos(a),s=std::sin(a);
+    const double a=double(degrees)*3.14159265358979323846/180.0,c=cos(a),s=sin(a);
     const double nx=x/length,ny=y/length,nz=z/length,t=1-c;
     const double r[16]{
         nx*nx*t+c,    ny*nx*t+nz*s, nx*nz*t-ny*s, 0,
@@ -80,9 +80,9 @@ void Ortho(double l,double r,double b,double t,double n,double f) {
 }
 // Misma construcción que gluPerspective: se descarta si el campo es degenerado.
 void Perspective(double fovy,double aspect,double zNear,double zFar) {
-    const double radians=fovy/2*3.14159265358979323846/180.0,deltaZ=zFar-zNear,sine=std::sin(radians);
+    const double radians=fovy/2*3.14159265358979323846/180.0,deltaZ=zFar-zNear,sine=sin(radians);
     if(deltaZ==0||sine==0||aspect==0)return;
-    const double cotangent=std::cos(radians)/sine;
+    const double cotangent=cos(radians)/sine;
     const double m[16]{cotangent/aspect,0,0,0, 0,cotangent,0,0, 0,0,-(zFar+zNear)/deltaZ,-1, 0,0,-2*zNear*zFar/deltaZ,0};
     MultiplyCurrent(m);
 }
@@ -99,8 +99,8 @@ void SetRasterPosition(float x,float y,float z) {
     float clip[4];
     for(int row=0;row<4;++row)clip[row]=m[row]*x+m[4+row]*y+m[8+row]*z+m[12+row];
     const float w=clip[3];
-    std::memcpy(state.rasterColor,state.color,sizeof(state.rasterColor));
-    state.rasterValid=w>0&&std::fabs(clip[0])<=w&&std::fabs(clip[1])<=w&&std::fabs(clip[2])<=w;
+    memcpy(state.rasterColor,state.color,sizeof(state.rasterColor));
+    state.rasterValid=w>0&&fabs(clip[0])<=w&&fabs(clip[1])<=w&&fabs(clip[2])<=w;
     if(!state.rasterValid)return;
     const auto* v=state.viewport;
     state.raster[0]=v[0]+(clip[0]/w+1)*v[2]*0.5f;
@@ -119,21 +119,21 @@ bool PopAttrib(Fixed& previous) {
     previous=state;const auto& s=saved.fixed;const unsigned m=saved.mask;
     auto cap=[&](Gfx::Cap c){state.caps[CapIndex(c)]=s.caps[CapIndex(c)];};
     if(m&Gfx::AttribCurrent) {
-        std::memcpy(state.color,s.color,sizeof(state.color));std::memcpy(state.uv,s.uv,sizeof(state.uv));
-        std::memcpy(state.raster,s.raster,sizeof(state.raster));state.rasterValid=s.rasterValid;
-        std::memcpy(state.rasterColor,s.rasterColor,sizeof(state.rasterColor));
+        memcpy(state.color,s.color,sizeof(state.color));memcpy(state.uv,s.uv,sizeof(state.uv));
+        memcpy(state.raster,s.raster,sizeof(state.raster));state.rasterValid=s.rasterValid;
+        memcpy(state.rasterColor,s.rasterColor,sizeof(state.rasterColor));
     }
-    if(m&Gfx::AttribEnable)std::memcpy(state.caps,s.caps,sizeof(state.caps));
+    if(m&Gfx::AttribEnable)memcpy(state.caps,s.caps,sizeof(state.caps));
     if(m&Gfx::AttribTexture) { state.texture=s.texture;state.texEnv=s.texEnv; }
     if(m&Gfx::AttribColorBuffer) {
         cap(Gfx::Cap::Blend);cap(Gfx::Cap::AlphaTest);cap(Gfx::Cap::Dither);cap(Gfx::Cap::ColorLogicOp);
         state.blendSource=s.blendSource;state.blendDestination=s.blendDestination;
         state.alphaFunction=s.alphaFunction;state.alphaReference=s.alphaReference;
     }
-    if(m&Gfx::AttribViewport)std::memcpy(state.viewport,s.viewport,sizeof(state.viewport));
+    if(m&Gfx::AttribViewport)memcpy(state.viewport,s.viewport,sizeof(state.viewport));
     if(m&Gfx::AttribFog) {
         cap(Gfx::Cap::Fog);state.fogMode=s.fogMode;state.fogStart=s.fogStart;state.fogEnd=s.fogEnd;
-        state.fogDensity=s.fogDensity;std::memcpy(state.fogColor,s.fogColor,sizeof(state.fogColor));
+        state.fogDensity=s.fogDensity;memcpy(state.fogColor,s.fogColor,sizeof(state.fogColor));
     }
     if(m&Gfx::AttribDepth) { cap(Gfx::Cap::DepthTest);state.depthFunction=s.depthFunction;state.depthWrite=s.depthWrite; }
     TouchMaterial();return true;
@@ -141,7 +141,7 @@ bool PopAttrib(Fixed& previous) {
 bool TakeStackError() { const bool e=stackError;stackError=false;return e; }
 void Reset() {
     state=Fixed{};attributes.clear();mode=Gfx::Matrix::ModelView;stackError=false;
-    for(auto& s:stacks){s.top=0;std::memcpy(s.m[0].data(),Identity,sizeof(Identity));}
+    for(auto& s:stacks){s.top=0;memcpy(s.m[0].data(),Identity,sizeof(Identity));}
     // OpenGL arranca con dither activado.
     state.caps[CapIndex(Gfx::Cap::Dither)]=true;
     ++matrixRevision;++materialRevision;

@@ -330,9 +330,9 @@ int main(int, char**)
     HINSTANCE hInst = nullptr;
     char commandLine[] = "";
     char* lpCmdLine = commandLine;
-    const char* clientRoot = std::getenv("MU_CLIENT_ROOT");
+    const char* clientRoot = getenv("MU_CLIENT_ROOT");
     if (clientRoot && *clientRoot && !Platform::GetFileSystem().SetWorkingDirectory(clientRoot)) {
-        std::fprintf(stderr, "No se pudo abrir MU_CLIENT_ROOT: %s\n", clientRoot);
+        fprintf(stderr, "No se pudo abrir MU_CLIENT_ROOT: %s\n", clientRoot);
         return 1;
     }
 #endif
@@ -515,14 +515,14 @@ int main(int, char**)
     // ItemAttribute — base aleatorizada (anti-tamper, pero igual necesitamos el alloc)
     // DESVIACION (0.97.20): la tabla tiene ITEM_MAX_EX filas (agregados del
     // catálogo del server por encima de 512); el binario reservaba 0x18000.
-    ItemAttrTableBase = reinterpret_cast<std::uintptr_t>(malloc((ITEM_MAX_EX + 0x400) * 0x40));
+    ItemAttrTableBase = reinterpret_cast<uintptr_t>(malloc((ITEM_MAX_EX + 0x400) * 0x40));
     ItemAttributeBase = ItemAttrTableBase + (rand() % 0x400) * 0x40;
     memset((void*)ItemAttributeBase, 0, ITEM_MAX_EX * 0x40);
     ItemAttributeShadowTable = static_cast<BYTE*>(malloc(0x8000));
     memset(ItemAttributeShadowTable, 0, 0x2000 * 4);
 
     // Array de entidades — CRÍTICO, todo lo accede
-    EntityArrayAlloc = reinterpret_cast<std::uintptr_t>(malloc(529 * CHARACTER_STRIDE));
+    EntityArrayAlloc = reinterpret_cast<uintptr_t>(malloc(529 * CHARACTER_STRIDE));
     CharactersClient = EntityArrayAlloc + (rand() % 0x80) * CHARACTER_STRIDE;
     memset((void*)CharactersClient, 0, 401 * CHARACTER_STRIDE);
 
@@ -584,7 +584,7 @@ int main(int, char**)
     // Alocamos un fallback en cero, grande como para etype hasta ~0x300.
     if (ModelsBase == 0) {
         ModelMemoryPool=ResourceTables::ModelBase();
-        ModelsBase = reinterpret_cast<std::uintptr_t>(ModelMemoryPool);
+        ModelsBase = reinterpret_cast<uintptr_t>(ModelMemoryPool);
     }
 
     // Class name table (ClassNameTable, stride 300, indexed por cidx = (klass&7) +

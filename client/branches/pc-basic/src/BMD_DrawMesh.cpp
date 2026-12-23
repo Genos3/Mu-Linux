@@ -184,7 +184,7 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
     }
 
     // WorldTime wave value (for animated texcoords)
-    // IDA sub_440D50: `v42 = (std::int64_t)WorldTime % 10000 * 0.0001`. Hay que leer
+    // IDA sub_440D50: `v42 = (long long)WorldTime % 10000 * 0.0001`. Hay que leer
     // WorldTime = WorldTime explícitamente: `__ftol()` lee el tope de la pila
     // x87 (ST0), que no tiene por qué ser WorldTime, y con una fase basura el
     // scroll de texcoords del glow +N (chrome, textura 1170) sale sólido y
@@ -291,7 +291,7 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
             renderMode = MODE_CHROME;
 
             // Recompute WorldTime-based phase for OIL (misma corrección: usar
-            // WorldTime explícito, no ST0 basura). IDA: `(std::int64_t)WorldTime % 5000`.
+            // WorldTime explícito, no ST0 basura). IDA: `(long long)WorldTime % 5000`.
             iVar12 = 0;
             fVar11 = (float)(int)(worldTime % 5000) * ChromeUScale - ImpulseDriftHorizA;
 
@@ -301,15 +301,15 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
             if ((uVar6 & 0x200) == 0x200) {
                 const float m[8] = {0.8f, 0.0f, 0.8f, fVar11 + fVar11,
                                     1.0f, 1.0f, 0.0f, fVar11 * FragmentGravityA};
-                std::memcpy(chromeMap, m, sizeof(chromeMap));
+                memcpy(chromeMap, m, sizeof(chromeMap));
             } else if (uVar7 == 4) {
                 const float m[8] = {0.0f, 0.0f, HalfScale, fVar16,
                                     0.0f, HalfScale, 0.0f, fVar16 + fVar16};
-                std::memcpy(chromeMap, m, sizeof(chromeMap));
+                memcpy(chromeMap, m, sizeof(chromeMap));
             } else {
                 const float m[8] = {0.0f, 0.0f, HalfScale, ImpulseDriftVertA,
                                     0.0f, HalfScale, 0.0f, ImpulseScaleBaseB * HalfScale};
-                std::memcpy(chromeMap, m, sizeof(chromeMap));
+                memcpy(chromeMap, m, sizeof(chromeMap));
             }
             hasChromeMap = true;
 
@@ -365,7 +365,7 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
 
         } else if (
             // El binario original compara como INT, no float. IDA sub_440D50:
-            //   else if ( a5 <= -2 || *(std::int16_t *)(v40 + 2) == a5 )
+            //   else if ( a5 <= -2 || *(short *)(v40 + 2) == a5 )
             // `a5` llega como `*(_DWORD *)(obj+100)` → bits raw del entero
             // (MUGAME escribe DWORD 1 en obj+100 vía `v6[25]=1`). Nuestro port
             // pasa eso por un `float` param → 0x00000001 se interpreta como
@@ -498,7 +498,7 @@ void __cdecl BMD__RenderMesh(void *bmd_obj, float meshIdx, int flags,
     texOverride = 0;
 
     if (0 < mesh->TriangleCount) {
-        std::size_t faceOffset = 0;  // Avance por registros de ejecución.
+        size_t faceOffset = 0;  // Avance por registros de ejecución.
         do {
             pcVar13 = reinterpret_cast<char*>(mesh->Triangles + faceOffset);
             iVar12 = 0;

@@ -132,12 +132,12 @@ public:
 #else
         // Linux toma las preferencias del mismo Config.ini, sin registro emulado.
         GetFileSystem().ReadIniString("User", "Username", "", settings.username, sizeof(settings.username), iniPath);
-        auto read = [&](const char* section, const char* key, std::uint32_t fallback, unsigned maximum) {
+        auto read = [&](const char* section, const char* key, unsigned int fallback, unsigned maximum) {
             char text[32]{};
             GetFileSystem().ReadIniString(section, key, "", text, sizeof(text), iniPath);
             char* end = nullptr;
             const long value = std::strtol(text, &end, 10);
-            return end != text && *end == 0 && value >= 0 && value <= maximum ? static_cast<std::uint32_t>(value) : fallback;
+            return end != text && *end == 0 && value >= 0 && value <= maximum ? static_cast<unsigned int>(value) : fallback;
         };
         settings.sound = read("Sound", "EnableSound", settings.sound, 1);
         settings.music = read("Sound", "EnableMusic", settings.music, 1);

@@ -7,19 +7,19 @@
 
 namespace {
 struct Identity {
-    std::uint64_t generation=0, epoch=0;
+    unsigned long long generation=0, epoch=0;
     unsigned int type=0, subtype=0, owner=0;
     bool live=false;
 };
 struct Pool {
     unsigned char *base;
-    std::size_t bytes;
+    size_t bytes;
     int count, typeOffset, typeBytes, subtypeOffset, ownerOffset;
     std::vector<unsigned char> previous, current;
     std::vector<Identity> before, after;
-    std::vector<std::uint64_t> generations;
+    std::vector<unsigned long long> generations;
     std::vector<bool> continuous;
-    Pool(void *value, std::size_t stride, int size, int type, int width, int sub, int owner):
+    Pool(void *value, size_t stride, int size, int type, int width, int sub, int owner):
         base((unsigned char *)value), bytes(stride), count(size), typeOffset(type),
         typeBytes(width), subtypeOffset(sub), ownerOffset(owner),
         previous(stride*size), current(stride*size), before(size), after(size),
@@ -46,7 +46,7 @@ Pool *Pools() {
 }
 int scene=-1, world=-1;
 intptr_t models=0;
-std::uint64_t epoch=0;
+unsigned long long epoch=0;
 bool published=false;
 bool Ready() {
     return SceneFlag==2 ? InitLogIn!=0 : SceneFlag==4 ?
@@ -101,10 +101,10 @@ void RenderFxSnapshots_EndStep() {
     published=context;
 }
 void RenderFxSnapshots_New(const void *slot) {
-    const std::uintptr_t address=(std::uintptr_t)slot;
+    const uintptr_t address=(uintptr_t)slot;
     for (int domain=0;domain<(int)RenderFxPool::Count;++domain) {
         Pool &pool=Pools()[domain];
-        const std::uintptr_t offset=address-(std::uintptr_t)pool.base;
+        const uintptr_t offset=address-(uintptr_t)pool.base;
         if (offset<pool.bytes*pool.count && offset%pool.bytes==0) {
             RenderDerivedState_Forget(slot);
             ++pool.generations[offset/pool.bytes];

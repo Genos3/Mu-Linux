@@ -359,10 +359,10 @@ char __fastcall VerletSystem_Flush(uintptr_t a1)
   if ((result & 1) != 0) {
     node.Correction[2] = node.Correction[1] = node.Correction[0] = 0;
   } else {
-    result = static_cast<std::int32_t>(node.CorrectionCount);
+    result = static_cast<int>(node.CorrectionCount);
     if (result > 0) {
       float* cursor = node.Correction;
-      for (int i=0;i<3;++i) cursor[i] = cursor[i] / (double)static_cast<std::int32_t>(node.CorrectionCount);
+      for (int i=0;i<3;++i) cursor[i] = cursor[i] / (double)static_cast<int>(node.CorrectionCount);
       result = reinterpret_cast<intptr_t>(cursor + 3);
       double v4 = cursor[0] + node.Position[0];
       cursor[0] = 0;

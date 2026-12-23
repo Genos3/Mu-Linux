@@ -739,7 +739,7 @@ static void AppendInventorySpecialTooltipLines(ITEM* ip)
 
 }
 
-static void AppendInventoryDurabilityTooltipLines(ITEM* ip, ITEM_ATTRIBUTE* p, unsigned int level, std::uintptr_t attrBase)
+static void AppendInventoryDurabilityTooltipLines(ITEM* ip, ITEM_ATTRIBUTE* p, unsigned int level, uintptr_t attrBase)
 {
     if (!ip || !p || TextLineCount >= 28)
         return;
@@ -1411,7 +1411,7 @@ static void RII_FormatName(const ITEM* ip, const ITEM_ATTRIBUTE* p, short type, 
 void Item_FormatName(const ITEM* ip, char* name)
 {
     name[0] = 0;
-    const std::uintptr_t attrBase = ItemAttribute_Base();
+    const uintptr_t attrBase = ItemAttribute_Base();
     if (!attrBase || !ip || ip->Type < 0 || ip->Type >= ITEM_MAX_EX) return;
     const ITEM_ATTRIBUTE* p = &((const ITEM_ATTRIBUTE*)(uintptr_t)attrBase)[ip->Type];
     int color = 0;
@@ -1422,7 +1422,7 @@ void Item_FormatName(const ITEM* ip, char* name)
 // IDA: RenderItemInfo (0x004C4650)
 static void RenderItemInfo_IDA(int sx, int sy, ITEM* ip, bool Sell)
 {
-    const std::uintptr_t attrBase = ItemAttribute_Base();
+    const uintptr_t attrBase = ItemAttribute_Base();
     if (!attrBase || !ip || (uintptr_t)ip < 0x100000) return;
     if (ip->Type < 0 || ip->Type >= ITEM_MAX_EX) return;
     ITEM_ATTRIBUTE* p = &((ITEM_ATTRIBUTE*)(uintptr_t)attrBase)[ip->Type];
@@ -1752,7 +1752,7 @@ static bool IsTooltipItem(const void* candidate)
          inSlots((const BYTE*)CharacterMachine + 536, 12));
     if (!known) return false;
     const ITEM* item = static_cast<const ITEM*>(candidate);
-    const std::uintptr_t base = ItemAttribute_Base();
+    const uintptr_t base = ItemAttribute_Base();
     if (!base || item->Type < 0 || item->Type >= ITEM_MAX_EX ||
         item->SpecialNum > MAX_SPECIAL_OPTION) return false;
     const ITEM_ATTRIBUTE& attr = ((const ITEM_ATTRIBUTE*)(uintptr_t)base)[item->Type];
@@ -1798,13 +1798,13 @@ extern "C" void __cdecl RenderItemInfo_impl(void* param_1, void* param_2, void* 
     // Defensivo: si nos llaman antes de que WinMain inicialice la tabla
     // ItemAttribute (ItemAttributeBase), o si quedó pisada, ItemAttribute_Base() la
     // recupera del backup. Si tampoco es válida, saltamos.
-    std::uintptr_t attrBaseOK = ItemAttribute_Base();
+    uintptr_t attrBaseOK = ItemAttribute_Base();
     if (attrBaseOK == 0) return;
     if (param_3_v == nullptr || (uintptr_t)param_3_v < 0x100000) return;
     unsigned short* param_3 = (unsigned short*)param_3_v;
 
     // attrBase = itemType * 0x40 + ItemAttribute_Base()
-    const std::uintptr_t attrBase = (short)*param_3 * 0x40 + attrBaseOK;
+    const uintptr_t attrBase = (short)*param_3 * 0x40 + attrBaseOK;
 
     // Reset counters and string buffer
     TextLineCount = 0;
@@ -2100,7 +2100,7 @@ extern "C" void __cdecl RenderRepairInfo_impl(void* param_1, int param_2, void* 
 {
     // Same defensive guards as RenderItemInfo_impl (sibling function).
     // Use the backup-aware accessor to recover ItemAttributeBase if clobbered.
-    std::uintptr_t attrBaseOK_ = ItemAttribute_Base();
+    uintptr_t attrBaseOK_ = ItemAttribute_Base();
     if (attrBaseOK_ == 0) return;
     if (param_3_v == nullptr || (uintptr_t)param_3_v < 0x100000) return;
     unsigned short* param_3 = (unsigned short*)param_3_v;
@@ -2118,7 +2118,7 @@ extern "C" void __cdecl RenderRepairInfo_impl(void* param_1, int param_2, void* 
     if (itemType == 0x1d5) return;
     if (IsRenderRepairInfoBlocked(itemType)) return;
 
-    const std::uintptr_t attrBase = itemType * 0x40 + attrBaseOK_;
+    const uintptr_t attrBase = itemType * 0x40 + attrBaseOK_;
 
     TextLineCount = 0;
     SkipNum = 0;

@@ -9,7 +9,7 @@ void Multiply(const float a[16], const float b[16], float out[16]) {
     for (int c = 0; c < 4; ++c)
         for (int row = 0; row < 4; ++row)
             r[c * 4 + row] = a[row] * b[c * 4] + a[4 + row] * b[c * 4 + 1] + a[8 + row] * b[c * 4 + 2] + a[12 + row] * b[c * 4 + 3];
-    std::memcpy(out, r, sizeof(r));
+    memcpy(out, r, sizeof(r));
 }
 bool Invert(const float m[16], float out[16]) {
     float inv[16];
@@ -39,18 +39,18 @@ bool Invert(const float m[16], float out[16]) {
 // Alineada a texels: al moverse, la sombra no titila.
 void ViewProj(const float focus[3], float out[16]) {
     float d[3] = {-0.5f, 0.0f, -1.0f};
-    const float len = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    const float len = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
     for (float& v : d) v /= len;
     // Base de la luz: forward = d, right = d x (0,1,0), up = right x d.
     const float up0[3] = {0.0f, 1.0f, 0.0f};
     float right[3] = {d[1] * up0[2] - d[2] * up0[1], d[2] * up0[0] - d[0] * up0[2], d[0] * up0[1] - d[1] * up0[0]};
-    const float rl = std::sqrt(right[0] * right[0] + right[1] * right[1] + right[2] * right[2]);
+    const float rl = sqrt(right[0] * right[0] + right[1] * right[1] + right[2] * right[2]);
     for (float& v : right) v /= rl;
     const float up[3] = {right[1] * d[2] - right[2] * d[1], right[2] * d[0] - right[0] * d[2], right[0] * d[1] - right[1] * d[0]};
     auto dot = [](const float* a, const float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
     const float texel = 2.0f * Radius / float(Size);
-    const float cx = std::floor(dot(right, focus) / texel) * texel;
-    const float cy = std::floor(dot(up, focus) / texel) * texel;
+    const float cx = floor(dot(right, focus) / texel) * texel;
+    const float cy = floor(dot(up, focus) / texel) * texel;
     const float cz = dot(d, focus);
     // x' = (right·p - cx) / R, y' = (up·p - cy) / R, z' = (d·p - cz + D) / 2D (0..1)
     const float sx = 1.0f / Radius, sz = 1.0f / (2.0f * Depth);
@@ -59,6 +59,6 @@ void ViewProj(const float focus[3], float out[16]) {
     m[1] = up[0] * sx;    m[5] = up[1] * sx;    m[9] = up[2] * sx;     m[13] = -cy * sx;
     m[2] = d[0] * sz;     m[6] = d[1] * sz;     m[10] = d[2] * sz;     m[14] = (Depth - cz) * sz;
     m[15] = 1.0f;
-    std::memcpy(out, m, sizeof(m));
+    memcpy(out, m, sizeof(m));
 }
 }

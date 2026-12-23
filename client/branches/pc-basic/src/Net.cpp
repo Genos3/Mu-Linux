@@ -1168,7 +1168,7 @@ int __cdecl SecondPassword_Shuffle(int mode) {
 extern void __cdecl Xor_ConvertBlock(BYTE *lpBuffer, int iSize, int iKey);
 extern void __cdecl operator_delete(void* ptr);
 extern void ClearActionObject(void);
-extern void __cdecl Effect_PhysicsTick(std::uintptr_t Object);
+extern void __cdecl Effect_PhysicsTick(uintptr_t Object);
 extern "C" void __cdecl Item_EquipSlotLogic(float sx, float sy, float w, float h, int slotIdx);
 
 // En el binario original `OffsetInventoryItems` y `LegacyInventoryItems` son el mismo
@@ -1204,7 +1204,7 @@ extern "C" int dword_7EAA0CC;             // HUD_Pass3.cpp
 #define COERCE_FLOAT(x)      (*(float*)&(x))
 #endif
 #ifndef __PAIR64__
-#define __PAIR64__(hi,lo)    (((std::uint64_t)(DWORD)(hi)<<32)|(DWORD)(lo))
+#define __PAIR64__(hi,lo)    (((unsigned long long)(DWORD)(hi)<<32)|(DWORD)(lo))
 #endif
 #ifndef qmemcpy
 #define qmemcpy(dst,src,sz) memcpy((dst),(src),(size_t)(sz))
@@ -2990,7 +2990,7 @@ static void CSimpleModulus_EncryptBlock(DWORD *ctx, BYTE *dst, WORD *src, BYTE x
     DWORD *xorKey = ctx + 13;   // this+52 (XorKey[0..3])
     for (int i = 0; i < 4; ++i) {
         DWORD w    = src[i] ^ xorKey[i];
-        DWORD tmp  = (DWORD)((std::uint64_t)encKey[i] * (prevLow ^ w) % modKey[i]);
+        DWORD tmp  = (DWORD)((unsigned long long)encKey[i] * (prevLow ^ w) % modKey[i]);
         packed[i]  = tmp;
         prevLow    = tmp & 0xFFFF;
     }
@@ -3157,7 +3157,7 @@ static int CSimpleModulus_DecryptBlock(DWORD *ctx, BYTE *dst, BYTE *src)
     WORD  *outW   = (WORD *)dst;
     WORD   prevLo = 0;
     for (int i = 0; i < 4; ++i) {
-        DWORD m   = (DWORD)(((std::uint64_t)packed[i] * decKey[i]) % modKey[i]);
+        DWORD m   = (DWORD)(((unsigned long long)packed[i] * decKey[i]) % modKey[i]);
         WORD  w   = (WORD)(xorKey[i] ^ m);
         outW[i]   = (WORD)(prevLo ^ w);
         prevLo    = (WORD)packed[i];
@@ -3188,7 +3188,7 @@ static int CSimpleModulus_DecryptBlock(DWORD *ctx, BYTE *dst, BYTE *src)
 void __fastcall Quest_FullInit(void *param_1_raw) {
     BYTE* param_1 = static_cast<BYTE*>(param_1_raw);
     // El slot de vtable conserva cuatro bytes hasta migrar el layout en B2.
-    *reinterpret_cast<std::uint32_t*>(param_1) = static_cast<std::uint32_t>(reinterpret_cast<uintptr_t>(&Vtbl_Quest));
+    *reinterpret_cast<unsigned int*>(param_1) = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(&Vtbl_Quest));
     if (g_csQuest == 0) g_csQuest = reinterpret_cast<uintptr_t>(param_1);
     *(param_1 + 4) = 0xff;
     *(param_1 + 0x1c87a) = 0;
@@ -3210,7 +3210,7 @@ void __fastcall Quest_FullInit(void *param_1_raw) {
 // Quest_SetVtable @ 0x00403EF0 (17 bytes) — quest vtable init
 void __fastcall Quest_SetVtable(void* param_1) {
     // El slot de vtable conserva cuatro bytes hasta migrar el layout en B2.
-    *reinterpret_cast<std::uint32_t*>(param_1) = static_cast<std::uint32_t>(reinterpret_cast<uintptr_t>(&Vtbl_Quest));
+    *reinterpret_cast<unsigned int*>(param_1) = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(&Vtbl_Quest));
     g_csQuest = 0;
 }
 

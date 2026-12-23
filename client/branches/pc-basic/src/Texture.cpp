@@ -172,7 +172,7 @@ void Texture_BindLocalCached(int id)
 // ============================================================
 void Texture_Unload(int id)
 {
-    ResourceTables::EnsureTextures(std::size_t(id)+1);
+    ResourceTables::EnsureTextures(size_t(id)+1);
     TexSlot* slot = &TexTable[id];
     if (slot->pixels == nullptr)
         return;
@@ -257,7 +257,7 @@ static int tex_load_png(const char* fullPath, int id, int min_filt, int wrap)
 
     // DIAG: log actual dimensions and decode success
 
-    ResourceTables::EnsureTextures(std::size_t(id)+1);
+    ResourceTables::EnsureTextures(size_t(id)+1);
     TexSlot* slot = &TexTable[id];
     Texture_Unload(id);   // free any previous slot pixels + GL handle
 
@@ -435,7 +435,7 @@ bool HDPath(const char* fullPath, const char* format, char* out, size_t size)
     // texturas con el mismo nombre en los dos formatos.
     char ext[8]{};
     for (int i = 0; i < 7 && dot[1 + i]; ++i) ext[i] = char(tolower((unsigned char)dot[1 + i]));
-    std::snprintf(out, size, "Data\\HD\\%.*s.%s.%s", int(dot - (fullPath + 5)), fullPath + 5, ext, format);
+    snprintf(out, size, "Data\\HD\\%.*s.%s.%s", int(dot - (fullPath + 5)), fullPath + 5, ext, format);
     return true;
 }
 } // namespace
@@ -446,7 +446,7 @@ bool HDPath(const char* fullPath, const char* format, char* out, size_t size)
 // con texturas propias (Player\KMUA2_tex_mg004.OZJ). Como las texturas que pide
 // un modelo se resuelven con la misma regla, las del pack se encuentran aunque
 // el juego original no las tenga. Con la opción apagada no se mira Data\HD.
-const char* Texture_HDAssetPath(const char* path, char* out, std::size_t size)
+const char* Texture_HDAssetPath(const char* path, char* out, size_t size)
 {
     if (!Gfx::HDTextures() || !path || !out || size == 0) return path;
     if (tolower((unsigned char)path[0]) != 'd' || tolower((unsigned char)path[1]) != 'a' ||
@@ -455,7 +455,7 @@ const char* Texture_HDAssetPath(const char* path, char* out, std::size_t size)
     // Ya es una ruta del pack (Data\HD\...): no se anida.
     if (tolower((unsigned char)path[5]) == 'h' && tolower((unsigned char)path[6]) == 'd' &&
         (path[7] == '\\' || path[7] == '/')) return path;
-    const int written = std::snprintf(out, size, "Data\\HD\\%s", path + 5);
+    const int written = snprintf(out, size, "Data\\HD\\%s", path + 5);
     if (written <= 0 || size_t(written) >= size) return path;
     if (!Platform::GetFileSystem().Exists(out)) return path;
     static unsigned s_used = 0;
@@ -709,7 +709,7 @@ int __cdecl OpenJPG(const char* path, int id, int filter, int wrap, int flags, c
     // --- Setup texture slot (Bitmaps macro from structs.h) ---
     UnloadImage(id);  // Unload any existing texture in this slot
 
-    ResourceTables::EnsureTextures(std::size_t(id)+1);
+    ResourceTables::EnsureTextures(size_t(id)+1);
     BITMAP_t* slot = &Bitmaps[id];
     slot->Components = 3;          // RGB
     slot->Width  = (float)pow2_w;
@@ -857,7 +857,7 @@ int __cdecl OpenTGA(const char* szFileName, int uiTextureIndex,
     const int ph = ImageCodec::PaddedExtent(height, tex_max_size());
     {
         // ── Unload existing slot ──────────────────────────────────────────────
-        ResourceTables::EnsureTextures(std::size_t(uiTextureIndex)+1);
+        ResourceTables::EnsureTextures(size_t(uiTextureIndex)+1);
         UnloadImage(uiTextureIndex);
 
         // ── Write slot metadata (stride 0x38 bytes = 0xe floats) ─────────────
@@ -913,7 +913,7 @@ int __cdecl OpenTGA(const char* szFileName, int uiTextureIndex,
 // IDA: UnloadImage (0x0052A050)
 void __cdecl UnloadImage(int param_1)
 {
-    ResourceTables::EnsureTextures(std::size_t(param_1)+1);
+    ResourceTables::EnsureTextures(size_t(param_1)+1);
     int iVar1 = param_1 * TEXTURE_STRIDE;
     char  *texArr_cc8 = (char*) &BitmapsBpp;
     char  *texArr_cd0 = (char*) &BitmapsRefCount;

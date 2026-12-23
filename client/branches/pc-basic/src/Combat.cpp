@@ -2115,8 +2115,8 @@ void __cdecl Action(intptr_t c, intptr_t o)
         if (targetIdx < 0) return;
 
         // IDA Action 0x0048D640 L1194-1212 — alcance segun el arma equipada.
-        //   v11 = *(std::int16_t *)(CharacterMachine + 536);   // wear slot 0 (mano izq)
-        //   v12 = *(std::int16_t *)(CharacterMachine + 604);   // wear slot 1 (mano der)
+        //   v11 = *(short *)(CharacterMachine + 536);   // wear slot 0 (mano izq)
+        //   v12 = *(short *)(CharacterMachine + 604);   // wear slot 1 (mano der)
         // OJO: el original lee el global CharacterMachine, NO `c` (en la entidad,
         // stride 916, esos offsets son otros campos).  Los ids son TIPOS de item (sin
         // el +400 del modelo): 136-142 arcos, 128-134 ballestas, 145 el par arco/ballesta.
@@ -2210,7 +2210,7 @@ void __cdecl Action(intptr_t c, intptr_t o)
                 // llegaban válidos al server (CSM-encriptado un C1 no se
                 // descifra, server descarta silenciosamente).
                 int targetEntityId = *(short*)&((CHARACTER*)(uintptr_t)(pCharsClient))->Key; // entity Id
-                // IDA 0x48DF85-0x48DFB0: sx1 = (std::int64_t)((facing + 22.5)
+                // IDA 0x48DF85-0x48DFB0: sx1 = (long long)((facing + 22.5)
                 // * 0.022222223 + 1.0) & 7.  Al port le faltaba el `+ 1.0`, o
                 // sea el server recibia la direccion corrida un octante.
                 const float heroFacing = *(float*)((char*)(uintptr_t)ACTION_HERO + 36);
@@ -4420,7 +4420,7 @@ LABEL_75:
             PlayBuffer(60, 0, 0);
           }
           v219 = 0;
-          Ownerw = 45.0 - (double)((int)((std::int64_t)WorldTime / 10 + 3 * AsCharacter(Owner)->SkillStage) % 90) + 180.0;
+          Ownerw = 45.0 - (double)((int)((long long)WorldTime / 10 + 3 * AsCharacter(Owner)->SkillStage) % 90) + 180.0;
           do
           {
             TransformPosition(
@@ -4661,7 +4661,7 @@ LABEL_75:
             PlayBuffer(60, 0, 0);
           }
           v220 = 0;
-          Ownerx = 45.0 - (double)((int)((std::int64_t)WorldTime / 10 + 3 * AsCharacter(Owner)->SkillStage) % 90) + 180.0;
+          Ownerx = 45.0 - (double)((int)((long long)WorldTime / 10 + 3 * AsCharacter(Owner)->SkillStage) % 90) + 180.0;
           do
           {
             TransformPosition(
@@ -5763,7 +5763,7 @@ void __cdecl CreateArrow(intptr_t c, intptr_t o, intptr_t to, WORD SkillIndex, W
     int weaponType0 = (int)AsCharacter(c)->Weapon[0].Type;  // Weapon[0].Type
     int weaponType1 = (int)AsCharacter(c)->Weapon[1].Type;  // Weapon[1].Type
 
-    bool isHero = (reinterpret_cast<const void*>(static_cast<std::uintptr_t>(c)) == Hero);
+    bool isHero = (reinterpret_cast<const void*>(static_cast<uintptr_t>(c)) == Hero);
 
     if (isHero) {
         // anti-tamper hash table — skipped (CharacterMachine encrypt/decrypt/lookup)
@@ -5991,12 +5991,12 @@ bool __cdecl CheckTarget(CHARACTER* c) {
     // Otherwise: do terrain ray pick to find target position.
     // c = entity base pointer (character struct)
 
-    const std::uintptr_t base = CharactersClient;
+    const uintptr_t base = CharactersClient;
     int selIdx = SelectedCharacter;  // SelectedCharacter
 
     if (selIdx != -1) {
         // Use selected character's position
-        const std::uintptr_t selEntity = base + selIdx * CHARACTER_STRIDE;
+        const uintptr_t selEntity = base + selIdx * CHARACTER_STRIDE;
         // Position at Object.Position: +0x10 (x), +0x14 (y), +0x18 (z)
         // 0049CAE0 stores target *grid* coordinates, not world coordinates.
         // The native calculation is `(int)(world * 0.01f)`.

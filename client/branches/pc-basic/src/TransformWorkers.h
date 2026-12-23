@@ -14,7 +14,7 @@ namespace TransformWorkers {
 // ni concurrentes; pertenece al hilo principal del juego.
 class Team {
 public:
-    using Work = void (*)(void*, std::size_t, std::size_t);
+    using Work = void (*)(void*, size_t, size_t);
     Team() {
         const unsigned hw = std::thread::hardware_concurrency();
         const unsigned wanted = hw > 1 ? (std::min)(3u, hw - 1) : 0;
@@ -31,7 +31,7 @@ public:
     Team(const Team&) = delete;
     Team& operator=(const Team&) = delete;
     unsigned Workers() const { return count_; }
-    void Run(std::size_t size, void* context, Work work) {
+    void Run(size_t size, void* context, Work work) {
         if (!count_) { work(context, 0, size); return; }
         {
             std::lock_guard<std::mutex> lock(mutex_);
@@ -46,7 +46,7 @@ public:
     }
 private:
     void Worker(unsigned id) {
-        std::size_t seen = 0;
+        size_t seen = 0;
         std::unique_lock<std::mutex> lock(mutex_);
         for (;;) {
             ready_.wait(lock, [&] { return stop_ || generation_ != seen; });
@@ -66,7 +66,7 @@ private:
     }
     std::array<std::thread, 3> threads_;
     unsigned count_ = 0, pending_ = 0, mxcsr_ = 0;
-    std::size_t generation_ = 0, size_ = 0;
+    size_t generation_ = 0, size_ = 0;
     std::fenv_t environment_{};
     void* context_ = nullptr;
     Work work_ = nullptr;

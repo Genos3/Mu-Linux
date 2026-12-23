@@ -300,7 +300,7 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
     }
     // DESVIACION: agrupar sólo matemática independiente (IDA 0x004404E0).
     // Editor y datos inválidos conservan el recorrido original y sus diagnósticos.
-    std::size_t transformCount = 0;
+    size_t transformCount = 0;
     bool parallelSafe = EditFlag != 2;
     for (int i=0; parallelSafe && i<meshCount; ++i) {
         const char* mesh=(const char*)(uintptr_t)(uintptr_t)((BMD*)(uintptr_t)(this_))->Meshs+i*sizeof(ClothModelMesh);
@@ -326,15 +326,15 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
                vc>15000 || nc>15000) { parallelSafe=false; break; }
             transformMeshes.push_back({vp,np,(float*)((char*)&BoneVertBufBase+i*180000),
                 (float*)((char*)&TransformedNormalBuf+i*180000),(float*)&IntensityTransformBuf+i*15000,
-                (std::size_t)vc,(std::size_t)nc});
+                (size_t)vc,(size_t)nc});
         }
         const int nBones=*(const short*)((char*)this_+0x22);
         for (const auto& mesh : transformMeshes) {
-            for(std::size_t i=0;i<mesh.vertexCount;++i) {
+            for(size_t i=0;i<mesh.vertexCount;++i) {
                 const int bone=*(const short*)(mesh.vertices+i*16);
                 if(bone<0 || bone>=200 || (nBones>0 && bone>=nBones)) parallelSafe=false;
             }
-            for(std::size_t i=0;i<mesh.normalCount;++i) {
+            for(size_t i=0;i<mesh.normalCount;++i) {
                 const int bone=*(const short*)(mesh.normals+i*20);
                 if(bone<0 || bone>=200 || (nBones>0 && bone>=nBones)) parallelSafe=false;
             }
@@ -940,15 +940,15 @@ namespace pc_m4_1 {
 struct MoltEdgeSample { float p1[3], p2[3], jitter; short first,second,mesh; };
 struct MoltSample {
     float direction[3];
-    std::uint64_t generation;
+    unsigned long long generation;
     bool registered;
     std::vector<MoltEdgeSample> edges;
-    std::unordered_map<std::uint64_t,size_t> edgeIndex;
+    std::unordered_map<unsigned long long,size_t> edgeIndex;
 };
 std::unordered_map<const void *, MoltSample> moltSamples, previousMoltSamples;
-std::uint64_t MoltEdgeKey(const MoltEdgeSample &edge) {
-    return (std::uint64_t)(unsigned short)edge.first | ((std::uint64_t)(unsigned short)edge.second<<16) |
-        ((std::uint64_t)(unsigned short)edge.mesh<<32);
+unsigned long long MoltEdgeKey(const MoltEdgeSample &edge) {
+    return (unsigned long long)(unsigned short)edge.first | ((unsigned long long)(unsigned short)edge.second<<16) |
+        ((unsigned long long)(unsigned short)edge.mesh<<32);
 }
 int moltScene=-1, moltWorld=-1;
 }
@@ -1533,7 +1533,7 @@ LAB_postprocess:
         BMD__BeginRender();
         float wave2 = (float)(fsin((long double)WorldTime * (long double)ZBobFreq)
                       * (long double)0.3f + (long double)HalfScale);
-        int texFrame = *(short *)((intptr_t)((BMD*)(uintptr_t)(model))->IndexTexture + 0xc);   // IDA: (std::int16_t) de la malla 0
+        int texFrame = *(short *)((intptr_t)((BMD*)(uintptr_t)(model))->IndexTexture + 0xc);   // IDA: (short) de la malla 0
         BMD__RenderMesh(model, 0.0f, 2,
                      AsObject(param_1)->Alpha, 0, wave2,
                      AsObject(param_1)->BlendMeshTexCoordU, AsObject(param_1)->BlendMeshTexCoordV,
@@ -2562,7 +2562,7 @@ extern "C" void __cdecl CreatePoint(float Position[3], int Value,
     // bit-cast Value → float for the existing impl's "entity_id" slot
     // (matches IDA: stores Value as int at +4 / float at +4 alias).
     float val_as_float;
-    std::memcpy(&val_as_float, &Value, sizeof(Value));
+    memcpy(&val_as_float, &Value, sizeof(Value));
     Entity_TeleportAnim(Position, val_as_float, Color, scale);
 }
 // FUN_004742b0 @ 0x004742B0 — CreateTeleportBegin(DWORD o)  (83 bytes)
@@ -3517,7 +3517,7 @@ float * __cdecl Entity_SpawnEffects(intptr_t param_1)
         if (pfVar3 == (float *)0x69) {
             // Type 105 — NPC: Y-offset scroll + random smoke puffs (50% chance)
             *(undefined4 *)(param_1 + 0x68) = 0x3f800000;
-            lVar10 = (longlong)WorldTime;   // IDA: (-(std::int64_t)WorldTime % 1000) * 0.001
+            lVar10 = (longlong)WorldTime;   // IDA: (-(long long)WorldTime % 1000) * 0.001
             *(float *)(param_1 + 0x70) = (float)(-(int)lVar10 % 1000) * SinFreqWorldTime;
             uVar4 = _rand();
             randomRemainder = uVar4 & 0x80000001;
@@ -3556,7 +3556,7 @@ float * __cdecl Entity_SpawnEffects(intptr_t param_1)
         if (pfVar3 == (float *)0x64) {
             // Type 100 — player: rotating spark pair at z=150
             local_24 = fVar14; local_20 = fVar14; local_1c = fVar14;
-            uVar11 = (longlong)(WorldTime * 0.1f);   // IDA: (int)(std::int64_t)(WorldTime*0.1) % 360
+            uVar11 = (longlong)(WorldTime * 0.1f);   // IDA: (int)(long long)(WorldTime*0.1) % 360
             local_c[0] = 0.0f; local_c[1] = 0.0f; local_c[2] = 150.0f;
             local_30 = (float)(int)((longlong)((ulonglong)(uint)((int)uVar11 >> 0x1f) << 0x20
                                                | uVar11 & 0xffffffff) % 0x168);
@@ -3628,7 +3628,7 @@ float * __cdecl Entity_SpawnEffects(intptr_t param_1)
             local_24 = fVar14 * 0.4f;
             local_20 = fVar14 * 0.8f;
             local_1c = fVar14;
-            uVar11 = (longlong)(WorldTime * 0.1f);   // IDA: (int)(std::int64_t)(WorldTime*0.1) % 360
+            uVar11 = (longlong)(WorldTime * 0.1f);   // IDA: (int)(long long)(WorldTime*0.1) % 360
             local_30 = (float)(int)((longlong)((ulonglong)(uint)((int)uVar11 >> 0x1f) << 0x20
                                                | uVar11 & 0xffffffff) % 0x168);
             BMD_TransformPosition(pModel, (float *)&BoneScratchPortalB, local_c, &local_18, '\0');
@@ -3687,7 +3687,7 @@ float * __cdecl Entity_SpawnEffects(intptr_t param_1)
                 uVar5 = 0x4a7; local_1c = fVar14; local_20 = 0.8f;
             }
             local_20 = fVar14 * local_20;
-            uVar11 = (longlong)(WorldTime * 0.1f);   // IDA: (int)(std::int64_t)(WorldTime*0.1) % 360
+            uVar11 = (longlong)(WorldTime * 0.1f);   // IDA: (int)(long long)(WorldTime*0.1) % 360
             local_30 = (float)(int)((longlong)((ulonglong)(uint)((int)uVar11 >> 0x1f) << 0x20
                                                | uVar11 & 0xffffffff) % 0x168);
             BMD_TransformPosition(pModel, (float *)&SpriteAnchorPosA, local_c, &local_18, '\0');
@@ -3703,7 +3703,7 @@ float * __cdecl Entity_SpawnEffects(intptr_t param_1)
             pfVar3 = (float *)(intptr_t)WorldEffects_AddSprite(uVar5, &local_18, 1.5f,&local_24, param_1, fAngleN, 0);
         } else if (pfVar3 == (float *)0x28) {
             local_24 = fVar14; local_20 = fVar14; local_1c = fVar14;
-            uVar11 = (longlong)(WorldTime * 0.1f);   // IDA: (int)(std::int64_t)(WorldTime*0.1) % 360
+            uVar11 = (longlong)(WorldTime * 0.1f);   // IDA: (int)(long long)(WorldTime*0.1) % 360
             local_c[0] = 0.0f; local_c[1] = 0.0f; local_c[2] = 260.0f;
             local_14 = *(float *)(param_1 + 0x14);
             local_30 = (float)(int)((longlong)((ulonglong)(uint)((int)uVar11 >> 0x1f) << 0x20
@@ -3783,7 +3783,7 @@ LAB_004fc55a:
             break;
         case 0x4c:
             *(undefined4 *)(param_1 + 0x58) = 0xfffffffe;
-            uVar11 = (longlong)WorldTime;   // IDA: (std::int64_t)WorldTime % 5000 > 4500
+            uVar11 = (longlong)WorldTime;   // IDA: (long long)WorldTime % 5000 > 4500
             uVar11 = (ulonglong)(uint)((int)uVar11 >> 0x1f) << 0x20 | uVar11 & 0xffffffff;
             if (0x1194 < (int)((longlong)uVar11 % 5000)) {
                 pfVar3 = (float *)(intptr_t)Particle_Spawn(0x4c4, (float *)(param_1 + 0x10), (float *)(param_1 + 0x1c), (float *)(param_1 + 0xe8), 4, *(float *)(param_1 + 0xc), 0);
@@ -3792,9 +3792,9 @@ LAB_004fc55a:
             break;
         case 0x53:
             *(undefined4 *)(param_1 + 0x58) = 0xfffffffe;
-            lVar10 = (longlong)(*(float *)(param_1 + 0x24));   // IDA: 10 * (std::int64_t)*(float*)(o+36)
+            lVar10 = (longlong)(*(float *)(param_1 + 0x24));   // IDA: 10 * (long long)*(float*)(o+36)
             iVar7 = (int)lVar10 * 10;
-            uVar11 = (longlong)WorldTime;   // IDA: (std::int64_t)WorldTime % 10000
+            uVar11 = (longlong)WorldTime;   // IDA: (long long)WorldTime % 10000
             iVar2 = (int)((longlong)((ulonglong)(uint)((int)uVar11 >> 0x1f) << 0x20 | uVar11 & 0xffffffff) % 10000);
             if (((int)(iVar7 + 0xdac) < iVar2) && (iVar2 < iVar7 + 4000)) {
                 pfVar13 = (float *)(param_1 + 0xe8);
@@ -3930,7 +3930,7 @@ LAB_004fc55a:
             bVar8 = (uVar4 == 0);
             if ((int)uVar4 < 0) bVar8 = ((uVar4 - 1 | 0xfffffffe) == 0xffffffff);
             if (bVar8) {
-                uVar11 = (longlong)(*(float *)(param_1 + 0x80) + 2.0f);   // IDA: (int)(std::int64_t)(*(float*)(o+128)+2.0) % 4
+                uVar11 = (longlong)(*(float *)(param_1 + 0x80) + 2.0f);   // IDA: (int)(long long)(*(float*)(o+128)+2.0) % 4
                 uVar4 = (uint)uVar11 & 0x80000003;
                 bVar8 = ((uVar11 & 0x80000003) == 0);
                 if ((int)uVar4 < 0) bVar8 = ((uVar4 - 1 | 0xfffffffc) == 0xffffffff);
@@ -3945,7 +3945,7 @@ LAB_004fc55a:
             if ((int)randomRemainder < 0) randomRemainder = ((randomRemainder - 1U | 0xfffffffe) + 1);
             pfVar3 = (float *)randomRemainder;
             if (randomRemainder == 0) {
-                uVar11 = (longlong)(*(float *)(param_1 + 0x80));   // IDA: (std::int64_t)*(float*)(o+128) % 4
+                uVar11 = (longlong)(*(float *)(param_1 + 0x80));   // IDA: (long long)*(float*)(o+128) % 4
                 randomRemainder = (uint)uVar11 & 0x80000003;
                 bVar8 = ((uVar11 & 0x80000003) == 0);
                 if ((int)randomRemainder < 0) {
@@ -4083,7 +4083,7 @@ switchD_00502c73_caseD_1af:
     case 0x1d5:
       goto switchD_00502c73_caseD_1d5;
     case 0x1f9:
-      uVar5 = (longlong)WorldTime;   // IDA ItemObjectAttribute case 505: (std::int64_t)WorldTime % 2000
+      uVar5 = (longlong)WorldTime;   // IDA ItemObjectAttribute case 505: (long long)WorldTime % 2000
       uVar5 = (ulonglong)(uint)((int)uVar5 >> 0x1f) << 0x20 | uVar5 & 0xffffffff;
       AsObject(param_1)->BlendMeshTexCoordV = (float)(int)((longlong)uVar5 % 2000) * SpinFreqTime;
       return (int)((longlong)uVar5 / 2000);

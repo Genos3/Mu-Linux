@@ -63,16 +63,16 @@ namespace pc_m0_1 {
 // existen en 3.3 core (quads, quad strip, polígono) se convierten acá.
 enum Mode : unsigned { Points=0, Lines=1, LineLoop=2, LineStrip=3, Triangles=4, TriangleStrip=5, TriangleFan=6, Quads=7, QuadStrip=8, Polygon=9 };
 GLuint program=0,buffer=0,array=0,quadBuffer=0;
-std::size_t quadCapacity=0;
+size_t quadCapacity=0;
 bool failed=false;
 // DESVIACION: los envíos generales escriben en un buffer circular con mapeo
 // no sincronizado, en vez de pedir almacenamiento nuevo con glBufferData en
 // cada uno. Al llenarse se huérfana entero, como hacía cada glBufferData.
-constexpr std::size_t RingBytes=4u<<20;
-std::size_t ringCapacity=0,ringUsed=0;
+constexpr size_t RingBytes=4u<<20;
+size_t ringCapacity=0,ringUsed=0;
 // Devuelve el primer vértice escrito, o -1 si el mapeo falló.
-GLint RingWrite(const Vertex* data,std::size_t count) {
-    const std::size_t bytes=count*sizeof(Vertex);
+GLint RingWrite(const Vertex* data,size_t count) {
+    const size_t bytes=count*sizeof(Vertex);
     if(bytes>ringCapacity || ringUsed+bytes>ringCapacity) {
         ringCapacity=std::max(bytes,RingBytes);ringUsed=0;
         glBufferData(GL_ARRAY_BUFFER,ringCapacity,nullptr,GL_STREAM_DRAW);
@@ -80,7 +80,7 @@ GLint RingWrite(const Vertex* data,std::size_t count) {
     void* destination=glMapBufferRange(GL_ARRAY_BUFFER,ringUsed,bytes,
         GL_MAP_WRITE_BIT|GL_MAP_UNSYNCHRONIZED_BIT|GL_MAP_INVALIDATE_RANGE_BIT);
     if(!destination) return -1;
-    std::memcpy(destination,data,bytes);
+    memcpy(destination,data,bytes);
     RenderProfile::BufferUpload(bytes); // También contar el tramo escrito por mapeo.
     if(!glUnmapBuffer(GL_ARRAY_BUFFER)) { ringCapacity=ringUsed=0;return -1; }
     const GLint first=static_cast<GLint>(ringUsed/sizeof(Vertex));
@@ -99,11 +99,11 @@ void BindPipeline(GLuint nextProgram,GLuint nextArray,GLuint nextBuffer) {
 }
 // DESVIACION: cada quad conserva los triángulos 0-1-2 y 0-2-3 sin duplicar
 // sus vértices en el buffer de envío.
-void EnsureQuadIndices(std::size_t count) {
+void EnsureQuadIndices(size_t count) {
     if (quadCapacity>=count) return;
-    quadCapacity=std::max(count,std::max(std::size_t(256),quadCapacity*2));
+    quadCapacity=std::max(count,std::max(size_t(256),quadCapacity*2));
     std::vector<unsigned> indices;indices.reserve(quadCapacity*6);
-    for (std::size_t q=0;q<quadCapacity;++q) {
+    for (size_t q=0;q<quadCapacity;++q) {
         const unsigned v=static_cast<unsigned>(q*4);
         indices.insert(indices.end(),{v,v+1,v+2,v,v+2,v+3});
     }
@@ -148,7 +148,7 @@ void Release() {
     array=buffer=program=quadBuffer=0;quadCapacity=0;ringCapacity=ringUsed=0;failed=false;
     bound=false;boundProgram=boundArray=boundBuffer=0;
 }
-void Submit(unsigned mode,const Vertex* vertices,std::size_t count) {
+void Submit(unsigned mode,const Vertex* vertices,size_t count) {
     if (!program) return;
     // DESVIACION: sombras proyectadas (opción), guardar lo que proyecta.
     if (ShadowMapGL::Capturing()) ShadowMapGL::CaptureImmediate(mode,vertices,count);
@@ -159,7 +159,7 @@ void Submit(unsigned mode,const Vertex* vertices,std::size_t count) {
         glBufferData(GL_ARRAY_BUFFER,count*sizeof(Vertex),vertices,GL_STREAM_DRAW);first=0;
     }
     if (mode==Quads) {
-        const std::size_t quads=count/4;
+        const size_t quads=count/4;
         RenderProfile::Draw(quads*6);
         EnsureQuadIndices(quads);
         glDrawElementsBaseVertex(GL_TRIANGLES,static_cast<GLsizei>(quads*6),GL_UNSIGNED_INT,nullptr,first);
@@ -172,7 +172,7 @@ void Submit(unsigned mode,const Vertex* vertices,std::size_t count) {
 void Suspend() { bound=false;boundProgram=boundArray=boundBuffer=0; }
 // DESVIACION: compartir la propiedad también con el shader de skinning.
 void Activate(unsigned shader,unsigned nextArray,unsigned nextBuffer) { BindPipeline(shader,nextArray,nextBuffer); }
-void DrawIndexed(unsigned meshArray,unsigned meshBuffer,const Vertex* vertices,std::size_t count,std::size_t indices) {
+void DrawIndexed(unsigned meshArray,unsigned meshBuffer,const Vertex* vertices,size_t count,size_t indices) {
     if (!program) return;
     BindPipeline(program,meshArray,meshBuffer);FragmentPipelineGL::Apply(program);
     glBufferData(GL_ARRAY_BUFFER,count*sizeof(Vertex),vertices,GL_STREAM_DRAW);
@@ -1368,7 +1368,7 @@ void __cdecl RenderNumber(float Position[3], int Num, float Color[3],
     }
 
     char Text[32];
-    std::sprintf(Text, "%d", Num);
+    sprintf(Text, "%d", Num);
     const int len = (int)strlen(Text);
     if (len <= 0) return;
 
@@ -3166,7 +3166,7 @@ namespace pc_m10_1 {
 // La pose (paleta, escalas, luz) es común a los backends: Skinning::Pose.
 using Pose::BoneOf;using Pose::XyzOf;using Pose::VertexStride;using Pose::NormalStride;
 unsigned long long uploaded=0;
-std::size_t paletteCapacity=0,paletteUsed=0;
+size_t paletteCapacity=0,paletteUsed=0;
 GLint paletteBase=0,paletteBaseLocation=0;
 GLuint program=0,array=0,buffer=0,boneBuffer=0,boneTexture=0;
 bool failed=false,layoutReady=false,paletteBound=false,uniformsReady=false;
@@ -3178,7 +3178,7 @@ void RestorePalette() {
     glBindBuffer(GL_TEXTURE_BUFFER,savedTextureBuffer);glActiveTexture(active);paletteBound=false;
 }
 void SetVector(GLint location,const float* value,float* previous) {
-    if(!uniformsReady || std::memcmp(value,previous,3*sizeof(float))) {
+    if(!uniformsReady || memcmp(value,previous,3*sizeof(float))) {
         glUniform3fv(location,1,value);std::copy(value,value+3,previous);
     }
 }
@@ -3268,13 +3268,13 @@ bool UploadPalette() {
         // DESVIACION: regiones nuevas sin sobrescribir matrices que la GPU
         // aún usa; huérfanar el almacenamiento al agotar el bloque.
         if(bytes>paletteCapacity || paletteUsed+bytes>paletteCapacity) {
-            paletteCapacity=std::max(bytes,std::size_t(65536));paletteUsed=0;
+            paletteCapacity=std::max(bytes,size_t(65536));paletteUsed=0;
             glBufferData(GL_TEXTURE_BUFFER,paletteCapacity,nullptr,GL_STREAM_DRAW);
         }
         void* destination=glMapBufferRange(GL_TEXTURE_BUFFER,paletteUsed,bytes,
             GL_MAP_WRITE_BIT|GL_MAP_UNSYNCHRONIZED_BIT|GL_MAP_INVALIDATE_RANGE_BIT);
         if(!destination) return false;
-        std::memcpy(destination,palette.data(),bytes);
+        memcpy(destination,palette.data(),bytes);
         RenderProfile::BufferUpload(bytes); // También contar el tramo escrito por mapeo.
         if(!glUnmapBuffer(GL_TEXTURE_BUFFER)) return false;
         paletteBase=static_cast<GLint>(paletteUsed/(4*sizeof(float)));
@@ -3285,19 +3285,19 @@ bool UploadPalette() {
 void SetUniforms(bool gpuLight,const float* bodyLight,const float* offset,const float* shadowOrigin=nullptr) {
     const bool shadow=shadowOrigin!=nullptr;
     if(lastShadow!=int(shadow)) { glUniform1i(shadowLocation,shadow?1:0);lastShadow=int(shadow); }
-    if(shadow && (!uniformsReady || std::memcmp(lastShadowOrigin,shadowOrigin,sizeof(lastShadowOrigin)))) {
+    if(shadow && (!uniformsReady || memcmp(lastShadowOrigin,shadowOrigin,sizeof(lastShadowOrigin)))) {
         glUniform3fv(shadowOriginLocation,1,shadowOrigin);std::copy(shadowOrigin,shadowOrigin+3,lastShadowOrigin);
     }
     if(!uniformsReady) glUniform1i(paletteLocation,1);
     glUniform1i(paletteBaseLocation,paletteBase);
     const float scales[2]{Pose::RotationScale(),Pose::BodyScale()};
-    if(!uniformsReady || std::memcmp(lastScales,scales,sizeof(scales))) {
+    if(!uniformsReady || memcmp(lastScales,scales,sizeof(scales))) {
         glUniform2f(scalesLocation,scales[0],scales[1]);std::copy(scales,scales+2,lastScales);
     }
     SetVector(originLocation,Pose::Origin(),lastOrigin);SetVector(directionLocation,Pose::Direction(),lastDirection);
     SetVector(coefficientsLocation,Pose::Coefficients(),lastCoefficients);SetVector(bodyLightLocation,bodyLight,lastBodyLight);
     if(lastLight!=int(gpuLight)) { glUniform1i(lightLocation,gpuLight?1:0);lastLight=int(gpuLight); }
-    if(!uniformsReady || std::memcmp(lastOffset,offset,sizeof(lastOffset))) {
+    if(!uniformsReady || memcmp(lastOffset,offset,sizeof(lastOffset))) {
         glUniform2f(offsetLocation,offset[0],offset[1]);std::copy(offset,offset+2,lastOffset);
     }
     uniformsReady=true;
@@ -3305,7 +3305,7 @@ void SetUniforms(bool gpuLight,const float* bodyLight,const float* offset,const 
 }
 using namespace pc_m10_1;
 bool Draw(const void* model,const void* key,unsigned elements,const BufferedDraw::Vertex* attributes,
-    const int* positions,const int* normals,std::size_t count,std::size_t indices,
+    const int* positions,const int* normals,size_t count,size_t indices,
     const float* world,int positionCount,const float* colors,bool lit,const float* bodyLight) {
     const Pose::Mesh* found=Pose::Find(model,key,world,positionCount);
     if(!found) return false;
@@ -3313,17 +3313,17 @@ bool Draw(const void* model,const void* key,unsigned elements,const BufferedDraw
     const auto& palette=Pose::Palette();
     bool gpuLight=lit;
     vertices.resize(count);
-    for(std::size_t i=0;i<count;++i) {
+    for(size_t i=0;i<count;++i) {
         if(positions[i]<0 || positions[i]>=positionCount) return false;
         const int bone=BoneOf(m.vertices,VertexStride,positions[i]);
-        if(bone<0 || std::size_t(bone)*12>=palette.size()) return false;
+        if(bone<0 || size_t(bone)*12>=palette.size()) return false;
         const float* xyz=XyzOf(m.vertices,VertexStride,positions[i]);
         auto& v=vertices[i];v.attributes=attributes[i];std::copy(xyz,xyz+3,v.attributes.position);v.bone=float(bone);
         std::fill(v.normal,v.normal+4,0.f);
         if(lit) {
             if(normals[i]<0 || normals[i]>=m.normalCount) return false;
             const int normalBone=BoneOf(m.normals,NormalStride,normals[i]);
-            if(normalBone<0 || std::size_t(normalBone)*12>=palette.size()) return false;
+            if(normalBone<0 || size_t(normalBone)*12>=palette.size()) return false;
             const float* n=XyzOf(m.normals,NormalStride,normals[i]);
             std::copy(n,n+3,v.normal);v.normal[3]=float(normalBone);
             for(int k=0;k<3;++k) if(colors[normals[i]*3+k]!=m.lighting[normals[i]]*bodyLight[k]) gpuLight=false;
@@ -3364,7 +3364,7 @@ void ResidentLayout(unsigned residentBuffer) {
 bool DrawResident(const ResidentDraw& d) {
     const Pose::Mesh* found=Pose::Find(d.model,d.key,d.world,d.positionCount);
     if(!found) return false;
-    if(d.maxBone<0 || std::size_t(d.maxBone)*12>=Pose::Palette().size()) return false;
+    if(d.maxBone<0 || size_t(d.maxBone)*12>=Pose::Palette().size()) return false;
     if(d.lit && !Pose::LightMatches(*found,d.colors,d.normalCount,d.bodyLight)) return false;
     BufferedDraw::Flush();if(!Initialize()) return false;
     if(!UploadPalette()) return false;

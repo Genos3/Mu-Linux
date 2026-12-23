@@ -4,10 +4,10 @@
 // El techo de dirección corresponde al short de los modelos/BMD, no a un
 // cupo del catálogo. Las páginas físicas se asignan sólo al solicitar slots.
 namespace ResourceTables {
-void EnsureModels(std::size_t count);
-void EnsureTextures(std::size_t count);
-std::size_t ModelCount();
-std::size_t TextureCount();
+void EnsureModels(size_t count);
+void EnsureTextures(size_t count);
+size_t ModelCount();
+size_t TextureCount();
 void* ModelBase();
 char* TextureBase();
 void ResetModels();

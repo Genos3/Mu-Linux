@@ -7,12 +7,12 @@ class PosixIdentity final : public IIdentity {
     const char* primary;
     const char* alternate;
     static bool ReadFile(const char* path, char (&output)[36]) {
-        FILE* file = std::fopen(path, "rb");
+        FILE* file = fopen(path, "rb");
         if (!file) return false;
         char input[128];
-        const auto count = std::fread(input, 1, sizeof(input), file);
+        const auto count = fread(input, 1, sizeof(input), file);
         const bool failed = std::ferror(file) != 0;
-        std::fclose(file);
+        fclose(file);
         if (failed || count < 32 || count == sizeof(input)) return false;
         bool nonzero = false;
         for (unsigned i = 0; i < 32; ++i) {
@@ -22,7 +22,7 @@ class PosixIdentity final : public IIdentity {
             nonzero |= c != '0'; input[i] = c;
         }
         if (!nonzero) return false;
-        for (auto i = std::size_t(32); i < count; ++i)
+        for (auto i = size_t(32); i < count; ++i)
             if (input[i] != '\n' && input[i] != '\r' && input[i] != ' ' && input[i] != '\t') return false;
         // Representación determinista de los 128 bits, sin identificador constante de respaldo.
         unsigned position = 0;

@@ -69,7 +69,7 @@ extern "C" bool __cdecl GoldenArcher_CustomNpcIdle(intptr_t c, int action);
 //   c+0x2BE word   (= c+846) class-change indicator
 //
 // Hash-table refcounting (líneas 181-433 IDA) es anti-tamper, omitido.
-extern std::uintptr_t ItemAttributeBase;   // ItemAttribute base (declared in globals.h)
+extern uintptr_t ItemAttributeBase;   // ItemAttribute base (declared in globals.h)
 
 // IDA: SetPlayerStop (0x004430C0)
 void __cdecl SetPlayerStop(CHARACTER* c) {
@@ -95,7 +95,7 @@ void __cdecl SetPlayerStop(CHARACTER* c) {
     // como 0xFFFF con la mano vacía), igual que el resto de los accesos a
     // ItemAttribute.
     auto ItemTwoHand = [](int type) -> unsigned char {
-        std::uintptr_t base = ItemAttribute_Base();
+        uintptr_t base = ItemAttribute_Base();
         if (!base) return 0;
         int idx = type - 399;
         if (idx < 1 || idx >= ITEM_MAX_EX) return 0;   // idx>=1: la expresión resta 34
@@ -1001,7 +1001,7 @@ static inline void mc_SetPlayerDie(CHARACTER* c)
     // sólo de ReceiveDie.
     // El bloque que llama aca (LABEL_195, IDA L796-806) usa +765 como CONTADOR:
     //     if ( *(_BYTE *)(c + 765) )
-    //         if ( (std::uint8_t)++*(_BYTE *)(c + 765) >= 0xFu )  SetPlayerDie(c);
+    //         if ( (unsigned char)++*(_BYTE *)(c + 765) >= 0xFu )  SetPlayerDie(c);
     // y +765 es el filtro de "vivo" del barrido de sub_45FEC0 (IDA L168
     // `!v16[18]`), que reporta los blancos al server con el 0x1D.  Con 0x34e=1 el
     // render (bDead = c+0x34e) trata al héroe como muerto (body light rojo).

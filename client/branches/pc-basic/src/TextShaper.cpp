@@ -17,7 +17,7 @@ std::string fallbackDirectory;
 
 std::string Lower(std::string value)
 {
-    for (char& c : value) c = char(std::tolower(static_cast<unsigned char>(c)));
+    for (char& c : value) c = char(tolower(static_cast<unsigned char>(c)));
     return value;
 }
 
@@ -55,7 +55,7 @@ const std::vector<std::string>& SystemFallbackFonts()
         std::vector<std::string> result;
         std::error_code error;
 #ifdef _WIN32
-        const char* windows = std::getenv("WINDIR");
+        const char* windows = getenv("WINDIR");
         const std::filesystem::path dir = std::filesystem::path(windows && *windows ? windows : "C:\\Windows") / "Fonts";
         static const char* const names[] = {
             "segoeui.ttf", "msyh.ttc", "msjh.ttc", "YuGothR.ttc", "meiryo.ttc", "msgothic.ttc",
@@ -72,7 +72,7 @@ const std::vector<std::string>& SystemFallbackFonts()
             "notosansthai-regular.ttf", "notosanssymbols-regular.ttf", "notosanssymbols2-regular.ttf",
         };
         std::vector<std::filesystem::path> roots = { "/usr/share/fonts", "/usr/local/share/fonts" };
-        if (const char* home = std::getenv("HOME")) {
+        if (const char* home = getenv("HOME")) {
             roots.emplace_back(std::filesystem::path(home) / ".local/share/fonts");
             roots.emplace_back(std::filesystem::path(home) / ".fonts");
         }
@@ -122,7 +122,7 @@ bool IsEmoji(char32_t cp)
 std::string ColorEmojiPath()
 {
 #ifdef _WIN32
-    const char* windows = std::getenv("WINDIR");
+    const char* windows = getenv("WINDIR");
     return (std::filesystem::path(windows && *windows ? windows : "C:\\Windows") / "Fonts" / "seguiemj.ttf").string();
 #else
     std::vector<std::filesystem::path> candidates = {
@@ -131,7 +131,7 @@ std::string ColorEmojiPath()
         "/usr/share/fonts/google-noto-emoji/NotoColorEmoji.ttf",
         "/usr/share/fonts/noto-emoji/NotoColorEmoji.ttf",
     };
-    if (const char* home = std::getenv("HOME"); home && *home)
+    if (const char* home = getenv("HOME"); home && *home)
         candidates.push_back(std::filesystem::path(home) / ".local/share/fonts/NotoColorEmoji.ttf");
     std::error_code error;
     for (const auto& path : candidates)
@@ -186,7 +186,7 @@ void FontStack::Reset(Platform::SDLFont* primary, int height, bool bold)
     if (m_Cache) m_Cache->entries.clear();
 }
 
-std::size_t FontStack::FallbackCount()
+size_t FontStack::FallbackCount()
 {
     LoadFallbacks();
     return m_Fallbacks.size();
@@ -204,7 +204,7 @@ void FontStack::LoadFallbacks()
     std::filesystem::path base;
     if (!fallbackDirectory.empty()) base = fallbackDirectory;
     else {
-        const char* root = std::getenv("MU_ASSET_ROOT");
+        const char* root = getenv("MU_ASSET_ROOT");
         base = std::filesystem::path(root && *root ? root : "") / "Data/Font";
     }
     std::error_code error;
@@ -283,9 +283,9 @@ const ShapedText& FontStack::Shape(std::string_view input)
     ShapedText result;
     std::vector<Codepoint> codepoints;
     bool mayBeRtl = false;
-    for (std::size_t offset = 0; offset < text.size();) {
+    for (size_t offset = 0; offset < text.size();) {
         char32_t value;
-        const std::size_t length = Decode(text, offset, value);
+        const size_t length = Decode(text, offset, value);
         codepoints.push_back({ value, uint32_t(offset), uint32_t(length) });
         if (value >= 0x0590) mayBeRtl = true;
         offset += length;
@@ -323,7 +323,7 @@ const ShapedText& FontStack::Shape(std::string_view input)
     hb_unicode_funcs_t* unicode = hb_unicode_funcs_get_default();
     hb_buffer_t* buffer = hb_buffer_create();
     int pen = 0;
-    std::size_t index = 0; // codepoint actual (los tramos vienen en orden visual, se busca)
+    size_t index = 0; // codepoint actual (los tramos vienen en orden visual, se busca)
     for (const Run& run : runs) {
         struct Segment { uint32_t begin, end; hb_script_t script; Platform::SDLFont* font; bool legacy; };
         std::vector<Segment> segments;
@@ -335,11 +335,11 @@ const ShapedText& FontStack::Shape(std::string_view input)
         // si el tramo empieza con ellos toman lo del primer carácter con escritura.
         // La fuente anterior se conserva sólo si tiene el glifo: el respaldo CJK
         // no trae ':' y "李小龍: hola" sacaba un glifo vacío.
-        for (std::size_t i = index; i < codepoints.size() && codepoints[i].offset < run.end; ++i) {
+        for (size_t i = index; i < codepoints.size() && codepoints[i].offset < run.end; ++i) {
             const hb_script_t s = hb_unicode_script(unicode, codepoints[i].value);
             if (!InheritsScript(s)) { script = s; break; }
         }
-        for (std::size_t i = index; i < codepoints.size() && codepoints[i].offset < run.end; ++i) {
+        for (size_t i = index; i < codepoints.size() && codepoints[i].offset < run.end; ++i) {
             const auto& cp = codepoints[i];
             hb_script_t s = hb_unicode_script(unicode, cp.value);
             const bool inherits = InheritsScript(s);

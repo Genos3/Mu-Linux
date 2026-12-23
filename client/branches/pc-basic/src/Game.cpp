@@ -1938,15 +1938,15 @@ int Game_SceneUpdate(void)
     // the login scene nudges the three background characters into alternate
     // idle/gesture actions with a 1/128 chance each frame.
     {
-        std::uintptr_t e3 = CharactersClient + CHARACTER_STRIDE * 3;  // entity 3
+        uintptr_t e3 = CharactersClient + CHARACTER_STRIDE * 3;  // entity 3
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e3), 113);
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e3), 99);
 
-        std::uintptr_t e2 = CharactersClient + CHARACTER_STRIDE * 2;  // entity 2
+        uintptr_t e2 = CharactersClient + CHARACTER_STRIDE * 2;  // entity 2
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e2), 115);
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e2), 111);
 
-        std::uintptr_t e1 = CharactersClient + CHARACTER_STRIDE;  // entity 1
+        uintptr_t e1 = CharactersClient + CHARACTER_STRIDE;  // entity 1
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e1), 101);
         if ((_rand() & 0x7f) == 0) SetAction(AsObject(e1), 111);
     }
@@ -2598,7 +2598,7 @@ std::string MusicKey(const std::string& name)
 {
     std::string key;
     for (unsigned char c : name)
-        if (std::isalnum(c)) key += (char)std::tolower(c);
+        if (std::isalnum(c)) key += (char)tolower(c);
     return key;
 }
 
@@ -2719,7 +2719,7 @@ void CMapManager::DetectMusicFiles() const
     for (fs::directory_iterator it("Data/Music", error), end; !error && it != end; it.increment(error)) {
         const fs::path& path = it->path();
         std::string ext = path.extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)tolower(c); });
         if (ext == ".mp3" && it->is_regular_file(error)) files.push_back(path.filename().string());
     }
     std::sort(files.begin(), files.end());
@@ -3165,17 +3165,17 @@ namespace pc_m9_1 {
 struct Block {
     void *address;
     const void *owner;
-    std::uint64_t generation;
+    unsigned long long generation;
     bool registered, bones, valid=true;
     std::vector<unsigned char> bytes;
 };
 std::vector<Block> blocks;
 FramePointerSet savedObjects;
-std::size_t used=0;
+size_t used=0;
 bool active=false;
 int scene=-1, world=-1;
 intptr_t models=0;
-void Save(void *address, std::size_t size, const void *owner=nullptr,
+void Save(void *address, size_t size, const void *owner=nullptr,
     bool registered=false, bool bones=false) {
     if (!address || !size) return;
     // Incluir capturas diferidas durante el dibujo, sin duplicar el ámbito inicial.
@@ -3188,7 +3188,7 @@ void Save(void *address, std::size_t size, const void *owner=nullptr,
     block.bytes.resize(size);
     memcpy(block.bytes.data(),address,size);
 }
-void SaveObject(void *address, std::size_t size, bool registered=false) {
+void SaveObject(void *address, size_t size, bool registered=false) {
     if (!address || !savedObjects.Insert(address)) return;
     Save(address,size,address,registered);
     const auto found=SceneObjects::Bones().find(address);
@@ -3243,20 +3243,20 @@ void RenderDerivedState_Begin() {
 void RenderDerivedState_SaveObject(void *node) {
     if (active && node) SaveObject(node,sizeof(OBJECT),true);
 }
-void RenderDerivedState_SaveFx(void *slot, std::size_t size) {
+void RenderDerivedState_SaveFx(void *slot, size_t size) {
     if (active && savedObjects.Insert(slot)) Save(slot,size,slot);
 }
 // Una recarga puede conservar escena/mapa/base BMD: invalida explícitamente.
 void RenderDerivedState_Cancel() { active=false; }
 void RenderDerivedState_Forget(const void *owner) {
     if (!active) return;
-    for (std::size_t i=0; i<used; ++i) if (blocks[i].owner==owner) blocks[i].valid=false;
+    for (size_t i=0; i<used; ++i) if (blocks[i].owner==owner) blocks[i].valid=false;
 }
 void RenderDerivedState_End() {
     if (!active) return;
     active=false;
     if (scene!=SceneFlag || world!=gMapManager.GetCurrentMap() || models!=ModelsBase) return;
-    for (std::size_t i=0; i<used; ++i) {
+    for (size_t i=0; i<used; ++i) {
         Block &block=blocks[i];
         if (!block.valid) continue;
         // Validar antes de leer o escribir una dirección que pudo liberarse.
@@ -3293,8 +3293,8 @@ float BlendAngle(float a, float b, float alpha) {
 }
 struct Sample {
     RenderPose pose;
-    std::uint64_t generation = 0;
-    std::uintptr_t owner = 0;
+    unsigned long long generation = 0;
+    uintptr_t owner = 0;
     int key = 0, type = 0, detail = 0;
     bool live = false;
     int teleport = 0;
@@ -3306,7 +3306,7 @@ struct Track {
 Track characters[401], parts[401][11], items[1000], points[100];
 std::unordered_map<const void*,Track> objects;
 std::vector<const void*> movingObjects;
-std::uint64_t characterGeneration[401] = {}, itemGeneration[1000] = {}, pointGeneration[100] = {};
+unsigned long long characterGeneration[401] = {}, itemGeneration[1000] = {}, pointGeneration[100] = {};
 int scene = -1, world = -1;
 RenderCameraPair camera;
 bool cameraPublished=false, cameraLive=false;
@@ -3364,9 +3364,9 @@ CHARACTER* Character(int slot) {
 }
 int CharacterSlot(const void* entity) {
     if (entity == CharSelPreviewEntity) return 400;
-    const std::uintptr_t address = (std::uintptr_t)entity, base = (std::uintptr_t)CharactersClient;
+    const uintptr_t address = (uintptr_t)entity, base = (uintptr_t)CharactersClient;
     if (!base || address < base || address - base >= 400 * sizeof(CHARACTER)) return -1;
-    const std::uintptr_t offset = address - base;
+    const uintptr_t offset = address - base;
     return offset % sizeof(CHARACTER) == 0 ? (int)(offset / sizeof(CHARACTER)) : -1;
 }
 Sample ObjectSample(const OBJECT& object) {
@@ -3390,7 +3390,7 @@ Sample CharacterSample(int slot) {
     CHARACTER* character = Character(slot);
     if (!character) return {};
     Sample sample = ObjectSample(character->Object);
-    sample.owner = (std::uintptr_t)character;
+    sample.owner = (uintptr_t)character;
     sample.generation = characterGeneration[slot];
     if (sample.live) sample.key = character->Key;
     return sample;
@@ -3421,7 +3421,7 @@ Sample PartSample(int slot, int index) {
 }
 Sample ItemSample(int slot) {
     Sample sample = ObjectSample(*(OBJECT*)(GroundItemPool + slot * GROUND_ITEM_STRIDE + 72));
-    sample.owner = (std::uintptr_t)GroundItemPool;
+    sample.owner = (uintptr_t)GroundItemPool;
     sample.generation = itemGeneration[slot];
     return sample;
 }
@@ -3448,7 +3448,7 @@ void Capture(bool begin) {
     if (!begin) movingObjects.clear();
     for (const void *node:SceneObjects::LiveNodes()) {
         Sample sample=ObjectSample(*(const OBJECT *)node);
-        sample.owner=(std::uintptr_t)node; sample.generation=SceneObjects::Generation(node);
+        sample.owner=(uintptr_t)node; sample.generation=SceneObjects::Generation(node);
         Track& track=objects[node];
         if (begin) { Begin(track,sample,sameScene); continue; }
         End(track,sample,sameScene);
@@ -3591,7 +3591,7 @@ const std::vector<const void*>& RenderSnapshots_MovingObjects() { return movingO
 bool RenderSnapshots_Object(const void* node, float maximum, RenderPosePair& out) {
     if (!SceneObjects::Contains(node)) return false;
     Sample live=ObjectSample(*(const OBJECT *)node);
-    live.owner=(std::uintptr_t)node; live.generation=SceneObjects::Generation(node);
+    live.owner=(uintptr_t)node; live.generation=SceneObjects::Generation(node);
     const auto found=objects.find(node);
     const Track empty;
     if (!Read(found!=objects.end() ? found->second : empty,live,out)) return false;
@@ -3811,7 +3811,7 @@ struct Rotation { float q[4], scale[3]; };
 bool Decompose(const float *m, Rotation &r) {
     float a[9];
     for (int column=0;column<3;++column) {
-        const float length=std::sqrt(m[column]*m[column]+m[4+column]*m[4+column]+m[8+column]*m[8+column]);
+        const float length=sqrt(m[column]*m[column]+m[4+column]*m[4+column]+m[8+column]*m[8+column]);
         if (!(length>0)) return false;
         r.scale[column]=length;
     }
@@ -3820,13 +3820,13 @@ bool Decompose(const float *m, Rotation &r) {
     for (int row=0;row<3;++row) for (int col=0;col<3;++col) a[row*3+col]=m[row*4+col]/r.scale[col];
     const float trace=a[0]+a[4]+a[8];
     if (trace>0) {
-        const float s=std::sqrt(trace+1)*2;
+        const float s=sqrt(trace+1)*2;
         r.q[3]=s*.25f; r.q[0]=(a[7]-a[5])/s; r.q[1]=(a[2]-a[6])/s; r.q[2]=(a[3]-a[1])/s;
     } else {
         int i=a[4]>a[0] ? 1 : 0;
         if (a[8]>a[i*3+i]) i=2;
         const int j=(i+1)%3,k=(i+2)%3;
-        const float s=std::sqrt(1+a[i*3+i]-a[j*3+j]-a[k*3+k])*2;
+        const float s=sqrt(1+a[i*3+i]-a[j*3+j]-a[k*3+k])*2;
         if (!(s>0)) return false;
         r.q[i]=s*.25f; r.q[j]=(a[j*3+i]+a[i*3+j])/s; r.q[k]=(a[k*3+i]+a[i*3+k])/s;
         r.q[3]=(a[k*3+j]-a[j*3+k])/s;
@@ -3848,12 +3848,12 @@ void RenderBlendMatrix(const float *a, const float *b, float t, float *out) {
     if (dot<0) { for (float &value:current.q) value=-value; dot=-dot; }
     float wa=1-t,wb=t;
     if (dot<.9995f) {
-        const float theta=std::acos(dot), sine=std::sin(theta);
-        wa=std::sin((1-t)*theta)/sine; wb=std::sin(t*theta)/sine;
+        const float theta=std::acos(dot), sine=sin(theta);
+        wa=sin((1-t)*theta)/sine; wb=sin(t*theta)/sine;
     }
     float q[4],norm=0;
     for (int i=0;i<4;++i) { q[i]=wa*previous.q[i]+wb*current.q[i]; norm+=q[i]*q[i]; }
-    norm=std::sqrt(norm);
+    norm=sqrt(norm);
     for (float &value:q) value/=norm;
     const float x=q[0],y=q[1],z=q[2],w=q[3];
     const float rotation[9]={1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),
@@ -4983,7 +4983,7 @@ void __cdecl Player_ProcessInput(void)
                     // binario: sin ella el walker nunca se apaga.
                     AsCharacter(ent)->Movement = 0;
                     SetPlayerStop(AsCharacter(ent));
-                    // IDA L401: `dword_7E11DBC = (std::int64_t)*(float *)(v0 + 36);`
+                    // IDA L401: `dword_7E11DBC = (long long)*(float *)(v0 + 36);`
                     // — es el FACING del héroe, no un timestamp.
                     FacingAngle = (int)AsCharacter(ent)->Object.Angle[2];
                     MoveStepCounter = 0;
@@ -5631,8 +5631,8 @@ void __cdecl Player_ProcessInput(void)
             if (mountOk && tgtEntityPtr != 0) {
                 // TargetX/TargetY salen de la POSICION DEL OBJETO, no del tile bajo el
                 // cursor.  IDA L1138:
-                //     TargetX = (std::int64_t)(o->Position[0] * 0.01);
-                //     TargetY = (std::int64_t)(o->Position[1] * 0.01);
+                //     TargetX = (long long)(o->Position[0] * 0.01);
+                //     TargetY = (long long)(o->Position[1] * 0.01);
                 TargetX = (DWORD)(int)(*(float*)(tgtEntityPtr + 0x10) * 0.01f);
                 TargetY = (DWORD)(int)(*(float*)(tgtEntityPtr + 0x14) * 0.01f);
 
@@ -5889,8 +5889,8 @@ end_tick:
 
     // ── HeroTile: atributo de terreno bajo el HÉROE ───────────────────────────
     // IDA Player_InputTick L570-582:
-    //     v227 = (std::int64_t)*(float *)(Hero + 16) / 100
-    //          + (((std::int64_t)*(float *)(Hero + 20) / 100) << 8);
+    //     v227 = (long long)*(float *)(Hero + 16) / 100
+    //          + (((long long)*(float *)(Hero + 20) / 100) << 8);
     //     clamp [0, 0xFFFF]
     //     HeroTile = TerrainMappingLayer1[v227];
     //

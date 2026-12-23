@@ -17,8 +17,8 @@ bool ready=false;
 void (*exitHook)()=nullptr;
 void SetCurrent(const float* color,const float* uv) {
     auto& s=RenderState::Mutable();
-    if(color)std::memcpy(s.color,color,sizeof(s.color));
-    if(uv)std::memcpy(s.uv,uv,sizeof(s.uv));
+    if(color)memcpy(s.color,color,sizeof(s.color));
+    if(uv)memcpy(s.uv,uv,sizeof(s.uv));
 }
 bool Independent(unsigned mode) { return mode==Triangles||mode==Quads||mode==Lines||mode==Points; }
 bool Ready() { return ready || Initialize(); }
@@ -42,8 +42,8 @@ void NativeVertex(float,float,float) {}
 Vertex CaptureAttributes(bool color,bool uv){
     Vertex attributes{{},{1,1,1,1},{0,0,0,1}};
     const auto& s=RenderState::Get();
-    if(color)std::memcpy(attributes.color,s.color,sizeof(attributes.color));
-    if(uv)std::memcpy(attributes.uv,s.uv,sizeof(attributes.uv));
+    if(color)memcpy(attributes.color,s.color,sizeof(attributes.color));
+    if(uv)memcpy(attributes.uv,s.uv,sizeof(attributes.uv));
     return attributes;
 }
 // Primitive no sigue la numeración de OpenGL; traducir a los modos 0..9.
@@ -55,7 +55,7 @@ void Begin(unsigned mode) {
     if (!Ready()) return;
     stream.mode=mode;stream.vertices.clear();
     const auto& s=RenderState::Get();
-    std::memcpy(stream.color,s.color,sizeof(stream.color));std::memcpy(stream.uv,s.uv,sizeof(stream.uv));
+    memcpy(stream.color,s.color,sizeof(stream.color));memcpy(stream.uv,s.uv,sizeof(stream.uv));
     const bool direct=Independent(mode);
     if (direct && !pending.empty() && pendingMode!=mode) Flush();
     if (direct) pendingMode=mode;
@@ -85,7 +85,7 @@ void Suspend() {
 void Activate(unsigned shader,unsigned array,unsigned buffer) {
     Flush();Backend::Activate(shader,array,buffer);
 }
-void DrawIndexed(unsigned array,unsigned buffer,const Vertex* vertices,std::size_t count,std::size_t indices,const Vertex*) {
+void DrawIndexed(unsigned array,unsigned buffer,const Vertex* vertices,size_t count,size_t indices,const Vertex*) {
     if (!Ready()) return;
     Flush();
     Backend::DrawIndexed(array,buffer,vertices,count,indices);
@@ -109,14 +109,14 @@ void End() {
         // abanicos de tiles distintos al reunirlos en un mismo envío.
         if (!pending.empty() && pendingMode!=Triangles) Flush();
         pendingMode=Triangles;
-        for (std::size_t i=1;i+1<count;++i) {
+        for (size_t i=1;i+1<count;++i) {
             pending.push_back(stream.vertices[0]);pending.push_back(stream.vertices[i]);pending.push_back(stream.vertices[i+1]);
         }
     } else if (mode==QuadStrip) {
         // Quad i = (2i, 2i+1, 2i+3, 2i+2), con la misma diagonal que Quads.
         if (!pending.empty() && pendingMode!=Quads) Flush();
         pendingMode=Quads;
-        for (std::size_t i=0;i+3<count;i+=2) {
+        for (size_t i=0;i+3<count;i+=2) {
             const auto& v=stream.vertices;
             pending.push_back(v[i]);pending.push_back(v[i+1]);pending.push_back(v[i+3]);pending.push_back(v[i+2]);
         }

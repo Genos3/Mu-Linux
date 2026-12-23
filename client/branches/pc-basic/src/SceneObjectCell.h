@@ -7,11 +7,11 @@
 // El DWORD inicial no se reutiliza como puntero. Visible ocupa un solo byte.
 #pragma pack(push, 1)
 struct SceneObjectCell {
-    std::uint32_t Reserved;
+    unsigned int Reserved;
     void* Head;
     void* Tail;
-    std::uint8_t Visible;
-    std::uint8_t Padding[3];
+    unsigned char Visible;
+    unsigned char Padding[3];
 };
 #pragma pack(pop)
 

@@ -14,7 +14,7 @@ namespace {
 const MaterialVisualSample *current=nullptr;
 MaterialVisualSample empty;
 struct ObjectSample { MaterialVisualSample sample; };
-struct UiSamples { std::vector<MaterialVisualSample> values; std::size_t cursor=0; };
+struct UiSamples { std::vector<MaterialVisualSample> values; size_t cursor=0; };
 std::unordered_map<const void *, ObjectSample> objects;
 std::unordered_map<int, UiSamples> ui;
 int scene=-1, world=-1;

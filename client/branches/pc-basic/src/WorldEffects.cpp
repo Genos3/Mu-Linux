@@ -20,7 +20,7 @@ struct Sprite {
     int mode;
 };
 struct Frame {
-    std::uint64_t generation;
+    unsigned long long generation;
     int type;
     std::vector<Sprite> sprites;
 };

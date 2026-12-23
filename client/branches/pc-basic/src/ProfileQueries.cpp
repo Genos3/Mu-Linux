@@ -13,7 +13,7 @@ struct Segment { GLuint query=0;RenderProfile::Pass pass=RenderProfile::Pass::Ot
 struct Slot { std::array<Segment,MaxSegments> segments{};int used=0,map=-1;bool pending=false,overflow=false; };
 std::array<Slot,RingSize> slots{};
 int current=-1;bool running=false,initialized=false,available=true;
-std::uint64_t skippedFrames=0,skippedSegments=0;
+unsigned long long skippedFrames=0,skippedSegments=0;
 void Stop() { if(running) { glEndQuery(GL_TIME_ELAPSED);running=false; } }
 bool MeasuredOnGPU(RenderProfile::Pass pass) {
     using P=RenderProfile::Pass;
@@ -33,7 +33,7 @@ void BeginFrame(int map) {
         if(bits==0) { available=false;return; }
         for(auto& slot:slots)for(auto& segment:slot.segments)glGenQueries(1,&segment.query);
         initialized=true;
-        char line[480];std::snprintf(line,sizeof(line),"PerfilR1 dispositivo: fabricante=%.90s renderer=%.180s version=%.100s",reinterpret_cast<const char*>(glGetString(GL_VENDOR)),reinterpret_cast<const char*>(glGetString(GL_RENDERER)),reinterpret_cast<const char*>(glGetString(GL_VERSION)));DbgLogPublic(line);
+        char line[480];snprintf(line,sizeof(line),"PerfilR1 dispositivo: fabricante=%.90s renderer=%.180s version=%.100s",reinterpret_cast<const char*>(glGetString(GL_VENDOR)),reinterpret_cast<const char*>(glGetString(GL_RENDERER)),reinterpret_cast<const char*>(glGetString(GL_VERSION)));DbgLogPublic(line);
     }
     for(auto& slot:slots) {
         if(!slot.pending)continue;
@@ -46,7 +46,7 @@ void BeginFrame(int map) {
         double times[RenderProfile::PassCount]{};bool present[RenderProfile::PassCount]{};
         for(int i=0;i<slot.used;++i) {
             GLuint64 ns=0;glGetQueryObjectui64v(slot.segments[i].query,GL_QUERY_RESULT,&ns);
-            const auto p=static_cast<std::size_t>(slot.segments[i].pass);
+            const auto p=static_cast<size_t>(slot.segments[i].pass);
             times[p]+=static_cast<double>(ns)*1e-6;present[p]=true;
         }
         if(!slot.overflow)RenderProfile::GpuResult(slot.map,times,present);
@@ -76,8 +76,8 @@ void Release() {
     if(initialized)for(auto& slot:slots)for(auto& segment:slot.segments)if(segment.query)glDeleteQueries(1,&segment.query);
     slots={};initialized=false;available=true;current=-1;skippedFrames=skippedSegments=0;
 }
-std::uint64_t SkippedFrames() { return skippedFrames; }
-std::uint64_t SkippedSegments() { return skippedSegments; }
+unsigned long long SkippedFrames() { return skippedFrames; }
+unsigned long long SkippedSegments() { return skippedSegments; }
 void ObserveProgram(unsigned program) {
 
     if(!RenderProfile::active)return;

@@ -12,13 +12,13 @@ namespace Smd {
 using Vector = std::array<float, 3>;
 struct Node {
     std::string Name;
-    std::int16_t Parent;
+    short Parent;
 };
 struct Pose {
     std::vector<Vector> Positions, Angles;
 };
 struct Corner {
-    std::int16_t Bone;
+    short Bone;
     Vector Position, Normal;
     std::array<float, 2> UV;
 };
@@ -28,35 +28,35 @@ struct Triangle {
 };
 #pragma pack(push, 1)
 struct Vertex {
-    std::int16_t Bone;
-    std::uint8_t Padding[2];
+    short Bone;
+    unsigned char Padding[2];
     float Position[3];
 };
 struct Normal {
-    std::int16_t Bone;
-    std::uint8_t Padding[2];
+    short Bone;
+    unsigned char Padding[2];
     float Direction[3];
-    std::int16_t Vertex;
-    std::uint8_t Padding18[2];
+    short Vertex;
+    unsigned char Padding18[2];
 };
 struct UV {
     float U, V;
 };
 struct Face {
-    std::uint8_t Count, Padding;
-    std::int16_t Vertices[4], Normals[4], UVs[4], Adjacent[4];
-    std::uint8_t Padding34[2];
+    unsigned char Count, Padding;
+    short Vertices[4], Normals[4], UVs[4], Adjacent[4];
+    unsigned char Padding34[2];
 };
 struct Mesh {
-    std::uint8_t Unknown0[2];
-    std::int16_t Texture, VertexCount, NormalCount, UVCount, FaceCount;
-    std::uint8_t Unknown12[4];
+    unsigned char Unknown0[2];
+    short Texture, VertexCount, NormalCount, UVCount, FaceCount;
+    unsigned char Unknown12[4];
     Vertex *Vertices;
     Normal *Normals;
     UV *UVs;
     Face *Faces;
-    std::uint8_t Unknown32[4];
-    std::uint8_t *Script;
+    unsigned char Unknown32[4];
+    unsigned char *Script;
 };
 struct Keys {
     float *Positions;
@@ -65,16 +65,16 @@ struct Keys {
 };
 struct Bone {
     char Name[32];
-    std::int16_t Parent;
-    std::uint8_t Dummy, Padding35;
+    short Parent;
+    unsigned char Dummy, Padding35;
     Keys *Actions;
-    std::uint8_t BoundsEnabled, Padding[3];
+    unsigned char BoundsEnabled, Padding[3];
     float Bounds[8][3];
 };
 struct Action {
-    std::uint8_t Flags[8];
-    std::int16_t Frames;
-    std::uint8_t Lock, Padding11;
+    unsigned char Flags[8];
+    short Frames;
+    unsigned char Lock, Padding11;
     float *Positions;
 };
 #pragma pack(pop)
@@ -97,7 +97,7 @@ struct Document {
     std::vector<Node> Nodes;
     Pose Bind;
     std::vector<Pose> Frames;
-    std::size_t FrameCount = 0;
+    size_t FrameCount = 0;
     std::vector<Triangle> Triangles;
     std::vector<BuiltMesh> Meshes;
 };

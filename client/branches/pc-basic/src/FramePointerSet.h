@@ -9,11 +9,11 @@
 // Se conserva la capacidad entre cuadros; crece cuando la carga lo necesita.
 class FramePointerSet {
     std::vector<const void*> slots;
-    std::size_t used=0;
-    std::size_t Index(const void* key) const {
-        auto value=reinterpret_cast<std::uintptr_t>(key);
+    size_t used=0;
+    size_t Index(const void* key) const {
+        auto value=reinterpret_cast<uintptr_t>(key);
         value^=value>>4;value*=0x9e3779b9u;value^=value>>16;
-        return static_cast<std::size_t>(value)&(slots.size()-1);
+        return static_cast<size_t>(value)&(slots.size()-1);
     }
     void Grow() {
         auto previous=std::move(slots);

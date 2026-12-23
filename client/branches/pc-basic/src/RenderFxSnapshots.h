@@ -6,7 +6,7 @@ enum class RenderFxPool { Effects, Joints, Particles, Leaves, Weather, Bugs,
     Ambient, Trails, Fades, Flares, Count };
 struct RenderFxView {
     const unsigned char *previous=nullptr, *current=nullptr;
-    std::size_t bytes=0;
+    size_t bytes=0;
     bool continuous=false;
 };
 // Vistas de sólo lectura, válidas hasta la próxima captura/alta/reset.

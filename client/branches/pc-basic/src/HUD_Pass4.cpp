@@ -272,7 +272,7 @@ void Render_MapLoadText_(void)
         if (v0 < 15) {
             CHAR v3[12];
             // WorldTime is the engine animation tick (used as 60Hz seconds approx).
-            Platform::TextFormat(v3, ": %.2d", (int)((std::int64_t)WorldTime % 60));
+            Platform::TextFormat(v3, ": %.2d", (int)((long long)WorldTime % 60));
             strcat(String, v3);
         }
         // IDA usa g_hFontBig (0x055CA014) para el reloj: es la bold al DOBLE de
@@ -537,7 +537,7 @@ int __cdecl HUD_RenderInventoryGrid(float a1, float a2, const void* items, int a
                             float green = c.green;
                             float red = c.red;
                             Gfx::Color3f(red, green, 0.2f);
-                            int seed = (int)((double)((std::int64_t)WorldTime % 100) * 20.0);
+                            int seed = (int)((double)((long long)WorldTime % 100) * 20.0);
                             float v20 = c.size;
                             float v28 = c.x + sxa;
                             float sxb = c.y + sy;

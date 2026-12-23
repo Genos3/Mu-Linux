@@ -99,7 +99,7 @@ void __cdecl GL_BindTextureSlot(int param_1)
   if (BoundTextureSlotCache != param_1) {
     BoundTextureSlotCache = param_1;
     if (-1 < param_1) {
-      ResourceTables::EnsureTextures(std::size_t(param_1)+1);
+      ResourceTables::EnsureTextures(size_t(param_1)+1);
       DWORD texture = (&BitmapsGlHandle)[param_1 * TEXTURE_STRIDE_DWORDS];
 
       // Diagnóstico sin efectos laterales: la instancia puede existir y aun

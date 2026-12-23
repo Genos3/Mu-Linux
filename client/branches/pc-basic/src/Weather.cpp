@@ -296,7 +296,7 @@ LAB_00501064:
     }
 
     // Get terrain tile at player position
-    // IDA: Terrain_Load((std::int64_t)(Hero.x * 0.01), (std::int64_t)(Hero.y * 0.01)).
+    // IDA: Terrain_Load((long long)(Hero.x * 0.01), (long long)(Hero.y * 0.01)).
     uVar8  = Terrain_GetTileIndex((uint)(long long)(*(float *)(Hero + 0x10) * 0.01f),
                           (uint)(long long)(*(float *)(Hero + 0x14) * 0.01f));
     iVar14 = 0;
@@ -556,7 +556,7 @@ LAB_00501734:
                     // Cloud life-cycle: rising(0) → hovering(1) → descending(2) → fading(3)
                     if ((&WeatherSlot0State)[iVar2] == '\0') {
                         // Phase 0: move upward, check distance
-                        lVar24 = (long long)WorldTime;   // IDA: (std::int64_t)WorldTime
+                        lVar24 = (long long)WorldTime;   // IDA: (long long)WorldTime
                         uVar8  = (uint)lVar24 & 0x80001fff;
                         if ((int)uVar8 < 0) uVar8 = (uVar8 - 1 | 0xffffe000) + 1;
                         if (((int)uVar8 < 0x800) &&

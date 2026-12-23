@@ -52,7 +52,7 @@ std::string MusicKey(const std::string& name)
 {
     std::string key;
     for (unsigned char c : name)
-        if (std::isalnum(c)) key += (char)std::tolower(c);
+        if (std::isalnum(c)) key += (char)tolower(c);
     return key;
 }
 
@@ -172,7 +172,7 @@ void CMapManager::DetectMusicFiles() const
     for (fs::directory_iterator it("Data/Music", error), end; !error && it != end; it.increment(error)) {
         const fs::path& path = it->path();
         std::string ext = path.extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)tolower(c); });
         if (ext == ".mp3" && it->is_regular_file(error)) files.push_back(path.filename().string());
     }
     std::sort(files.begin(), files.end());
