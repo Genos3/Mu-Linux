@@ -16,9 +16,10 @@ not the source. This branch is deliberately separate from `dc/` and `test/`.
 - **Drop port-only additions that were never in the original game:** benchmark
   mode, minidumps, crash diagnostics and debug logging are removed. Do not
   reintroduce them.
-- **Target graphics stack: OpenGL 4.3 only, PNG images only.** The WebGPU/D3D/
-  Vulkan backends and non-PNG image codecs (TGA/JPG/OZT/OZJ, stb_image) are
-  obsolete here and will be dropped rather than ported to C style.
+- **OpenGL 4.3 only, PNG images only.** The multi-backend/WebGPU abstraction,
+  vcpkg/Dawn triplets and backend-selection UI have been removed. Non-PNG image
+  codecs (TGA/JPG/OZT/OZJ, stb_image) are obsolete here and will be dropped
+  rather than ported to C style.
 - **Target 3D format: the DC model format.** Replace `BMD`/`SMD` loading with
   the DC format so the client loads faster; do not spend effort converting the
   legacy BMD/SMD loaders to C style.
