@@ -21,7 +21,6 @@ enum class ClientTextId {
     Sharpness,
     Antialiasing,
     OptionsAdvanced, OptionsGraphics,
-    HDTextures,
     Shadows,
     DepthFog,
     DrawDistance,

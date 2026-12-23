@@ -154,7 +154,7 @@ int CustomAnim_AppendToPlayer()
     }
 
     char hdPath[300];
-    FILE* f = crt_fopen(Texture_HDAssetPath("Data\\Player\\CustomAnim.bmd", hdPath, sizeof(hdPath)), "rb");
+    FILE* f = crt_fopen("Data\\Player\\CustomAnim.bmd", "rb");
     if (!f) { DbgLogPublic("CustomAnim: no se pudo abrir Data/Player/CustomAnim.bmd"); return 0; }
     fseek(f, 0, SEEK_END); const long size = ftell(f); fseek(f, 0, SEEK_SET);
     std::vector<unsigned char> buf(size > 0 ? size : 0);
@@ -214,7 +214,7 @@ int CustomAnim_AppendToPlayer()
     // Sidecar CustomAnim.txt: "nombre loop velocidad" por animacion.
     {
         char hdTxt[300];
-        FILE* tf = crt_fopen(Texture_HDAssetPath("Data\\Player\\CustomAnim.txt", hdTxt, sizeof(hdTxt)), "rb");
+        FILE* tf = crt_fopen("Data\\Player\\CustomAnim.txt", "rb");
         if (tf) {
             std::string content; char tmp[512]; size_t got;
             while ((got = fread(tmp, 1, sizeof(tmp), tf)) > 0) content.append(tmp, got);

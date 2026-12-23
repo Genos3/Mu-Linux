@@ -245,7 +245,7 @@ static int tex_max_size(void)
 static int tex_load_png(const char* fullPath, int id, int min_filt, int wrap)
 {
     char hdPath[300];
-    FILE* f = Platform::GetFileSystem().Open(Texture_HDAssetPath(fullPath, hdPath, sizeof(hdPath)), "rb");
+    FILE* f = Platform::GetFileSystem().Open(fullPath, "rb");
     if (!f) return 0;
 
     ImageCodec::Image image;
@@ -417,226 +417,7 @@ void Texture_Draw2D(int id,
 // ============================================================
 // (Implementation not reproduced — same pipeline as Texture_Load above)
 
-// ── Pack HD ──────────────────────────────────────────────────────────────
-// DESVIACION: con la opción de texturas HD, "Data\X\nombre.OZJ" se reemplaza en
-// la GPU por "Data\HD\X\nombre.ozj.png" si existe. El PNG es la misma imagen (en
-// el orden de filas que deja el decodificador) ampliada un factor entero k; se
-// sube sobre un lienzo k veces el de potencia de 2 del original, así los UV no
-// cambian. Medidas del slot y copia en CPU (Buffer) quedan las originales.
-namespace {
-bool HDPath(const char* fullPath, const char* format, char* out, size_t size)
-{
-    if (!fullPath || tolower((unsigned char)fullPath[0]) != 'd' || tolower((unsigned char)fullPath[1]) != 'a' ||
-        tolower((unsigned char)fullPath[2]) != 't' || tolower((unsigned char)fullPath[3]) != 'a' ||
-        (fullPath[4] != '\\' && fullPath[4] != '/')) return false;
-    const char* dot = strrchr(fullPath, '.');
-    if (!dot || size_t(dot - fullPath) + 16 > size) return false;
-    // Conserva la extensión original (casa.ozj.png / casa.ozt.png): hay
-    // texturas con el mismo nombre en los dos formatos.
-    char ext[8]{};
-    for (int i = 0; i < 7 && dot[1 + i]; ++i) ext[i] = char(tolower((unsigned char)dot[1 + i]));
-    snprintf(out, size, "Data\\HD\\%.*s.%s.%s", int(dot - (fullPath + 5)), fullPath + 5, ext, format);
-    return true;
-}
-} // namespace
 
-// Reemplazo de archivos enteros por el pack HD: además de las texturas
-// ampliadas (casa.ozj.jpg, arriba), Data\HD puede traer un archivo con el mismo
-// nombre que el original, por ejemplo un modelo rehecho (Player\ArmorMale04.bmd)
-// con texturas propias (Player\KMUA2_tex_mg004.OZJ). Como las texturas que pide
-// un modelo se resuelven con la misma regla, las del pack se encuentran aunque
-// el juego original no las tenga. Con la opción apagada no se mira Data\HD.
-const char* Texture_HDAssetPath(const char* path, char* out, size_t size)
-{
-    if (!Gfx::HDTextures() || !path || !out || size == 0) return path;
-    if (tolower((unsigned char)path[0]) != 'd' || tolower((unsigned char)path[1]) != 'a' ||
-        tolower((unsigned char)path[2]) != 't' || tolower((unsigned char)path[3]) != 'a' ||
-        (path[4] != '\\' && path[4] != '/')) return path;
-    // Ya es una ruta del pack (Data\HD\...): no se anida.
-    if (tolower((unsigned char)path[5]) == 'h' && tolower((unsigned char)path[6]) == 'd' &&
-        (path[7] == '\\' || path[7] == '/')) return path;
-    const int written = snprintf(out, size, "Data\\HD\\%s", path + 5);
-    if (written <= 0 || size_t(written) >= size) return path;
-    if (!Platform::GetFileSystem().Exists(out)) return path;
-    static unsigned s_used = 0;
-    if (++s_used <= 20 || s_used % 100 == 0) {
-        char line[340];
-        Platform::TextFormatTruncated(line, sizeof(line), Platform::TruncateText, "Pack HD: %s (%u archivos)", out, s_used);
-        DbgLogPublic(line);
-    }
-    return out;
-}
-
-namespace {
-// Decodifica la imagen HD y arma el lienzo; corre en un hilo aparte.
-// Sin transparencia se acepta JPEG (casa.ozj.jpg), que ocupa varias veces
-// menos que PNG; si no hay JPEG se busca el PNG.
-struct HDJob {
-    int id = 0; unsigned handle = 0; unsigned generation = 0;
-    std::vector<unsigned char> bytes; bool jpeg = false;
-    int width = 0, height = 0, paddedWidth = 0, paddedHeight = 0, channels = 0, maxSize = 0;
-    int k = 0, canvasWidth = 0, canvasHeight = 0;
-    std::vector<unsigned char> canvas;
-    char path[300]{};
-    char pngPath[300]{};
-};
-// Lee el archivo HD (JPEG si hay, si no PNG). Corre en el hilo de carga: en
-// disco mecánico una lectura en frío tarda 10-50 ms y frenaba el juego.
-bool ReadHD(HDJob& job)
-{
-    FILE* file = nullptr;
-    if (job.path[0] && (file = Platform::GetFileSystem().Open(job.path, "rb"))) {
-        job.jpeg = true;
-    } else {
-        file = Platform::GetFileSystem().Open(job.pngPath, "rb");
-        if (!file) return false;
-        memcpy(job.path, job.pngPath, sizeof(job.path));
-    }
-    long size = -1;
-    if (fseek(file, 0, SEEK_END) == 0) size = ftell(file);
-    if (size > 0 && fseek(file, 0, SEEK_SET) == 0) {
-        job.bytes.resize(size_t(size));
-        if (fread(job.bytes.data(), 1, size_t(size), file) != size_t(size)) job.bytes.clear();
-    }
-    fclose(file);
-    return !job.bytes.empty();
-}
-bool BuildHD(HDJob& job)
-{
-    if (!ReadHD(job)) return false;
-    ImageCodec::Image hd;
-    const size_t length = job.bytes.size();
-    job.bytes.resize(length + 2);   // espacio para el marcador final del JPEG
-    const bool decoded = job.jpeg
-        ? ImageCodec::DecodePngBuffer(job.bytes.data(), length, 3, job.maxSize, hd) && hd.channels == 3
-        : ImageCodec::DecodePngBuffer(job.bytes.data(), length, job.channels, job.maxSize, hd);
-    std::vector<unsigned char>().swap(job.bytes);
-    if (!decoded || hd.width % job.width || hd.height % job.height) return false;
-    const int k = hd.width / job.width;
-    if (k < 2 || k > 8 || hd.height / job.height != k) return false;
-    const long long pw = (long long)job.paddedWidth * k, ph = (long long)job.paddedHeight * k;
-    if (pw > job.maxSize || ph > job.maxSize) return false;
-    const int c = job.channels;
-    job.canvas.assign(size_t(pw * ph * c), 0);
-    for (int y = 0; y < hd.height; ++y)
-        memcpy(job.canvas.data() + size_t(y) * size_t(pw) * c, hd.pixels + size_t(y) * hd.width * c, size_t(hd.width) * c);
-    job.k = k; job.canvasWidth = int(pw); job.canvasHeight = int(ph);
-    return true;
-}
-
-// DESVIACION: decodificar una HD frena entre 30 y 70 ms, y los modelos de
-// NPC y monstruos se cargan recién cuando aparecen en pantalla, así que el
-// juego se trababa en el medio del mapa. La textura original se sube en el
-// momento y la HD la reemplaza unos frames después, cuando el hilo terminó.
-class HDLoader {
-public:
-    ~HDLoader()
-    {
-        { std::lock_guard<std::mutex> lock(m_mutex); m_stop = true; }
-        m_wake.notify_all();
-        for (std::thread& t : m_threads) if (t.joinable()) t.join();
-    }
-    void Push(HDJob&& job)
-    {
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            if (m_threads.empty()) {
-                const unsigned cores = std::thread::hardware_concurrency();
-                const unsigned count = cores > 4 ? 3 : cores > 2 ? 2 : 1;
-                for (unsigned i = 0; i < count; ++i) m_threads.emplace_back([this] { Work(); });
-            }
-            m_pending.push_back(std::move(job));
-        }
-        m_wake.notify_all();
-    }
-    // Pasa a la GPU lo que ya terminó, con un tope de tiempo por frame.
-    template <class Apply> void Drain(Apply apply)
-    {
-        const auto start = std::chrono::steady_clock::now();
-        for (;;) {
-            HDJob job;
-            {
-                std::lock_guard<std::mutex> lock(m_mutex);
-                if (m_done.empty()) break;
-                job = std::move(m_done.front());
-                m_done.pop_front();
-            }
-            m_wake.notify_one();
-            apply(job);
-            if (std::chrono::steady_clock::now() - start > std::chrono::milliseconds(4)) break;
-        }
-    }
-private:
-    void Work()
-    {
-        for (;;) {
-            HDJob job;
-            {
-                std::unique_lock<std::mutex> lock(m_mutex);
-                // Mientras se carga un mapa no hay frames que suban lo
-                // terminado: sin este tope los lienzos se apilaban en memoria
-                // (cientos de MB) y todo el cliente se volvía lento.
-                m_wake.wait(lock, [this] { return m_stop || (!m_pending.empty() && m_done.size() < MaxDone); });
-                if (m_stop) return;
-                job = std::move(m_pending.front());
-                m_pending.pop_front();
-            }
-            if (!BuildHD(job)) continue;
-            std::lock_guard<std::mutex> lock(m_mutex);
-            m_done.push_back(std::move(job));
-        }
-    }
-    static constexpr size_t MaxDone = 8;
-    std::mutex m_mutex;
-    std::condition_variable m_wake;
-    std::deque<HDJob> m_pending, m_done;
-    std::vector<std::thread> m_threads;
-    bool m_stop = false;
-};
-HDLoader& Loader() { static HDLoader loader; return loader; }
-// Una carga nueva en el mismo slot invalida la HD que estaba en camino.
-std::vector<unsigned> s_hdGeneration;
-
-// Encola la HD de la textura recién creada. El llamador sube la original
-// igual: la HD la reemplaza cuando esté lista (Texture_PumpHD).
-void UploadHD(int id, unsigned handle, const char* fullPath, int width, int height, int paddedWidth, int paddedHeight, int channels)
-{
-    if (id < 0) return;
-    if (s_hdGeneration.size() <= size_t(id)) s_hdGeneration.resize(size_t(id) + 1, 0);
-    ++s_hdGeneration[size_t(id)];
-    if (!Gfx::HDTextures()) return;
-    HDJob job;
-    // El archivo lo abre y lo lee el hilo de carga (ReadHD), que lo cierra
-    // enseguida: los trabajos en cola no tienen archivos abiertos (el CRT tiene
-    // un tope de ~512 y al agotarse fallaba la apertura de Item.bmd).
-    if (!HDPath(fullPath, "png", job.pngPath, sizeof(job.pngPath))) return;
-    if (channels == 3) HDPath(fullPath, "jpg", job.path, sizeof(job.path));
-    job.id = id; job.handle = handle; job.generation = s_hdGeneration[size_t(id)];
-    job.width = width; job.height = height; job.paddedWidth = paddedWidth; job.paddedHeight = paddedHeight;
-    job.channels = channels; job.maxSize = tex_max_size();
-    Loader().Push(std::move(job));
-}
-}
-
-void Texture_PumpHD()
-{
-    Loader().Drain([](HDJob& job) {
-        // Si el slot se liberó o se recargó mientras tanto, la HD ya no corresponde.
-        if (size_t(job.id) >= s_hdGeneration.size() || s_hdGeneration[size_t(job.id)] != job.generation) return;
-        if (!Bitmaps[job.id].Buffer || Bitmaps[job.id].TextureNumber != job.handle) return;
-        const unsigned previous = RenderState::Get().texture;
-        Gfx::BindTexture(job.handle);
-        Gfx::TexImage2D(job.channels, job.canvasWidth, job.canvasHeight,
-                        job.channels == 4 ? Gfx::Format::RGBA : Gfx::Format::RGB, job.canvas.data());
-        Gfx::BindTexture(previous);
-        static unsigned loaded = 0;
-        if (++loaded == 1 || loaded % 100 == 0) {
-            char line[340];
-            Platform::TextFormatTruncated(line, sizeof(line), Platform::TruncateText, "Texturas HD: %u cargadas (ultima %s, x%d)", loaded, job.path, job.k);
-            DbgLogPublic(line);
-        }
-    });
-}
 
 // ── OpenJPG @ 0x00529740 — Texture_Load (OZJ/JPEG) ─────────────────────
 // Loads JPEG or OZJ texture from disk, decompresses with stb_image, uploads to GL.
@@ -684,9 +465,9 @@ int __cdecl OpenJPG(const char* path, int id, int filter, int wrap, int flags, c
 
     // --- Open file ---
     // full_path queda con la ruta original: de ahí sale también la textura
-    // ampliada del pack HD (UploadHD).
+    // textura cargada.
     char hdPath[300];
-    FILE* f = Platform::GetFileSystem().Open(Texture_HDAssetPath(full_path, hdPath, sizeof(hdPath)), "rb");
+    FILE* f = Platform::GetFileSystem().Open(full_path, "rb");
     // DIAG: registrar cada intento. Cap general 60 + cap adicional para Logo/Ship
     // (los archivos que nos interesan para diagnosticar el login scene caen
     // después del cap y antes los perdíamos).
@@ -755,7 +536,6 @@ int __cdecl OpenJPG(const char* path, int id, int filter, int wrap, int flags, c
     // --- GL upload ---
     slot->TextureNumber = Gfx::CreateTexture();
     Gfx::BindTexture(slot->TextureNumber);
-    UploadHD(id, slot->TextureNumber, full_path, img_w, img_h, pow2_w, pow2_h, 3);
     Gfx::TexImage2D(3, pow2_w, pow2_h, Gfx::Format::RGB, pixels);
     Gfx::TexParameter(Gfx::TexParam::MagFilter, Gfx::TexValueFromLegacy(filter));
     Gfx::TexParameter(Gfx::TexParam::MinFilter, Gfx::TexValueFromLegacy(filter));
@@ -826,7 +606,7 @@ int __cdecl OpenTGA(const char* szFileName, int uiTextureIndex,
 
     // ── Open file ─────────────────────────────────────────────────────────────
     char hdPath[300];
-    FILE* Stream = (FILE*)Platform::GetFileSystem().Open(Texture_HDAssetPath(local_200, hdPath, sizeof(hdPath)), FopenModeRb);
+    FILE* Stream = (FILE*)Platform::GetFileSystem().Open(local_200, FopenModeRb);
     // DIAG: log TGA loads + specifically log slots 0xc/0x10/0x11 (Account textures)
     {
         static int s_tga = 0;
@@ -891,7 +671,6 @@ int __cdecl OpenTGA(const char* szFileName, int uiTextureIndex,
         UINT glHandle = Gfx::CreateTexture();
         texGL[uiTextureIndex * TEXTURE_STRIDE_DWORDS] = glHandle;
         Gfx::BindTexture(glHandle);
-        UploadHD(uiTextureIndex, glHandle, local_200, width, height, pw, ph, 4);
         Gfx::TexImage2D(4, pw, ph, Gfx::Format::RGBA, pixBuf);
         // GL_MODULATE = 0x2100 = 8448.0f. No usar 8192 (0x2000 = GL_NICEST): no es
         // válido para GL_TEXTURE_ENV_MODE → GL_INVALID_ENUM, que el driver NVIDIA

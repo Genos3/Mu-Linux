@@ -46,10 +46,10 @@ void __cdecl BMD__Open(BMD* param_1, const char* param_2, const char* param_3, i
         }
     }
 
-    // DESVIACION (pack HD): con texturas HD, un modelo de Data\HD\<ruta> con el
-    // mismo nombre reemplaza al original. Ver Texture_HDAssetPath.
+    // Ruta directa al modelo.
+    //
     char hdPath[300];
-    FILE *fp = crt_fopen(Texture_HDAssetPath(local_4c, hdPath, sizeof(hdPath)), FopenModeRb);
+    FILE *fp = crt_fopen(local_4c, FopenModeRb);
     if (!fp) {
         return;
     }

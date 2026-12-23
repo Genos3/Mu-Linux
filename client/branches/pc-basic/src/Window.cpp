@@ -129,7 +129,6 @@ bool CWindow::Create(HINSTANCE hInst, WNDPROC wndProc)
     // DESVIACION: calidad de texturas elegida por el jugador, antes de subir ninguna.
     Gfx::SetTextureQuality(gUserSettings.GetTextureQuality() >= 1, gUserSettings.GetTextureQuality() >= 2);
     Gfx::SetMultisample(gUserSettings.Multisample());
-    Gfx::SetHDTextures(gUserSettings.GetHDTextures());
     Gfx::SetShadowMaps(gUserSettings.GetShadows() >= 2, gUserSettings.ShadowStrength());
     Gfx::SetDepthFog(gUserSettings.GetDepthFog());
     return Platform::GetWindow().Create({m_Width, m_Height, m_WindowMode, m_Borderless, true, Gfx::Multisample()});
@@ -171,7 +170,6 @@ void CWindow::ReleaseOpenGL()
 
 void CWindow::Present()
 {
-    Texture_PumpHD();
     BufferedDraw::Suspend();
     Platform::GetGLContext().Present();
 }

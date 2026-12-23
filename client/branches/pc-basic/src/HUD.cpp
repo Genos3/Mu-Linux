@@ -7583,7 +7583,6 @@ void COptionsMenu::RenderGraphics()
     const int texture = gUserSettings.GetTextureQuality();
     Platform::TextFormatSecure(text, gClientText.Get(ClientTextId::TextureQuality), textureNames[texture]);
     RenderSelector((float)RowY(row++), text, texture > 0, texture < 2);
-    RenderToggle((float)RowY(row++), gClientText.Get(ClientTextId::HDTextures), gUserSettings.GetHDTextures());
     // DESVIACION: nitidez de la imagen 3D.
     static const char* const sharpnessNames[4] = { "Off", "1", "2", "3" };
     const int sharpness = gUserSettings.GetSharpness();
@@ -7659,7 +7658,7 @@ bool COptionsMenu::UpdateGraphics()
         return true;
     }
     if (UpdateToggle(RowY(row++), clicked)) {
-        if (clicked) gUserSettings.SetHDTextures(!gUserSettings.GetHDTextures());
+        if (clicked) {}
         return true;
     }
     const int sharpness = gUserSettings.GetSharpness();

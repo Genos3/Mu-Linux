@@ -118,9 +118,6 @@ public:
     bool GetAntialiasing() const { return m_Antialiasing == 1 || m_Antialiasing == 3; }   // FXAA
     int Multisample() const { return m_StartupAntialiasing >= 2 ? 4 : 0; }
     void SetAntialiasingLevel(int level);
-    // DESVIACION: pack de texturas HD ([Window] HDTextures); se aplica al reiniciar.
-    bool GetHDTextures() const { return m_HDTextures; }
-    void SetHDTextures(bool enabled);
     // [Window] Shadows: 0 off, 1 original flat shadow, 2 soft projected,
     // 3 strong projected. Applied live.
     int GetShadows() const { return m_Shadows; }
@@ -201,8 +198,7 @@ private:
     int m_TextureQuality = 0, m_StartupTextureQuality = 0;
     int m_Sharpness = 0;
     int m_Antialiasing = 0, m_StartupAntialiasing = 0;
-    bool m_HDTextures = false, m_StartupHDTextures = false;
-    int m_Shadows = 0;
+        int m_Shadows = 0;
     bool m_DepthFog = false;
     int m_DrawDistance = 0;
     int m_OriginalCamera = 0;

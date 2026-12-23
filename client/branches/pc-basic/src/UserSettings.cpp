@@ -96,7 +96,6 @@ void CUserSettings::Load(const char* iniPath)
     m_DebugMaterials = ReadRange("Debug", "DebugMaterials", iniPath, 0, 1, 0) != 0;    m_TextureQuality = m_StartupTextureQuality = ReadRange("Window", "TextureQuality", iniPath, 0, 2, 0);
     m_Sharpness = ReadRange("Window", "Sharpness", iniPath, 0, 3, 0);
     m_Antialiasing = m_StartupAntialiasing = ReadRange("Window", "Antialiasing", iniPath, 0, 3, 0);
-    m_HDTextures = m_StartupHDTextures = ReadRange("Window", "HDTextures", iniPath, 0, 1, 0) != 0;
     m_Shadows = ReadRange("Window", "Shadows", iniPath, 0, 3, 0);
     m_DepthFog = ReadRange("Window", "DepthFog", iniPath, 0, 1, 0) != 0;
     m_DrawDistance = ReadRange("Window", "DrawDistance", iniPath, 0, 3, 0);
@@ -223,12 +222,6 @@ void CUserSettings::SetSharpness(int level)
     SaveInt("Window", "Sharpness", level);
 }
 
-void CUserSettings::SetHDTextures(bool enabled)
-{
-    m_HDTextures = enabled;
-    SaveInt("Window", "HDTextures", enabled ? 1 : 0);
-}
-
 void CUserSettings::SetShadows(int level)
 {
     if (level < 0 || level > 3) return;
@@ -268,9 +261,8 @@ void CUserSettings::SetAntialiasingLevel(int level)
 
 bool CUserSettings::RestartPending() const
 {
-    return         (m_TextureQuality >= 1) != (m_StartupTextureQuality >= 1) ||
-        (m_Antialiasing >= 2) != (m_StartupAntialiasing >= 2) ||
-        m_HDTextures != m_StartupHDTextures;
+    return (m_TextureQuality >= 1) != (m_StartupTextureQuality >= 1) ||
+        (m_Antialiasing >= 2) != (m_StartupAntialiasing >= 2);
 }
 
 // DESVIACION: aplicar preferencias de dibujo en caliente sin reiniciar el reloj SIM.
