@@ -132,7 +132,7 @@ constexpr int kEmoteVoices = 16;
 struct EmoteVoice {
     MusicStream* stream = nullptr;
     ma_sound*    sound = nullptr;
-    std::chrono::steady_clock::time_point releaseAt{};
+    unsigned long long releaseAtMs = 0;
     bool fading = false;
 };
 EmoteVoice g_emoteVoices[kEmoteVoices];
@@ -195,14 +195,16 @@ void CSound::FadeOutEmoteSound(int voice, int ms)
     if (v.fading) return;
     ma_sound_set_fade_in_milliseconds(v.sound, -1.0f, 0.0f, (ma_uint64)ms);
     v.fading = true;
-    v.releaseAt = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms + 50);
+    v.releaseAtMs = GetTickCount64() + (unsigned long long)(ms + 50);
 }
 
 void CSound::UpdateEmoteSounds()
 {
-    const auto now = std::chrono::steady_clock::now();
-    for (auto& v : g_emoteVoices)
-        if (v.sound && ((v.fading && now >= v.releaseAt) || ma_sound_at_end(v.sound))) ReleaseVoice(v);
+    const unsigned long long now = GetTickCount64();
+    for (int i = 0; i < kEmoteVoices; ++i) {
+        EmoteVoice& v = g_emoteVoices[i];
+        if (v.sound && ((v.fading && now >= v.releaseAtMs) || ma_sound_at_end(v.sound))) ReleaseVoice(v);
+    }
 }
 
 void CSound::StopEmoteSound(int voice)
@@ -829,16 +831,19 @@ constexpr float kBaseGain = 0.30f;       // "no tan fuerte": un tercio del volum
 constexpr float kNearDistance = 800.0f;  // 8 casillas: volumen completo
 constexpr float kFarDistance  = 2500.0f; // desde aca, silencio
 
+constexpr int kMaxActiveEmotes = 64;
 struct Active {
     unsigned char* character;
     int emote;
     int voice;
-    std::chrono::steady_clock::time_point start;
+    unsigned long long startMs;
     float duration;   // segundos de una pasada del emote
     bool extended;    // el audio dura mucho mas que el emote: se repite hasta que termina el audio
 };
-std::vector<Active> s_active;
-std::vector<int> s_forcedLoop;   // emotes a los que se les forzo el loop mientras suena su audio
+static Active s_active[kMaxActiveEmotes];
+static int s_activeCount = 0;
+static int s_forcedLoop[kMaxActiveEmotes];
+static int s_forcedLoopCount = 0;   // emotes a los que se les forzo el loop mientras suena su audio
 
 // Un emote sin loop cuyo audio dura mas de kExtendRatio veces su animacion (p. ej. Gangnam
 // Style: 7 s de baile y 29 s de cancion) se repite mientras suene la cancion; si no, la
@@ -847,19 +852,22 @@ constexpr float kExtendRatio = 1.5f;
 
 void ForceLoop(int emote)
 {
-    for (int e : s_forcedLoop) if (e == emote) return;
-    s_forcedLoop.push_back(emote);
+    for (int i = 0; i < s_forcedLoopCount; ++i) if (s_forcedLoop[i] == emote) return;
+    if (s_forcedLoopCount >= kMaxActiveEmotes) return;
+    s_forcedLoop[s_forcedLoopCount++] = emote;
     CustomAnim_SetLoopOverride(emote, 1);
 }
 
 void ReleaseForcedLoops()
 {
-    for (size_t k = 0; k < s_forcedLoop.size();) {
+    for (int k = 0; k < s_forcedLoopCount;) {
         bool used = false;
-        for (const Active& a : s_active) if (a.extended && a.emote == s_forcedLoop[k]) { used = true; break; }
+        for (int i = 0; i < s_activeCount; ++i)
+            if (s_active[i].extended && s_active[i].emote == s_forcedLoop[k]) { used = true; break; }
         if (used) { ++k; continue; }
         CustomAnim_SetLoopOverride(s_forcedLoop[k], -1);
-        s_forcedLoop.erase(s_forcedLoop.begin() + k);
+        for (int j = k + 1; j < s_forcedLoopCount; ++j) s_forcedLoop[j - 1] = s_forcedLoop[j];
+        --s_forcedLoopCount;
     }
 }
 
@@ -877,10 +885,11 @@ float DistanceGain(unsigned char* character)
 
 constexpr int kFadeMs = 500;   // al cortarse el emote el audio se apaga en medio segundo
 
-void Remove(size_t i)
+void Remove(int i)
 {
     gSound.FadeOutEmoteSound(s_active[i].voice, kFadeMs);
-    s_active.erase(s_active.begin() + i);
+    for (int j = i + 1; j < s_activeCount; ++j) s_active[j - 1] = s_active[j];
+    --s_activeCount;
 }
 }
 using namespace pc_m5_1;
@@ -888,34 +897,44 @@ using namespace pc_m5_1;
 void EmoteSound_Start(unsigned char* character, int emote)
 {
     if (!character) return;
-    for (size_t i = 0; i < s_active.size(); ++i)
+    for (int i = 0; i < s_activeCount; ++i)
         if (s_active[i].character == character) { Remove(i); break; }
 
-    const std::string candidates = CustomAnim_Sound(emote);
+    const char* candidates = CustomAnim_Sound(emote);
     const float gain = kBaseGain * DistanceGain(character);
-    if (candidates.empty()) return;
+    if (!candidates || !candidates[0]) return;
     if (gain <= 0.0f) return;
+    if (s_activeCount >= kMaxActiveEmotes) return;
 
     // Candidatos separados por '|': se prueba uno al azar y, si no esta, los demas.
-    std::vector<std::string> names;
-    for (size_t p = 0; p < candidates.size();) {
-        size_t q = candidates.find('|', p);
-        if (q == std::string::npos) q = candidates.size();
-        if (q > p) names.push_back(candidates.substr(p, q - p));
+    char names[32][128];
+    int nameCount = 0;
+    const char* p = candidates;
+    while (*p && nameCount < 32) {
+        const char* q = strchr(p, '|');
+        size_t len = q ? (size_t)(q - p) : strlen(p);
+        if (len > 0 && len < sizeof(names[0])) {
+            memcpy(names[nameCount], p, len);
+            names[nameCount][len] = 0;
+            ++nameCount;
+        }
+        if (!q) break;
         p = q + 1;
     }
-    if (names.empty()) return;
-    const size_t first = (size_t)rand() % names.size();
-    for (size_t k = 0; k < names.size(); ++k) {
+    if (!nameCount) return;
+    const int first = rand() % nameCount;
+    for (int k = 0; k < nameCount; ++k) {
         char path[300];
-        snprintf(path, sizeof(path), "Data\\Sound\\Dances\\%s.mp3", names[(first + k) % names.size()].c_str());
+        snprintf(path, sizeof(path), "Data\\Sound\\Dances\\%s.mp3", names[(first + k) % nameCount]);
         const int voice = gSound.PlayEmoteSound(path, gain, CustomAnim_IsLoop(emote));
         if (voice >= 0) {
             const float duration = CustomAnim_Duration(emote);
             const float length = gSound.EmoteSoundLength(voice);
             const bool extended = !CustomAnim_IsLoop(emote) && length > duration * kExtendRatio;
             if (extended) ForceLoop(emote);
-            s_active.push_back({character, emote, voice, std::chrono::steady_clock::now(), duration, extended});
+            Active& a = s_active[s_activeCount++];
+            a.character = character; a.emote = emote; a.voice = voice;
+            a.startMs = GetTickCount64(); a.duration = duration; a.extended = extended;
             return;
         }
     }
@@ -924,7 +943,7 @@ void EmoteSound_Start(unsigned char* character, int emote)
 void EmoteSound_Update()
 {
     gSound.UpdateEmoteSounds();
-    for (size_t i = 0; i < s_active.size();) {
+    for (int i = 0; i < s_activeCount;) {
         Active& a = s_active[i];
         unsigned char* c = a.character;
         const bool alive = c && c[0] &&
@@ -932,14 +951,15 @@ void EmoteSound_Update()
         if (!alive || !gSound.IsEmoteSoundPlaying(a.voice)) {
             // Audio parecido al emote: si el emote termino solo, el audio sigue hasta el final.
             // Si se cancelo antes (caminando, otro emote, muerte) el audio se apaga.
-            const float elapsed = std::chrono::duration<float>(std::chrono::steady_clock::now() - a.start).count();
+            const float elapsed = (float)(GetTickCount64() - a.startMs) / 1000.0f;
             if (alive && a.extended) {
                 // Termino la cancion mientras el baile se repetia: el personaje se frena.
                 extern void __cdecl SetPlayerStop(CHARACTER* c);
                 SetPlayerStop(AsCharacter(c));
                 Remove(i);
             } else if (!alive && !a.extended && !CustomAnim_IsLoop(a.emote) && elapsed >= a.duration * 0.9f) {
-                s_active.erase(s_active.begin() + i);
+                for (int j = i + 1; j < s_activeCount; ++j) s_active[j - 1] = s_active[j];
+                --s_activeCount;
             } else {
                 Remove(i);
             }
