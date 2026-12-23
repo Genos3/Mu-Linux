@@ -385,7 +385,7 @@ void CaptureImmediate(unsigned mode, const BufferedDraw::Vertex* vertices, std::
 }
 }
 
-namespace GfxDevice::GL {
+namespace GfxDevice {
 bool SupportsShadowMaps() { return !ShadowMapGL::failed && Platform::GL33Ready(); }
 void ShadowScene(bool begin, const float* focus, float shadowStrength) {
     using namespace ShadowMapGL;

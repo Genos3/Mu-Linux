@@ -4,7 +4,6 @@
 #include "ProfileUploads.h"
 #include "GLFunctions.h"
 #include "BufferedDraw.h"
-#include "Api.h"
 #include "FragmentPipeline.h"
 #include "ShadowMap.h"
 #include "ProfileQueries.h"
@@ -58,7 +57,7 @@
 
 
 extern "C" void DbgLogPublic(const char*);
-namespace BufferedDraw::GL {
+namespace BufferedDraw::Backend {
 namespace pc_m0_1 {
 // Modos de primitiva con la numeración de OpenGL 1.1 (0..9). Los que no
 // existen en 3.3 core (quads, quad strip, polígono) se convierten acá.
@@ -3162,7 +3161,7 @@ extern "C" void Render_PlayerWeaponLoop(intptr_t c, intptr_t o)
 
 
 extern "C" void DbgLogPublic(const char*);
-namespace Skinning::GL {
+namespace Skinning {
 namespace pc_m10_1 {
 // La pose (paleta, escalas, luz) es común a los backends: Skinning::Pose.
 using Pose::BoneOf;using Pose::XyzOf;using Pose::VertexStride;using Pose::NormalStride;

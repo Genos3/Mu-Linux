@@ -54,7 +54,6 @@ set(MU_SOURCES
     src/MeshTopology.cpp
     src/Gfx.cpp
     src/GfxDevice.cpp
-    src/Dispatch.cpp
     src/ResourceTables.cpp
     src/MeshDraw.cpp
     src/ShadowMap.cpp
@@ -300,7 +299,6 @@ set(MU_HEADERS
     src/TerrainDraw.h
     src/BMDDevice.h
     src/Materials.h
-    src/Api.h
     src/GfxDevice.h
     src/MeshTopology.h
     src/FragmentPipeline.h
@@ -477,7 +475,7 @@ target_compile_options(mu97k PRIVATE
 # target_precompile_headers porque ése fuerza un /FI propio; el .vcxproj
 # depende de que cada .cpp haga #include "stdafx.h".
 set(MU_PCH_USERS ${MU_SOURCES})
-list(REMOVE_ITEM MU_PCH_USERS src/FragmentPipeline.cpp src/Gfx.cpp src/GfxDevice.cpp src/Dispatch.cpp src/RenderState.cpp src/TerrainDraw.cpp src/TerrainRenderer.cpp src/RenderProfile.cpp src/ProfileQueries.cpp src/stdafx.cpp src/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/MeshDraw.cpp  src/ResourceTables.cpp src/ShadowMap.cpp src/ShadowLight.cpp)
+list(REMOVE_ITEM MU_PCH_USERS src/FragmentPipeline.cpp src/Gfx.cpp src/GfxDevice.cpp src/RenderState.cpp src/TerrainDraw.cpp src/TerrainRenderer.cpp src/RenderProfile.cpp src/ProfileQueries.cpp src/stdafx.cpp src/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/MeshDraw.cpp  src/ResourceTables.cpp src/ShadowMap.cpp src/ShadowLight.cpp)
 set_source_files_properties(${MU_PCH_USERS} PROPERTIES
     COMPILE_OPTIONS "/Yustdafx.h")
 # La sonda gráfica compila el backend real sin depender del PCH del ejecutable.
@@ -618,7 +616,7 @@ if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
         src/Render.cpp src/MeshDraw.cpp
         src/ShadowMap.cpp src/ShadowLight.cpp
         src/Gfx.cpp src/GfxDevice.cpp
-        src/Dispatch.cpp src/RenderState.cpp)
+        src/RenderState.cpp)
     target_include_directories(mu_bmd_device_test PRIVATE src ${MU_MINIAUDIO_INCLUDE_DIR})
     target_compile_features(mu_bmd_device_test PRIVATE cxx_std_17)
     target_link_libraries(mu_bmd_device_test PRIVATE SDL3::SDL3-static)

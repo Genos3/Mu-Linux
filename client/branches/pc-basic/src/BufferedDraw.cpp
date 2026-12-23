@@ -3,7 +3,6 @@
 // un lote. El backend sólo recibe lotes ya armados (Submit) en el orden de
 // dibujo; antes de cada cambio de estado se envía el lote pendiente.
 #include "BufferedDraw.h"
-#include "Api.h"
 #include "RenderState.h"
 #include <cstring>
 

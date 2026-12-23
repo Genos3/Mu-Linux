@@ -57,4 +57,13 @@ inline void Vertex3f(float x,float y,float z) {
 }
 inline void Vertex3fv(const float* p) { Vertex3f(p[0],p[1],p[2]); }
 inline void Vertex2f(float x,float y) { Vertex3f(x,y,0); }
+
+namespace Backend {
+bool Initialize();
+void Release();
+void Submit(unsigned mode, const BufferedDraw::Vertex* vertices, std::size_t count);
+void Suspend();
+void Activate(unsigned shader, unsigned array, unsigned buffer);
+void DrawIndexed(unsigned array, unsigned buffer, const BufferedDraw::Vertex* vertices, std::size_t count, std::size_t indices);
 }
+} // namespace BufferedDraw

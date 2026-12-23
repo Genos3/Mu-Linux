@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace GfxDevice::GL {
+namespace GfxDevice {
 using namespace Gfx;
 namespace {
 GLenum ToGL(Factor factor) {

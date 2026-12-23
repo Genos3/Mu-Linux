@@ -17,7 +17,6 @@
 #include "BufferedDraw.h"
 #include "ShadowMap.h"
 #include "MeshDraw.h"
-#include "Api.h"
 #include "Skinning.h"
 #include "MeshTopology.h"
 #include "RenderState.h"
@@ -29,7 +28,7 @@
 #include <vector>
 
 extern "C" void DbgLogPublic(const char*);
-namespace MeshDraw::GL {
+namespace MeshDraw {
 namespace {
 // Buffers GL de cada malla. La topología y los vértices residentes son comunes
 // (MeshTopology); acá se rehacen cuando cambia su revisión.
