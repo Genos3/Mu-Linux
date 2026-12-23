@@ -988,7 +988,8 @@ int CContentCatalog::LoadTexture(const char* path)
     const int slot = m_NextTexture++;
     ResourceTables::EnsureTextures(std::size_t(slot)+1);
     const char* ext = strrchr(sub, '.');
-    const bool tga = ext && (Platform::TextCompareIgnoreCase(ext, ".tga") == 0);
+    const bool tga = ext && (Platform::TextCompareIgnoreCase(ext, ".tga") == 0 ||
+                             Platform::TextCompareIgnoreCase(ext, ".png") == 0);
     if (tga) OpenTGA(sub, slot, 0x2601, 0x2900, 0, '\x01');
     else     OpenJPG(sub, slot, 0x2601, 0x2900, 0, '\x01');
     s_LoadedTextures[sub] = slot;

@@ -64,7 +64,9 @@ drop anything obsolete under the target stack above, build, then repeat.
 - [x] Verified MinGW build after every step
 - [ ] Merge the remaining files into the ~24 target modules and strip C++
       constructs (classes, STL, templates, exceptions)
-- [x] Remove WebGPU/multi-backend dispatch; OpenGL-only direct calls\n- [x] PNG-only image codec (decode and screenshots); non-PNG codecs removed\n- [ ] Convert client Data assets to PNG and update hardcoded .jpg/.tga/.OZ* paths
+- [x] Remove WebGPU/multi-backend dispatch; OpenGL-only direct calls\n- [x] PNG-only image codec (decode and screenshots); non-PNG codecs removed\n- [x] Convert all 1862 client textures (OZJ/OZT) to PNG via `tools/pngconv.cpp`
+      and install them in `client/bin/Client/Data` (hardcoded `.jpg`/`.tga`
+      strings still work because `Texture_Load` swaps the extension to `.png`)
 - [ ] Replace BMD/SMD 3D loading with the DC model format
 - [ ] Smoke test: login, character select, enter game
 
