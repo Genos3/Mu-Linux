@@ -48,12 +48,13 @@ const char* const kMusicFileNames[] = {
 
 // Para comparar nombres: minúsculas y sin '_', '-' ni espacios, así
 // "lost_tower_a" y "LostTower" se reconocen igual.
-std::string MusicKey(const std::string& name)
+void MusicKey(char* out, size_t cap, const char* name)
 {
-    std::string key;
-    for (unsigned char c : name)
-        if (std::isalnum(c)) key += (char)tolower(c);
-    return key;
+    size_t n = 0;
+    if (!out || cap < 1) return;
+    for (const unsigned char* p = (const unsigned char*)(name ? name : ""); *p && n + 1 < cap; ++p)
+        if (isalnum(*p)) out[n++] = (char)tolower(*p);
+    out[n] = 0;
 }
 
 bool ValidMusicName(const char* name)
@@ -61,7 +62,7 @@ bool ValidMusicName(const char* name)
     const size_t length = name ? strlen(name) : 0;
     if (length == 0 || length > 27) return false;
     for (const char* p = name; *p; ++p)
-        if (!std::isalnum((unsigned char)*p) && *p != '_' && *p != '-') return false;
+        if (!isalnum((unsigned char)*p) && *p != '_' && *p != '-') return false;
     return true;
 }
 
@@ -150,10 +151,10 @@ CMapManager::MiniMapMode CMapManager::GetMiniMap(int map) const
 const char* CMapManager::ResolveMusic(int map) const
 {
     if (map < 0 || map >= MaxMaps) return nullptr;
-    if (!m_ServerMusic[map].empty()) return m_ServerMusic[map].c_str();
+    if (m_ServerMusic[map][0]) return m_ServerMusic[map];
     if (m_Maps[map].music) return m_Maps[map].music;
     DetectMusicFiles();
-    return m_DetectedMusic[map].empty() ? nullptr : m_DetectedMusic[map].c_str();
+    return m_DetectedMusic[map][0] ? m_DetectedMusic[map] : nullptr;
 }
 
 // Busca una vez los mp3 de Data/Music que llevan el nombre de un mapa: el nombre
@@ -166,54 +167,68 @@ void CMapManager::DetectMusicFiles() const
 {
     if (m_MusicDetected) return;
     m_MusicDetected = true;
-    namespace fs = std::filesystem;
-    std::vector<std::string> files;
-    std::error_code error;
-    for (fs::directory_iterator it("Data/Music", error), end; !error && it != end; it.increment(error)) {
-        const fs::path& path = it->path();
-        std::string ext = path.extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)tolower(c); });
-        if (ext == ".mp3" && it->is_regular_file(error)) files.push_back(path.filename().string());
+    constexpr int kMaxMusicFiles = 256;
+    char files[kMaxMusicFiles][260];
+    int fileCount = 0;
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA("Data/Music/*.mp3", &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fileCount >= kMaxMusicFiles) continue;
+            snprintf(files[fileCount++], sizeof(files[0]), "%s", fd.cFileName);
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
     }
-    std::sort(files.begin(), files.end());
+    qsort(files, (size_t)fileCount, sizeof(files[0]),
+          [](const void* a, const void* b) { return _stricmp((const char*)a, (const char*)b); });
+
     const int count = (int)(sizeof(kMusicFileNames) / sizeof(kMusicFileNames[0]));
     for (int map = 0; map < count && map < MaxMaps; ++map) {
-        const std::string want = MusicKey(kMusicFileNames[map]);
-        std::string exact;
-        std::vector<std::string> variants;
-        for (const std::string& file : files) {
-            const std::string key = MusicKey(fs::path(file).stem().string());
-            if (key == want && exact.empty()) exact = file;
-            else if (key.size() == want.size() + 1 && key.compare(0, want.size(), want) == 0)
-                variants.push_back(file);
+        char want[128];
+        MusicKey(want, sizeof(want), kMusicFileNames[map]);
+        char exact[260] = {0};
+        char variants[2][260] = {{0},{0}};
+        int variantCount = 0;
+        for (int i = 0; i < fileCount; ++i) {
+            char base[260];
+            snprintf(base, sizeof(base), "%s", files[i]);
+            char* dot = strrchr(base, '.');
+            if (dot) *dot = 0;
+            char key[128];
+            MusicKey(key, sizeof(key), base);
+            const size_t wlen = strlen(want);
+            if (strcmp(key, want) == 0 && !exact[0]) snprintf(exact, sizeof(exact), "%s", files[i]);
+            else if (strlen(key) == wlen + 1 && strncmp(key, want, wlen) == 0 && variantCount < 2)
+                snprintf(variants[variantCount++], sizeof(variants[0]), "%s", files[i]);
         }
-        const std::string& found = !exact.empty() ? exact : (variants.empty() ? exact : variants[0]);
-        if (!found.empty()) m_DetectedMusic[map] = std::string(kMusicDir) + found;
-        if (exact.empty() && variants.size() > 1) m_DetectedSecond[map] = std::string(kMusicDir) + variants[1];
+        const char* found = exact[0] ? exact : (variantCount ? variants[0] : "");
+        if (found[0]) snprintf(m_DetectedMusic[map], sizeof(m_DetectedMusic[map]), "%s%s", kMusicDir, found);
+        if (!exact[0] && variantCount > 1)
+            snprintf(m_DetectedSecond[map], sizeof(m_DetectedSecond[map]), "%s%s", kMusicDir, variants[1]);
     }
 }
 
 bool CMapManager::SetServerMusic(int map, const char* name)
 {
     if (map < 0 || map >= MaxMaps || !ValidMusicName(name)) return false;
-    m_ServerMusic[map] = std::string(kMusicDir) + name + ".mp3";
+    snprintf(m_ServerMusic[map], sizeof(m_ServerMusic[map]), "%s%s.mp3", kMusicDir, name);
     return true;
 }
 
 void CMapManager::ClearServerMusic()
 {
-    for (std::string& music : m_ServerMusic) music.clear();
+    for (int i = 0; i < MaxMaps; ++i) m_ServerMusic[i][0] = 0;
 }
 
 // Temas de una zona del mapa que reemplazan al del mapa (reglas del binario).
 const char* CMapManager::SelectZoneMusic(int map) const
 {
-    if (map >= 0 && map < MaxMaps && !m_ServerMusic[map].empty()) return nullptr;
+    if (map >= 0 && map < MaxMaps && m_ServerMusic[map][0]) return nullptr;
     if (map == kLorencia && HeroTile == kPubTile) return kMusicPub;
     if (map == kDevias && InDeviasCathedral())     return kMusicCathedral;
     if (map == kLostTower && InLostTowerUpperFloors()) {
         DetectMusicFiles();
-        if (!m_DetectedSecond[map].empty()) return m_DetectedSecond[map].c_str();
+        if (m_DetectedSecond[map][0]) return m_DetectedSecond[map];
     }
     return nullptr;
 }
@@ -226,7 +241,7 @@ bool CMapManager::IsMapTrack(int map, const char* track) const
     if (music && Platform::TextCompareIgnoreCase(music, track) == 0) return true;
     if (map == kLorencia && Platform::TextCompareIgnoreCase(kMusicPub, track) == 0) return true;
     if (map == kDevias && Platform::TextCompareIgnoreCase(kMusicCathedral, track) == 0) return true;
-    if (!m_DetectedSecond[map].empty() && Platform::TextCompareIgnoreCase(m_DetectedSecond[map].c_str(), track) == 0) return true;
+    if (m_DetectedSecond[map][0] && Platform::TextCompareIgnoreCase(m_DetectedSecond[map], track) == 0) return true;
     return false;
 }
 

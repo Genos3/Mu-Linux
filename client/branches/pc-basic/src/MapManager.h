@@ -81,9 +81,9 @@ private:
 
     int m_CurrentMap = 0; // IDA: World (0x0055A7AC)
     MapInfo m_Maps[MaxMaps];
-    std::string m_ServerMusic[MaxMaps];            // ruta completa, "" = la del cliente
-    mutable std::string m_DetectedMusic[MaxMaps];  // ruta completa, "" = no hay archivo
-    mutable std::string m_DetectedSecond[MaxMaps]; // segunda variante (lost_tower_b)
+    char m_ServerMusic[MaxMaps][260];            // ruta completa, "" = la del cliente
+    mutable char m_DetectedMusic[MaxMaps][260];  // ruta completa, "" = no hay archivo
+    mutable char m_DetectedSecond[MaxMaps][260]; // segunda variante (lost_tower_b)
     mutable bool m_MusicDetected = false;
 };
 
