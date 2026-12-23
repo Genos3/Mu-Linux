@@ -242,14 +242,14 @@ static int tex_max_size(void)
 }
 
 // Internal: decode OZJ (JPEG with 24-byte prefix) into TexSlot + GPU upload
-static int tex_load_ozj(const char* fullPath, int id, int min_filt, int wrap)
+static int tex_load_png(const char* fullPath, int id, int min_filt, int wrap)
 {
     char hdPath[300];
     FILE* f = Platform::GetFileSystem().Open(Texture_HDAssetPath(fullPath, hdPath, sizeof(hdPath)), "rb");
     if (!f) return 0;
 
     ImageCodec::Image image;
-    const bool decoded = ImageCodec::Decode(f, 24, ImageCodec::Format::Jpeg, tex_max_size(), image);
+    const bool decoded = ImageCodec::DecodePng(f, 3, tex_max_size(), image);
     fclose(f);
     if (!decoded) return 0;
     int w = ImageCodec::PaddedExtent(image.width, tex_max_size());
@@ -285,49 +285,6 @@ static int tex_load_ozj(const char* fullPath, int id, int min_filt, int wrap)
     return 1;
 }
 
-// Internal: decode OZT (TGA 32-bit with 4-byte prefix) into TexSlot + GPU upload
-static int tex_load_ozt(const char* fullPath, int id, int min_filt, int wrap)
-{
-    char hdPath[300];
-    FILE* f = Platform::GetFileSystem().Open(Texture_HDAssetPath(fullPath, hdPath, sizeof(hdPath)), "rb");
-    if (!f) return 0;
-
-    ImageCodec::Image image;
-    const bool decoded = ImageCodec::Decode(f, 4, ImageCodec::Format::Tga32, tex_max_size(), image);
-    fclose(f);
-    if (!decoded) return 0;
-    int w = ImageCodec::PaddedExtent(image.width, tex_max_size());
-    int h = ImageCodec::PaddedExtent(image.height, tex_max_size());
-
-    ResourceTables::EnsureTextures(std::size_t(id)+1);
-    TexSlot* slot = &TexTable[id];
-    Texture_Unload(id);
-
-    slot->active = 1;
-    slot->bpp    = 4;
-    slot->width  = (float)w;
-    slot->height = (float)h;
-    size_t bufSize = (size_t)w * h * 4;
-    slot->pixels = (void*)new BYTE[bufSize];
-    memset(slot->pixels, 0, bufSize);
-    g_vram_used += 4 * w * h;
-
-    for (int y = 0; y < image.height; ++y)
-        memcpy((BYTE*)slot->pixels + y * w * 4, image.pixels + y * image.width * 4,
-            image.width * 4);
-
-    slot->ref_count++;
-    slot->gl_handle = Gfx::CreateTexture();
-    Gfx::BindTexture(slot->gl_handle);
-    Gfx::TexImage2D(4, w, h, Gfx::Format::RGBA, slot->pixels);
-    Gfx::TexEnvMode(Gfx::TexEnv::Modulate);
-    Gfx::TexParameter(Gfx::TexParam::MagFilter, Gfx::TexValueFromLegacy(min_filt));
-    Gfx::TexParameter(Gfx::TexParam::MinFilter, Gfx::TexValueFromLegacy(min_filt));
-    Gfx::TexParameter(Gfx::TexParam::WrapS, Gfx::TexValueFromLegacy(wrap));
-    Gfx::TexParameter(Gfx::TexParam::WrapT, Gfx::TexValueFromLegacy(wrap));
-    return 1;
-}
-
 int Texture_Load(const char* path, int id,
                  int min_filt, int wrap,
                  int flag, char show_err)
@@ -358,10 +315,9 @@ int Texture_Load(const char* path, int id,
         for (int i = 0; i < 4 && dot[1 + i]; i++) extBuf[i] = (char)tolower((unsigned char)dot[1 + i]);
         isTga = (strcmp(extBuf, "tga") == 0 || strcmp(extBuf, "ozt") == 0);
     }
-    tex_swap_ext(full, isTga ? "OZT" : "OZJ");
+    tex_swap_ext(full, "png");
 
-    int ok = isTga ? tex_load_ozt(full, id, min_filt, wrap)
-                   : tex_load_ozj(full, id, min_filt, wrap);
+    int ok = tex_load_png(full, id, min_filt, wrap);
 
     if (!ok && show_err) {
         char msg[600];
@@ -552,7 +508,7 @@ bool BuildHD(HDJob& job)
     const size_t length = job.bytes.size();
     job.bytes.resize(length + 2);   // espacio para el marcador final del JPEG
     const bool decoded = job.jpeg
-        ? ImageCodec::DecodeBuffer(job.bytes.data(), length, ImageCodec::Format::Jpeg, job.maxSize, hd) && hd.channels == 3
+        ? ImageCodec::DecodePngBuffer(job.bytes.data(), length, 3, job.maxSize, hd) && hd.channels == 3
         : ImageCodec::DecodePngBuffer(job.bytes.data(), length, job.channels, job.maxSize, hd);
     std::vector<unsigned char>().swap(job.bytes);
     if (!decoded || hd.width % job.width || hd.height % job.height) return false;
@@ -742,7 +698,7 @@ int __cdecl OpenJPG(const char* path, int id, int filter, int wrap, int flags, c
 
     // Preserve the 24-byte OZJ prefix; decode fully before altering the slot.
     ImageCodec::Image image;
-    const bool decoded = ImageCodec::Decode(f, 24, ImageCodec::Format::Jpeg, tex_max_size(), image);
+    const bool decoded = ImageCodec::DecodePng(f, 3, tex_max_size(), image);
     fclose(f);
     if (!decoded) return 0;
     const int img_w = image.width;
@@ -886,9 +842,7 @@ int __cdecl OpenTGA(const char* szFileName, int uiTextureIndex,
     }
 
     ImageCodec::Image image;
-    const int prefix = (g_tex_ext_mode == '\0') ? 0 : 4;
-    const bool decoded = ImageCodec::Decode(Stream, prefix, ImageCodec::Format::Tga32,
-        tex_max_size(), image);
+    const bool decoded = ImageCodec::DecodePng(Stream, 4, tex_max_size(), image);
     fclose(Stream);
     if (!decoded) {
         char message[256];

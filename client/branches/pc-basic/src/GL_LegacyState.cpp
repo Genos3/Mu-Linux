@@ -1,6 +1,6 @@
 // Helpers de estado GL (depth test/mask, cull face, alpha test, viewport,
 // perspectiva), conversores de coordenadas de pantalla (Screen_ToGLX/Y) y
-// WriteJpeg.
+// WritePng.
 
 #include "stdafx.h"
 #include "Gfx.h"
@@ -119,16 +119,16 @@ long double __cdecl Screen_ToGLX(float v) {
 long double __cdecl Screen_ToGLY(float v) {
     return (long double)((float)(int)gWindow.GetHeight() * v * ConvertYScale);
 }
-// WriteJpeg @ 0x00529000 — WriteJpeg(path, width, height, pixel_buf, quality)
+// WritePng @ 0x00529000 — WritePng(path, width, height, pixel_buf)
 // Writes RGB pixel buffer to JPEG file using the pinned stb_image_write encoder.
 // Rows are written bottom-up (flipped) to match OpenGL framebuffer layout.
 // Ghidra: local_1d8=3 (components), local_1d4=2 (JCS_RGB), quality from param_5.
-unsigned int __cdecl WriteJpeg(const char* path, int width, int height, void* pixelBuf, int quality)
+unsigned int __cdecl WritePng(const char* path, int width, int height, void* pixelBuf, int quality)
 {
     FILE* f = Platform::GetFileSystem().Open(path, "wb");
     if (f == NULL) return 0;
 
-    const bool written = ImageCodec::WriteJpeg(f, width, height, pixelBuf, quality);
+    const bool written = ImageCodec::WritePng(f, width, height, pixelBuf);
     const int closed = fclose(f);
     return written && closed == 0 ? 1u : 0u;
 }

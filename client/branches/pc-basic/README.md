@@ -64,7 +64,7 @@ drop anything obsolete under the target stack above, build, then repeat.
 - [x] Verified MinGW build after every step
 - [ ] Merge the remaining files into the ~24 target modules and strip C++
       constructs (classes, STL, templates, exceptions)
-- [ ] Switch renderer to OpenGL 4.3 only and images to PNG only
+- [x] Remove WebGPU/multi-backend dispatch; OpenGL-only direct calls\n- [x] PNG-only image codec (decode and screenshots); non-PNG codecs removed\n- [ ] Convert client Data assets to PNG and update hardcoded .jpg/.tga/.OZ* paths
 - [ ] Replace BMD/SMD 3D loading with the DC model format
 - [ ] Smoke test: login, character select, enter game
 

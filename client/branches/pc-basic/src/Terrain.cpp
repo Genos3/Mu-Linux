@@ -658,7 +658,7 @@ void __cdecl OpenJpegBuffer(char *path, float* dst)
 
     // TerrainLight writes into the fixed 256x256 RGB float array.
     ImageCodec::Image image;
-    const bool decoded = ImageCodec::Decode(f, 24, ImageCodec::Format::Jpeg, 256, image);
+    const bool decoded = ImageCodec::DecodePng(f, 3, 256, image);
     fclose(f);
     if (!decoded) {
         CErrorReport__Write(0x55c9bf0, (char*)"Invalid TerrainLight JPEG\n");

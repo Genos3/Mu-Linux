@@ -304,7 +304,7 @@ void __cdecl Game_MainLoop(HDC param_1)
     {
         const auto st = Platform::GetTimer().LocalTime();
         // IDA 0x525D40 L308:
-        //   sprintf(GrabFileName, "Screen(%02d_%02d-%02d_%02d)-%04d.jpg",
+        //   sprintf(GrabFileName, "Screen(%02d_%02d-%02d_%02d)-%04d.png",
         //           st.wMonth, st.wDay, st.wHour, st.wMinute, GrabScreen);
         // GrabScreen (ScreenshotCounter) lo incrementa SaveScreen modulo 10000.
         //
@@ -329,7 +329,7 @@ void __cdecl Game_MainLoop(HDC param_1)
             if (s_dirReady == 1) shotDir = "Screenshots/";
         }
 #endif
-        crt_sprintf((char*)&GrabFileName, "%sScreen(%02d_%02d-%02d_%02d)-%04d.jpg",
+        crt_sprintf((char*)&GrabFileName, "%sScreen(%02d_%02d-%02d_%02d)-%04d.png",
                     shotDir, (int)st.wMonth, (int)st.wDay, (int)st.wHour,
                     (int)st.wMinute, (int)ScreenshotCounter);
     }

@@ -290,7 +290,7 @@ void GL_EnableLightMap(void) {
 
 // SaveScreen @ 0x00511140 — GL_CaptureScreenshot
 // Reads current framebuffer into a heap buffer via glReadPixels (GL_RGB/GL_UNSIGNED_BYTE),
-// encodes it to a JPEG via WriteJpeg, then increments a screenshot counter.
+// encodes it to a PNG via WritePng, then increments a screenshot counter.
 // Returns 1 when counter wraps past 10000 (i.e. the Nth screenshot), else 0.
 int GL_CaptureScreenshot(void)
 {
@@ -300,7 +300,7 @@ int GL_CaptureScreenshot(void)
   ScreenshotActiveFlag = 1;
   puVar2 = (undefined*)operator_new(gWindow.GetHeight() * gWindow.GetRealWidth() * 3);
   Gfx::ReadPixelsRGB(0, 0, gWindow.GetRealWidth(), gWindow.GetHeight(), puVar2);
-  WriteJpeg((const char*)&GrabFileName,gWindow.GetRealWidth(),gWindow.GetHeight(),puVar2,100);
+  WritePng((const char*)&GrabFileName,gWindow.GetRealWidth(),gWindow.GetHeight(),puVar2,100);
   operator_delete(puVar2);
   iVar1 = ScreenshotCounter + 1;
   ScreenshotCounter = iVar1 % 10000;
