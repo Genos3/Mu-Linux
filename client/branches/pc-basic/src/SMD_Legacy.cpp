@@ -37,16 +37,16 @@ class Reader {
   public:
     explicit Reader(FILE *value) : file(value) {}
     Token Next() {
-        int c = std::fgetc(file);
+        int c = fgetc(file);
         while (true) {
-            while (c != EOF && std::isspace(static_cast<unsigned char>(c)))
-                c = std::fgetc(file);
+            while (c != EOF && isspace(static_cast<unsigned char>(c)))
+                c = fgetc(file);
             if (c != '/')
                 break;
-            c = std::fgetc(file);
+            c = fgetc(file);
             if (c == '/') {
                 while (c != EOF && c != '\n')
-                    c = std::fgetc(file);
+                    c = fgetc(file);
             } else
                 break;
         }
@@ -54,7 +54,7 @@ class Reader {
             return {2, {}};
         Token t{0, {}};
         if (c == '"') {
-            while ((c = std::fgetc(file)) != EOF && c != '"') {
+            while ((c = fgetc(file)) != EOF && c != '"') {
                 Check(t.Text.size() < 255, "Cadena SMD demasiado larga");
                 t.Text += static_cast<char>(c);
             }
@@ -68,20 +68,20 @@ class Reader {
             do {
                 Check(t.Text.size() < 99, "Número SMD demasiado largo");
                 t.Text += static_cast<char>(c);
-                c = std::fgetc(file);
+                c = fgetc(file);
             } while (c != EOF && (c == '.' || c == '-' || isdigit(static_cast<unsigned char>(c))));
             // IDA consume el delimitador numérico y no reconoce exponentes.
             char *end = nullptr;
             t.Number = std::strtof(t.Text.c_str(), &end);
-            Check(end == t.Text.c_str() + t.Text.size() && std::isfinite(t.Number), "Número SMD inválido");
+            Check(end == t.Text.c_str() + t.Text.size() && isfinite(t.Number), "Número SMD inválido");
             return t;
         }
-        if (std::isalpha(static_cast<unsigned char>(c))) {
+        if (isalpha(static_cast<unsigned char>(c))) {
             do {
                 Check(t.Text.size() < 255, "Identificador SMD demasiado largo");
                 t.Text += static_cast<char>(c);
-                c = std::fgetc(file);
-            } while (c != EOF && (c == '.' || c == '_' || std::isalnum(static_cast<unsigned char>(c))));
+                c = fgetc(file);
+            } while (c != EOF && (c == '.' || c == '_' || isalnum(static_cast<unsigned char>(c))));
             if (c != EOF)
                 std::ungetc(c, file);
             return t;

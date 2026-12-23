@@ -2598,7 +2598,7 @@ std::string MusicKey(const std::string& name)
 {
     std::string key;
     for (unsigned char c : name)
-        if (std::isalnum(c)) key += (char)tolower(c);
+        if (isalnum(c)) key += (char)tolower(c);
     return key;
 }
 
@@ -2607,7 +2607,7 @@ bool ValidMusicName(const char* name)
     const size_t length = name ? strlen(name) : 0;
     if (length == 0 || length > 27) return false;
     for (const char* p = name; *p; ++p)
-        if (!std::isalnum((unsigned char)*p) && *p != '_' && *p != '-') return false;
+        if (!isalnum((unsigned char)*p) && *p != '_' && *p != '-') return false;
     return true;
 }
 
@@ -3279,15 +3279,15 @@ float BlendAngle(float a, float b, float alpha) {
     // Los objetos quietos no requieren dos fmod por ángulo en cada draw.
     // Sólo el intervalo ya normalizado conserva exactamente el resultado;
     // los demás valores siguen el camino general (incluidos 360 y negativos).
-    if (a==b && a>=0 && a<360 && std::isfinite(alpha)) return a+0.0f;
+    if (a==b && a>=0 && a<360 && isfinite(alpha)) return a+0.0f;
     // DESVIACION: fmod es identidad dentro de (-360, 360); evitar la
     // llamada sin alterar bordes, ceros con signo ni valores no finitos.
     float delta = b - a;
-    if (!(delta > -360.0f && delta < 360.0f)) delta = std::fmod(delta, 360.0f);
+    if (!(delta > -360.0f && delta < 360.0f)) delta = fmod(delta, 360.0f);
     if (delta > 180.0f) delta -= 360.0f;
     if (delta < -180.0f) delta += 360.0f;
     float result = a + delta * alpha;
-    if (!(result > -360.0f && result < 360.0f)) result = std::fmod(result, 360.0f);
+    if (!(result > -360.0f && result < 360.0f)) result = fmod(result, 360.0f);
     if (result < 0.0f) result += 360.0f;
     return result;
 }
@@ -3795,15 +3795,15 @@ float RenderBlendAngle(float a, float b, float t) {
     // Los objetos quietos no requieren dos fmod por ángulo en cada draw.
     // Sólo el intervalo ya normalizado conserva exactamente el resultado;
     // los demás valores siguen el camino general (incluidos 360 y negativos).
-    if (a==b && a>=0 && a<360 && std::isfinite(t)) return a+0.0f;
+    if (a==b && a>=0 && a<360 && isfinite(t)) return a+0.0f;
     // DESVIACION: fmod es identidad dentro de (-360, 360); conservar
     // el camino general en los bordes y para valores no finitos.
     float delta=b-a;
-    if (!(delta> -360 && delta<360)) delta=std::fmod(delta,360.0f);
+    if (!(delta> -360 && delta<360)) delta=fmod(delta,360.0f);
     if (delta>180) delta-=360;
     if (delta< -180) delta+=360;
     float angle=a+delta*t;
-    if (!(angle> -360 && angle<360)) angle=std::fmod(angle,360.0f);
+    if (!(angle> -360 && angle<360)) angle=fmod(angle,360.0f);
     return angle<0 ? angle+360 : angle;
 }
 namespace pc_m12_1 {
@@ -3867,7 +3867,7 @@ void RenderBlendMatrix(const float *a, const float *b, float t, float *out) {
 
 bool RenderInverseMatrix(const float *m, float *out) {
     const float determinant=m[0]*(m[5]*m[10]-m[6]*m[9])-m[1]*(m[4]*m[10]-m[6]*m[8])+m[2]*(m[4]*m[9]-m[5]*m[8]);
-    if (determinant==0 || !std::isfinite(determinant)) return false;
+    if (determinant==0 || !isfinite(determinant)) return false;
     const float inv=1/determinant;
     out[0]=(m[5]*m[10]-m[6]*m[9])*inv; out[1]=(m[2]*m[9]-m[1]*m[10])*inv; out[2]=(m[1]*m[6]-m[2]*m[5])*inv;
     out[4]=(m[6]*m[8]-m[4]*m[10])*inv; out[5]=(m[0]*m[10]-m[2]*m[8])*inv; out[6]=(m[2]*m[4]-m[0]*m[6])*inv;

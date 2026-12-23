@@ -1129,14 +1129,14 @@ bool FrontTile(const TerrainDraw::Tile& t,const float* view,const float* project
             eye[row]=view[12+row];for(int k=0;k<3;++k)eye[row]+=view[k*4+row]*double(t.positions[c][k]);
         }
         double p[4]{};for(int row=0;row<4;++row)for(int k=0;k<4;++k)p[row]+=projection[k*4+row]*eye[k];
-        if(!std::isfinite(p[3])||p[3]<=1e-6)return false;
+        if(!isfinite(p[3])||p[3]<=1e-6)return false;
         clip[c][0]=p[0]/p[3];clip[c][1]=p[1]/p[3];
     }
     const int triangles[2][3]{{0,1,2},{0,2,3}};
     for(const auto& tri:triangles) {
         const auto* a=clip[tri[0]];const auto* b=clip[tri[1]];const auto* c=clip[tri[2]];
         double area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
-        if(!std::isfinite(area)||abs(area)<1e-6)return false;
+        if(!isfinite(area)||abs(area)<1e-6)return false;
         const bool facing=(area>0)==(front==GL_CCW);
         if((cull==GL_BACK&&!facing)||(cull==GL_FRONT&&facing))return false;
     }

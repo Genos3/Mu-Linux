@@ -87,7 +87,7 @@ inline int TextVFormatTruncated(char* out, size_t capacity, size_t count,
 #else
     if (!out || !capacity || !format) { if (out && capacity) out[0] = 0; return -1; }
     const auto limit = count == TruncateText ? capacity : (std::min)(capacity, count + 1);
-    const int written = std::vsnprintf(out, limit, format, args);
+    const int written = vsnprintf(out, limit, format, args);
     if (written < 0) { out[0] = 0; return -1; }
     if (static_cast<size_t>(written) >= limit) {
         if (count != TruncateText && count >= capacity) out[0] = 0;

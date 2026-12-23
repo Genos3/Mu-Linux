@@ -12,15 +12,15 @@ float RenderBlendAngle(float a, float b, float t) {
     // Los objetos quietos no requieren dos fmod por ángulo en cada draw.
     // Sólo el intervalo ya normalizado conserva exactamente el resultado;
     // los demás valores siguen el camino general (incluidos 360 y negativos).
-    if (a==b && a>=0 && a<360 && std::isfinite(t)) return a+0.0f;
+    if (a==b && a>=0 && a<360 && isfinite(t)) return a+0.0f;
     // DESVIACION: fmod es identidad dentro de (-360, 360); conservar
     // el camino general en los bordes y para valores no finitos.
     float delta=b-a;
-    if (!(delta> -360 && delta<360)) delta=std::fmod(delta,360.0f);
+    if (!(delta> -360 && delta<360)) delta=fmod(delta,360.0f);
     if (delta>180) delta-=360;
     if (delta< -180) delta+=360;
     float angle=a+delta*t;
-    if (!(angle> -360 && angle<360)) angle=std::fmod(angle,360.0f);
+    if (!(angle> -360 && angle<360)) angle=fmod(angle,360.0f);
     return angle<0 ? angle+360 : angle;
 }
 namespace {
@@ -83,7 +83,7 @@ void RenderBlendMatrix(const float *a, const float *b, float t, float *out) {
 
 bool RenderInverseMatrix(const float *m, float *out) {
     const float determinant=m[0]*(m[5]*m[10]-m[6]*m[9])-m[1]*(m[4]*m[10]-m[6]*m[8])+m[2]*(m[4]*m[9]-m[5]*m[8]);
-    if (determinant==0 || !std::isfinite(determinant)) return false;
+    if (determinant==0 || !isfinite(determinant)) return false;
     const float inv=1/determinant;
     out[0]=(m[5]*m[10]-m[6]*m[9])*inv; out[1]=(m[2]*m[9]-m[1]*m[10])*inv; out[2]=(m[1]*m[6]-m[2]*m[5])*inv;
     out[4]=(m[6]*m[8]-m[4]*m[10])*inv; out[5]=(m[0]*m[10]-m[2]*m[8])*inv; out[6]=(m[2]*m[4]-m[0]*m[6])*inv;
