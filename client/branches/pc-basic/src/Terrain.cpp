@@ -1134,7 +1134,7 @@ bool FrontTile(const TerrainDraw::Tile& t,const float* view,const float* project
 int AlphaCoverage(const TerrainDraw::Tile& t,const TerrainDraw::FrameData& frame,int function,float reference) {
     if(function==GL_ALWAYS)return 1;if(function==GL_NEVER)return -1;
     float lo=1,hi=0;
-    for(unsigned i:t.indices){const float a=std::max(0.f,std::min(1.f,frame.alpha[i]));lo=std::min(lo,a);hi=std::max(hi,a);}
+    for(unsigned i:t.indices){const float a=MU_MAX(0.f,MU_MIN(1.f,frame.alpha[i]));lo=MU_MIN(lo,a);hi=MU_MAX(hi,a);}
     if(t.upper.channels!=3)lo=0;
     constexpr float margin=2.f/255.f;
     const bool below=hi<reference-margin,above=lo>reference+margin;
@@ -1222,7 +1222,7 @@ TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const std::vector<Terra
     }
     // Luz/alpha son datos de la SIM ya congelada: no se modifican sus pools.
     int firstRow=255,lastRow=0;
-    for(const auto& tile:tiles){firstRow=std::min(firstRow,tile.y);lastRow=std::max(lastRow,tile.y+1);}
+    for(const auto& tile:tiles){firstRow=MU_MIN(firstRow,tile.y);lastRow=MU_MAX(lastRow,tile.y+1);}
     std::vector<float> lights((lastRow-firstRow+1)*256*4);
     for(int i=firstRow*256;i<(lastRow+1)*256;++i){std::copy_n(f.light+i*3,3,lights.data()+(i-firstRow*256)*4);lights[(i-firstRow*256)*4+3]=f.alpha[i];}
     glActiveTexture(GL_TEXTURE2);Bind(GL_TEXTURE_2D,lighting);

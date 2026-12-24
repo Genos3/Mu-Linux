@@ -1,3 +1,4 @@
+#include "MuMinMax.h"
 // Atlas de glifos del texto (equivalente a wglUseFontBitmaps + glCallLists).
 // Común a los backends: la textura se crea y se sube por Gfx.
 #include "BufferedDraw.h"
@@ -41,7 +42,7 @@ bool Build(unsigned key,const Bitmap* glyphs,unsigned count) {
         g.advanceX=b.advanceX;g.advanceY=b.advanceY;
         if (b.width<=0 || b.height<=0 || b.coverage.size()<size_t(b.width)*b.height) continue;
         g.w=b.width;g.h=b.height;g.left=b.left;g.bottom=b.bottom;
-        cellW=std::max(cellW,g.w+2);cellH=std::max(cellH,g.h+2);
+        cellW=MU_MAX(cellW,g.w+2);cellH=MU_MAX(cellH,g.h+2);
     }
     const unsigned columns=16,rows=(count+columns-1)/columns;
     atlas.width=cellW*int(columns);atlas.height=cellH*int(rows);

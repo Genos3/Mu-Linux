@@ -20,12 +20,12 @@ struct Buffer {
 };
 // Sólo PCM WAV, como CWaveFile_Open (0x00404E90); DS3D requiere mono.
 bool IsPCM(const std::vector<unsigned char>& bytes, bool spatial) {
-    if (bytes.size() < 12 || std::memcmp(bytes.data(), "RIFF", 4) || std::memcmp(bytes.data()+8, "WAVE", 4)) return false;
+    if (bytes.size() < 12 || memcmp(bytes.data(), "RIFF", 4) || memcmp(bytes.data()+8, "WAVE", 4)) return false;
     for (size_t offset = 12; offset + 8 <= bytes.size();) {
         const auto* p = bytes.data()+offset;
         const uint32_t length = uint32_t(p[4]) | (uint32_t(p[5])<<8) | (uint32_t(p[6])<<16) | (uint32_t(p[7])<<24);
         if (length > bytes.size()-offset-8) return false;
-        if (!std::memcmp(p,"fmt ",4)) {
+        if (!memcmp(p,"fmt ",4)) {
             if (length < 16) return false;
             const unsigned format = p[8] | unsigned(p[9])<<8;
             const unsigned channels = p[10] | unsigned(p[11])<<8;
@@ -57,13 +57,13 @@ public:
         auto& buffer = buffers[slot];
         FILE* file = GetFileSystem().Open(path, "rb");
         if (!file) return kFailure;
-        if (std::fseek(file, 0, SEEK_END) != 0) { std::fclose(file); return kFailure; }
-        const long size = std::ftell(file);
-        if (size <= 0 || std::fseek(file, 0, SEEK_SET) != 0) { std::fclose(file); return kFailure; }
+        if (fseek(file, 0, SEEK_END) != 0) { fclose(file); return kFailure; }
+        const long size = ftell(file);
+        if (size <= 0 || fseek(file, 0, SEEK_SET) != 0) { fclose(file); return kFailure; }
         try { buffer.bytes.resize(static_cast<size_t>(size)); }
-        catch (...) { std::fclose(file); return kFailure; }
-        const bool read = std::fread(buffer.bytes.data(), 1, buffer.bytes.size(), file) == buffer.bytes.size();
-        std::fclose(file);
+        catch (...) { fclose(file); return kFailure; }
+        const bool read = fread(buffer.bytes.data(), 1, buffer.bytes.size(), file) == buffer.bytes.size();
+        fclose(file);
         if (!read || !IsPCM(buffer.bytes, spatial)) { ReleaseBuffer(slot); return kFailure; }
         auto config = ma_decoder_config_init(ma_format_f32, 0, 0);
         if (ma_decoder_init_memory(buffer.bytes.data(), buffer.bytes.size(), &config, &buffer.decoder) != MA_SUCCESS) {

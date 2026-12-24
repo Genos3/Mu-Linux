@@ -1,3 +1,4 @@
+#include "MuMinMax.h"
 #include "Platform/SDL3/SDLFont.h"
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -133,8 +134,8 @@ void ScaleRgba(const unsigned char* src, int sw, int sh, int dw, int dh, std::ve
     const float fx = float(sw) / dw, fy = float(sh) / dh;
     for (int y = 0; y < dh; ++y)
         for (int x = 0; x < dw; ++x) {
-            const int x0 = int(x * fx), x1 = std::max(x0 + 1, std::min(sw, int((x + 1) * fx + 0.999f)));
-            const int y0 = int(y * fy), y1 = std::max(y0 + 1, std::min(sh, int((y + 1) * fy + 0.999f)));
+            const int x0 = int(x * fx), x1 = MU_MAX(x0 + 1, MU_MIN(sw, int((x + 1) * fx + 0.999f)));
+            const int y0 = int(y * fy), y1 = MU_MAX(y0 + 1, MU_MIN(sh, int((y + 1) * fy + 0.999f)));
             float acc[4] = {};
             for (int yy = y0; yy < y1; ++yy)
                 for (int xx = x0; xx < x1; ++xx) {
@@ -147,7 +148,7 @@ void ScaleRgba(const unsigned char* src, int sw, int sh, int dw, int dh, std::ve
             const float alpha = acc[3] / count;
             out[3] = uint8_t(alpha * 255.0f + 0.5f);
             if (acc[3] > 0.0f)
-                for (int c = 0; c < 3; ++c) out[c] = uint8_t(std::min(255.0f, acc[c] / acc[3] + 0.5f));
+                for (int c = 0; c < 3; ++c) out[c] = uint8_t(MU_MIN(255.0f, acc[c] / acc[3] + 0.5f));
         }
 }
 }
@@ -221,7 +222,7 @@ bool SDLFont::Open(std::unique_ptr<Impl> next, const char* path, int height, std
     const auto os2 = static_cast<TT_OS2*>(FT_Get_Sfnt_Table(face, ft_sfnt_os2));
     const int span = os2 ? os2->usWinAscent + os2->usWinDescent : face->ascender - face->descender;
     if (span <= 0 || face->units_per_EM == 0) { error = "Métricas de fuente inválidas"; return false; }
-    int ppem = std::max(1, (height * int(face->units_per_EM) + span / 2) / span);
+    int ppem = MU_MAX(1, (height * int(face->units_per_EM) + span / 2) / span);
     const bool vdmx = SelectVDMX(face, height, ppem, next->metrics);
     if (FT_Set_Pixel_Sizes(face, 0, ppem)) { error = "No se pudo establecer el tamaño de fuente"; return false; }
     if (!vdmx) {
@@ -253,7 +254,7 @@ bool RasterizeColor(FT_Face face, FT_UInt glyphIndex, FontGlyph& out)
         Layer layer{ face->glyph->bitmap_left, face->glyph->bitmap_top, int(bitmap.width), int(bitmap.rows), {}, {} };
         layer.alpha.resize(size_t(layer.width) * layer.height);
         for (int y = 0; y < layer.height; ++y) {
-            const auto row = bitmap.buffer + (bitmap.pitch >= 0 ? y : layer.height - 1 - y) * std::abs(bitmap.pitch);
+            const auto row = bitmap.buffer + (bitmap.pitch >= 0 ? y : layer.height - 1 - y) * abs(bitmap.pitch);
             std::copy(row, row + layer.width, layer.alpha.begin() + size_t(y) * layer.width);
         }
         // 0xFFFF pide el color del texto; sin él a mano, blanco.
@@ -265,8 +266,8 @@ bool RasterizeColor(FT_Face face, FT_UInt glyphIndex, FontGlyph& out)
     int left = layers[0].left, right = layers[0].left + layers[0].width;
     int top = layers[0].top, bottom = layers[0].top - layers[0].height;
     for (const Layer& l : layers) {
-        left = std::min(left, l.left); right = std::max(right, l.left + l.width);
-        top = std::max(top, l.top); bottom = std::min(bottom, l.top - l.height);
+        left = MU_MIN(left, l.left); right = MU_MAX(right, l.left + l.width);
+        top = MU_MAX(top, l.top); bottom = MU_MIN(bottom, l.top - l.height);
     }
     out.left = left; out.top = top; out.width = right - left; out.height = top - bottom;
     // El avance es el del glifo base.
@@ -295,7 +296,7 @@ bool RasterizeColor(FT_Face face, FT_UInt glyphIndex, FontGlyph& out)
         out.coverage[i] = uint8_t(a * 255.0f + 0.5f);
         if (a <= 0.0f) continue;
         for (int c = 0; c < 3; ++c)
-            out.rgba[i * 4 + c] = uint8_t(std::min(1.0f, accum[i * 4 + c] / a) * 255.0f + 0.5f);
+            out.rgba[i * 4 + c] = uint8_t(MU_MIN(1.0f, accum[i * 4 + c] / a) * 255.0f + 0.5f);
         out.rgba[i * 4 + 3] = out.coverage[i];
     }
     return true;
@@ -319,7 +320,7 @@ FontGlyph Rasterize(FT_Face face, FT_UInt glyphIndex, const FontMetrics& metrics
         glyph.coverage.resize(size_t(glyph.width) * glyph.height);
         const bool gray = bitmap.pixel_mode == FT_PIXEL_MODE_GRAY;
         for (int y = 0; y < glyph.height; ++y) {
-            const auto row = bitmap.buffer + (bitmap.pitch >= 0 ? y : glyph.height - 1 - y) * std::abs(bitmap.pitch);
+            const auto row = bitmap.buffer + (bitmap.pitch >= 0 ? y : glyph.height - 1 - y) * abs(bitmap.pitch);
             for (int x = 0; x < glyph.width; ++x)
                 glyph.coverage[size_t(y) * glyph.width + x] = gray ? row[x] : ((row[x / 8] & (0x80 >> (x % 8))) ? 255 : 0);
         }
@@ -327,10 +328,10 @@ FontGlyph Rasterize(FT_Face face, FT_UInt glyphIndex, const FontMetrics& metrics
     if (face && (underline || strikeOut) && glyph.advance > 0) {
         const int underlineY = 1;
         const int strikeY = -metrics.ascent / 3;
-        const int left = std::min(0, glyph.left);
-        const int right = std::max(glyph.advance, glyph.left + glyph.width);
-        const int top = std::min(-glyph.top, strikeOut ? strikeY : underlineY);
-        const int bottom = std::max(glyph.height - glyph.top, underline ? underlineY + 1 : strikeY + 1);
+        const int left = MU_MIN(0, glyph.left);
+        const int right = MU_MAX(glyph.advance, glyph.left + glyph.width);
+        const int top = MU_MIN(-glyph.top, strikeOut ? strikeY : underlineY);
+        const int bottom = MU_MAX(glyph.height - glyph.top, underline ? underlineY + 1 : strikeY + 1);
         std::vector<uint8_t> decorated(size_t(right - left) * (bottom - top), 0);
         for (int y = 0; y < glyph.height; ++y)
             for (int x = 0; x < glyph.width; ++x)
@@ -362,7 +363,7 @@ bool SDLFont::OpenBitmapColor(std::unique_ptr<Impl> next, int height, std::strin
     const int unitsPerEm = head ? head->Units_Per_EM : face->units_per_EM;
     if (best < 0 || span <= 0 || unitsPerEm <= 0) { error = "Fuente de emoji sin strikes"; return false; }
     if (best < face->num_fixed_sizes) FT_Select_Size(face, best);
-    const int ppem = std::max(1, (height * unitsPerEm + span / 2) / span);
+    const int ppem = MU_MAX(1, (height * unitsPerEm + span / 2) / span);
     const int ascent = os2 ? os2->usWinAscent : face->ascender;
     next->metrics = { (ascent * height + span / 2) / span, height };
     next->cbdtStrike = size_t(best);
@@ -394,11 +395,11 @@ FontGlyph SDLFont::RasterizeBitmapColor(uint32_t glyph) const
     ImageCodec::Image image;
     if (!ImageCodec::DecodePngBuffer(&data[png], pngLength, 4, 1024, image)) return out;
     const float s = impl->cbdtScale;
-    out.width = std::max(1, int(image.width * s + 0.5f));
-    out.height = std::max(1, int(image.height * s + 0.5f));
-    out.left = int(std::lround(int8_t(metrics[2]) * s));
-    out.top = int(std::lround(int8_t(metrics[3]) * s));
-    out.advance = int(std::lround(metrics[4] * s));
+    out.width = MU_MAX(1, int(image.width * s + 0.5f));
+    out.height = MU_MAX(1, int(image.height * s + 0.5f));
+    out.left = int(lround(int8_t(metrics[2]) * s));
+    out.top = int(lround(int8_t(metrics[3]) * s));
+    out.advance = int(lround(metrics[4] * s));
     ScaleRgba(image.pixels, image.width, image.height, out.width, out.height, out.rgba);
     out.coverage.resize(size_t(out.width) * out.height);
     for (size_t i = 0; i < out.coverage.size(); ++i) out.coverage[i] = out.rgba[i * 4 + 3];
@@ -451,7 +452,7 @@ int SDLFont::Measure(const uint32_t* text, size_t count)
 namespace {
 std::string LowerFamily(std::string value)
 {
-    for (char& c : value) c = char(std::tolower(static_cast<unsigned char>(c)));
+    for (char& c : value) c = char(tolower(static_cast<unsigned char>(c)));
     return value;
 }
 std::vector<uint8_t> ReadFont(const std::string& path)
@@ -461,12 +462,12 @@ std::vector<uint8_t> ReadFont(const std::string& path)
     std::vector<uint8_t> bytes;
     uint8_t block[8192];
     size_t count;
-    while ((count = std::fread(block, 1, sizeof(block), stream)) != 0) {
+    while ((count = fread(block, 1, sizeof(block), stream)) != 0) {
         if (bytes.size() + count > 64 * 1024 * 1024) { bytes.clear(); break; }
         bytes.insert(bytes.end(), block, block + count);
     }
-    if (std::ferror(stream)) bytes.clear();
-    std::fclose(stream);
+    if (ferror(stream)) bytes.clear();
+    fclose(stream);
     return bytes;
 }
 // Se inspeccionan nombres de familia y estilo del archivo, no nombres de archivo.
@@ -498,16 +499,16 @@ const InstalledFontTable& InstalledFonts()
         InstalledFontTable result;
         std::vector<std::filesystem::path> roots;
 #ifdef _WIN32
-        if (const char* root = std::getenv("WINDIR")) roots.emplace_back(std::filesystem::path(root) / "Fonts");
-        if (const char* root = std::getenv("LOCALAPPDATA")) roots.emplace_back(std::filesystem::path(root) / "Microsoft/Windows/Fonts");
+        if (const char* root = getenv("WINDIR")) roots.emplace_back(std::filesystem::path(root) / "Fonts");
+        if (const char* root = getenv("LOCALAPPDATA")) roots.emplace_back(std::filesystem::path(root) / "Microsoft/Windows/Fonts");
 #else
         roots.emplace_back("/usr/share/fonts");
         roots.emplace_back("/usr/local/share/fonts");
-        if (const char* root = std::getenv("HOME")) {
+        if (const char* root = getenv("HOME")) {
             roots.emplace_back(std::filesystem::path(root) / ".fonts");
             roots.emplace_back(std::filesystem::path(root) / ".local/share/fonts");
         }
-        if (const char* root = std::getenv("XDG_DATA_HOME")) roots.emplace_back(std::filesystem::path(root) / "fonts");
+        if (const char* root = getenv("XDG_DATA_HOME")) roots.emplace_back(std::filesystem::path(root) / "fonts");
 #endif
         FT_Library library = nullptr;
         if (FT_Init_FreeType(&library)) return result;
@@ -605,7 +606,7 @@ bool SDLFont::LoadFamily(const char* family, bool bold, bool italic, int height,
     }
     const bool fallback = !loaded;
     if (fallback) {
-        const char* root = assetRoot && *assetRoot ? assetRoot : std::getenv("MU_ASSET_ROOT");
+        const char* root = assetRoot && *assetRoot ? assetRoot : getenv("MU_ASSET_ROOT");
         // Igual que el resto de los assets: relativo a la carpeta del cliente.
         std::filesystem::path base = root && *root ? std::filesystem::path(root) : std::filesystem::path();
         const char* style = bold ? (italic ? "BoldItalic" : "Bold") : (italic ? "Italic" : "Regular");
@@ -620,7 +621,7 @@ bool SDLFont::LoadFamily(const char* family, bool bold, bool italic, int height,
     impl->underline = underline;
     impl->strikeOut = strikeOut;
     if (width != 0) {
-        width = std::abs(width);
+        width = abs(width);
         const auto os2 = static_cast<TT_OS2*>(FT_Get_Sfnt_Table(impl->face, ft_sfnt_os2));
         const auto average = os2 ? FT_MulFix(os2->xAvgCharWidth, impl->face->size->metrics.x_scale) : 0;
         if (average > 0) {
@@ -630,9 +631,9 @@ bool SDLFont::LoadFamily(const char* family, bool bold, bool italic, int height,
     }
     SDL_Log("Fuente %s -> %s, altura %d%s", requested.c_str(), path.c_str(), height, fallback ? " (respaldo)" : "");
     // Log persistente junto al resto de logs del cliente, también si no hay consola.
-    if (FILE* log = std::fopen("fonts.log", "a")) {
-        std::fprintf(log, "%s -> %s; altura=%d; bold=%d; italic=%d%s\n", requested.c_str(), path.c_str(), height, bold, italic, fallback ? "; respaldo" : "");
-        std::fclose(log);
+    if (FILE* log = fopen("fonts.log", "a")) {
+        fprintf(log, "%s -> %s; altura=%d; bold=%d; italic=%d%s\n", requested.c_str(), path.c_str(), height, bold, italic, fallback ? "; respaldo" : "");
+        fclose(log);
     }
     return true;
 }

@@ -436,6 +436,7 @@ set_target_properties(mu97k PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY    "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client"
 )
 
+target_compile_options(mu97k PRIVATE -include MuMinMax.h)
 target_include_directories(mu97k PRIVATE
     src
     ${MU_MINIAUDIO_INCLUDE_DIR}

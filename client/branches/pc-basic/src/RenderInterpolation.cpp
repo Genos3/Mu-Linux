@@ -86,7 +86,7 @@ void ApplyFx() {
                 // La cola nueva nace colapsada en el último extremo previo;
                 // NumTails/MaxTails y lifetime conservan siempre su valor SIM.
                 for (int row=0;row<=count;++row) for (int component=0;component<12;++component) {
-                    const int oldOffset=tailsOffset+(std::min)(row,previousCount)*48+component*4;
+                    const int oldOffset=tailsOffset+MU_MIN(row,previousCount)*48+component*4;
                     const int offset=tailsOffset+row*48+component*4;
                     const float value=RenderBlend(Load<float>(view.previous,oldOffset),Load<float>(view.current,offset),fraction);
                     memcpy(out+offset,&value,4);
@@ -96,7 +96,7 @@ void ApplyFx() {
                 if (oldCount<1 || oldCount>30 || count<1 || count>30) continue;
                 if (!Near(view,32) || !Near(view,392)) continue;
                 for (int start:{32,392}) for (int row=0;row<count;++row) for (int axis=0;axis<3;++axis) {
-                    const int offset=start+row*12+axis*4,oldOffset=start+(std::min)(row,oldCount-1)*12+axis*4;
+                    const int offset=start+row*12+axis*4,oldOffset=start+MU_MIN(row,oldCount-1)*12+axis*4;
                     const float value=RenderBlend(Load<float>(view.previous,oldOffset),Load<float>(view.current,offset),fraction);
                     memcpy(out+offset,&value,4);
                 }

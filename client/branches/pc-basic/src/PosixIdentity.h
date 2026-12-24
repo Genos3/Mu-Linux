@@ -11,7 +11,7 @@ class PosixIdentity final : public IIdentity {
         if (!file) return false;
         char input[128];
         const auto count = fread(input, 1, sizeof(input), file);
-        const bool failed = std::ferror(file) != 0;
+        const bool failed = ferror(file) != 0;
         fclose(file);
         if (failed || count < 32 || count == sizeof(input)) return false;
         bool nonzero = false;

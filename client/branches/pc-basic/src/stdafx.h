@@ -13,6 +13,11 @@
 #include <time.h>
 #include "DebugHeaders.h"
 
+// Plain C min/max/clamp helpers (replacing std:: templates).
+#define MU_MIN(a,b) ((a)<(b)?(a):(b))
+#define MU_MAX(a,b) ((a)>(b)?(a):(b))
+#define MU_CLAMP(x,lo,hi) ((x)<(lo)?(lo):((x)>(hi)?(hi):(x)))
+
 // Ghidra intrinsic stubs (not available in MSVC)
 #define _rand() rand()
 static inline double    fsin(double x) { return sin(x); }

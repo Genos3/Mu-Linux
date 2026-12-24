@@ -70,7 +70,7 @@ size_t ringCapacity=0,ringUsed=0;
 GLint RingWrite(const Vertex* data,size_t count) {
     const size_t bytes=count*sizeof(Vertex);
     if(bytes>ringCapacity || ringUsed+bytes>ringCapacity) {
-        ringCapacity=std::max(bytes,RingBytes);ringUsed=0;
+        ringCapacity=MU_MAX(bytes,RingBytes);ringUsed=0;
         glBufferData(GL_ARRAY_BUFFER,ringCapacity,nullptr,GL_STREAM_DRAW);
     }
     void* destination=glMapBufferRange(GL_ARRAY_BUFFER,ringUsed,bytes,
@@ -97,7 +97,7 @@ void BindPipeline(GLuint nextProgram,GLuint nextArray,GLuint nextBuffer) {
 // sus vértices en el buffer de envío.
 void EnsureQuadIndices(size_t count) {
     if (quadCapacity>=count) return;
-    quadCapacity=std::max(count,std::max(size_t(256),quadCapacity*2));
+    quadCapacity=MU_MAX(count,MU_MAX(size_t(256),quadCapacity*2));
     std::vector<unsigned> indices;indices.reserve(quadCapacity*6);
     for (size_t q=0;q<quadCapacity;++q) {
         const unsigned v=static_cast<unsigned>(q*4);
@@ -3252,7 +3252,7 @@ bool UploadPalette() {
         // DESVIACION: regiones nuevas sin sobrescribir matrices que la GPU
         // aún usa; huérfanar el almacenamiento al agotar el bloque.
         if(bytes>paletteCapacity || paletteUsed+bytes>paletteCapacity) {
-            paletteCapacity=std::max(bytes,size_t(65536));paletteUsed=0;
+            paletteCapacity=MU_MAX(bytes,size_t(65536));paletteUsed=0;
             glBufferData(GL_TEXTURE_BUFFER,paletteCapacity,nullptr,GL_STREAM_DRAW);
         }
         void* destination=glMapBufferRange(GL_TEXTURE_BUFFER,paletteUsed,bytes,

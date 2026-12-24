@@ -557,8 +557,8 @@ int Game_SceneUpdate(void)
 
                 // Build login packet [0xC1][0xF1] + user(10) + pass(10) + tick(4) + 5 obf + 16 raw
                 BYTE user[10] = {0}, pass[10] = {0};
-                memcpy(user, InputTextBuffers, (std::min)(ulen - 1, 10));
-                memcpy(pass, PasswordInputBuffer, (std::min)((int)strlen((char*)PasswordInputBuffer), 10));
+                memcpy(user, InputTextBuffers, MU_MIN(ulen - 1, 10));
+                memcpy(pass, PasswordInputBuffer, MU_MIN((int)strlen((char*)PasswordInputBuffer), 10));
                 // NOTE: companion client (Mu-linux-97K/Source/Client/Main/Reconnect.cpp:222-224)
                 // does NOT pre-process account/password — they're fed RAW into
                 // PacketArgumentEncrypt (the 3-byte XOR below).  We used to call

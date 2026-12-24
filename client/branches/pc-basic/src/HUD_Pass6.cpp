@@ -1567,7 +1567,7 @@ extern "C" void __cdecl RenderChaosMix(void)
         rate = 0; money = 0;
     } else if (mixType == 2 && MixRecipeLevel > 0) {
         static const int devilMoney[] = { 10000, 10000, 20000, 40000, 70000 };
-        const int i = (std::min)((int)MixRecipeLevel - 1, 4);
+        const int i = MU_MIN((int)MixRecipeLevel - 1, 4);
         rate = (MixRecipeLevel == 1) ? 60 : rate;
         money = devilMoney[i];
     } else if (mixType == 3) {
@@ -1582,7 +1582,7 @@ extern "C" void __cdecl RenderChaosMix(void)
         rate = MixValueScore; money = 5000000;
     } else if (mixType == 8 && MixRecipeLevel > 0) {
         static const int bloodMoney[] = { 50000, 8000, 20000, 40000, 80000, 120000, 160000 };
-        rate = 80; money = bloodMoney[(std::min)((int)MixRecipeLevel - 1, 6)];
+        rate = 80; money = bloodMoney[MU_MIN((int)MixRecipeLevel - 1, 6)];
     }
 
     // DESVIACION: las recetas consultadas por 0x88 muestran pendiente sin respuesta;

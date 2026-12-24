@@ -49,9 +49,9 @@ Mesh* Get(const MeshDraw::Input& input) {
     for(const auto& c:m.corners) { m.positions.push_back(c.position);m.normals.push_back(c.normal); }
     m.minimum=m.maximum=m.corners.front();
     for(const auto& c:m.corners) {
-        m.minimum.position=std::min(m.minimum.position,c.position);m.maximum.position=std::max(m.maximum.position,c.position);
-        m.minimum.normal=std::min(m.minimum.normal,c.normal);m.maximum.normal=std::max(m.maximum.normal,c.normal);
-        m.minimum.uv=std::min(m.minimum.uv,c.uv);m.maximum.uv=std::max(m.maximum.uv,c.uv);
+        m.minimum.position=MU_MIN(m.minimum.position,c.position);m.maximum.position=MU_MAX(m.maximum.position,c.position);
+        m.minimum.normal=MU_MIN(m.minimum.normal,c.normal);m.maximum.normal=MU_MAX(m.maximum.normal,c.normal);
+        m.minimum.uv=MU_MIN(m.minimum.uv,c.uv);m.maximum.uv=MU_MAX(m.maximum.uv,c.uv);
     }
     m.faces.assign(input.faces,input.faces+size);m.facesSource=input.faces;m.facesSample=sample;
     return &m;
@@ -71,13 +71,13 @@ bool Resident(Mesh& m,const MeshDraw::Input& input) {
         short bone;memcpy(&bone,input.rawVertices+c.position*16,2);
         if(bone<0) return false;
         memcpy(v.position,input.rawVertices+c.position*16+4,sizeof(v.position));v.bone=float(bone);
-        maxBone=std::max(maxBone,int(bone));
+        maxBone=MU_MAX(maxBone,int(bone));
         v.normal[0]=v.normal[1]=v.normal[2]=v.normal[3]=0;
         if(input.rawNormals && c.normal>=0 && c.normal<input.normalCount) {
             short normalBone;memcpy(&normalBone,input.rawNormals+c.normal*20,2);
             if(normalBone<0) return false;
             memcpy(v.normal,input.rawNormals+c.normal*20+4,3*sizeof(float));v.normal[3]=float(normalBone);
-            maxBone=std::max(maxBone,int(normalBone));
+            maxBone=MU_MAX(maxBone,int(normalBone));
         }
         v.uv[0]=v.uv[1]=0;
         if(input.uv && c.uv>=0 && c.uv<input.uvCount) { v.uv[0]=input.uv[c.uv*2];v.uv[1]=input.uv[c.uv*2+1]; }

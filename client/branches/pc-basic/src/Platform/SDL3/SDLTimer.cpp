@@ -43,7 +43,7 @@ public:
             const double elapsed = (SDL_GetPerformanceCounter() - static_cast<uint64_t>(start.counter)) * 1000.0 / frequency;
             if (elapsed >= minimumMilliseconds) return elapsed;
             // DESVIACION: espera suspendida sin el spin final de SDL_DelayPrecise.
-            const auto nanoseconds = static_cast<uint64_t>(std::ceil((minimumMilliseconds - elapsed) * 1000000.0));
+            const auto nanoseconds = static_cast<uint64_t>(ceil((minimumMilliseconds - elapsed) * 1000000.0));
 #ifdef _WIN32
             // SDL usa waitable timer; su fallback trunca a ms. Un mínimo de
             // 1 ms evita repetir esperas de cero si ese timer no está disponible.

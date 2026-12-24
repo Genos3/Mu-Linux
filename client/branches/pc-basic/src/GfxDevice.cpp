@@ -95,7 +95,7 @@ float MaxAnisotropy() {
         const char* name=reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS,GLuint(i)));
         if (name && (!strcmp(name,"GL_EXT_texture_filter_anisotropic") || !strcmp(name,"GL_ARB_texture_filter_anisotropic"))) {
             glGetFloatv(0x84FF,&value); // GL_MAX_TEXTURE_MAX_ANISOTROPY
-            value=std::min(value,16.f);
+            value=MU_MIN(value,16.f);
             break;
         }
     }

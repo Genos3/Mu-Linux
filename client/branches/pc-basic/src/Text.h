@@ -85,7 +85,7 @@ inline int TextVFormatTruncated(char* out, size_t capacity, size_t count,
     return _vsnprintf_s(out, capacity, count, format, args);
 #else
     if (!out || !capacity || !format) { if (out && capacity) out[0] = 0; return -1; }
-    const auto limit = count == TruncateText ? capacity : (std::min)(capacity, count + 1);
+    const auto limit = count == TruncateText ? capacity : MU_MIN(capacity, count + 1);
     const int written = vsnprintf(out, limit, format, args);
     if (written < 0) { out[0] = 0; return -1; }
     if (static_cast<size_t>(written) >= limit) {
@@ -191,13 +191,13 @@ inline int TextVFormat(char* destination, const char* format, va_list input)
         if (*format == '0') { zero = true; ++format; }
         int width = 0;
         while (*format >= '0' && *format <= '9') {
-            width = (std::min)(1000000, width * 10 + (*format++ - '0'));
+            width = MU_MIN(1000000, width * 10 + (*format++ - '0'));
         }
         int precision = -1;
         if (*format == '.') {
             ++format; precision = 0;
             while (*format >= '0' && *format <= '9')
-                precision = (std::min)(1000000, precision * 10 + (*format++ - '0'));
+                precision = MU_MIN(1000000, precision * 10 + (*format++ - '0'));
         }
         bool wideInteger = false;
         if (format[0] == 'I' && format[1] == '6' && format[2] == '4') {
@@ -216,7 +216,7 @@ inline int TextVFormat(char* destination, const char* format, va_list input)
                 if (!text) text = "(null)";
             }
             int length = conversion == 'c' ? 1 : static_cast<int>(strlen(text));
-            if (precision >= 0 && conversion == 's') length = (std::min)(length, precision);
+            if (precision >= 0 && conversion == 's') length = MU_MIN(length, precision);
             if (!left) for (int i = length; i < width && written < 1024; ++i) emit(' ');
             for (int i = 0; i < length && written < 1024; ++i) emit(text[i]);
             if (left) for (int i = length; i < width && written < 1024; ++i) emit(' ');
@@ -228,7 +228,7 @@ inline int TextVFormat(char* destination, const char* format, va_list input)
             if (alternate) *out++ = '#';
             if (zero || conversion == 'p') *out++ = '0';
             out += snprintf(out, 32, "%d", conversion == 'p' ? 8 : width);
-            if (precision >= 0) out += snprintf(out, 20, ".%d", (std::max)(1, precision));
+            if (precision >= 0) out += snprintf(out, 20, ".%d", MU_MAX(1, precision));
             *out++ = 'l'; *out++ = 'l';
             *out++ = conversion == 'p' ? 'X' : conversion; *out = 0;
             if (conversion == 'd' || conversion == 'i') {
@@ -240,8 +240,8 @@ inline int TextVFormat(char* destination, const char* format, va_list input)
                 snprintf(value, sizeof(value), spec, number);
                 // wsprintfA conserva el prefijo hexadecimal también para cero.
                 if (alternate && number == 0 && (conversion == 'x' || conversion == 'X')) {
-                    const int digits = (std::max)(1, precision);
-                    const int total = (std::max)(width, digits + 2);
+                    const int digits = MU_MAX(1, precision);
+                    const int total = MU_MAX(width, digits + 2);
                     int index = 0;
                     auto append = [&](char c) { if (index < 2047) value[index++] = c; };
                     if (!left && !zero)

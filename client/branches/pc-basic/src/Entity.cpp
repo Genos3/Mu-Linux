@@ -496,7 +496,7 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
             (const float*)&IntensityTransformBuf+i*15000,vc,nc});
     }
     const float zero[3]{},coefficients[3]{0.8f,0.4f,0.2f};
-    Skinning::Capture(this_,(const float*)(uintptr_t)param_1,(std::min)(200,int(*(short*)((char*)this_+0x22))),
+    Skinning::Capture(this_,(const float*)(uintptr_t)param_1,MU_MIN(200,int(*(short*)((char*)this_+0x22))),
         EntityLodScale,param_5?*(float*)&((BMD*)(uintptr_t)(this_))->BodyScale:1.f,
         param_5?(float*)((char*)this_+0x6c + BMD_FIELD_SHIFT):zero,local_54+6,coefficients,skinSources.data(),skinSources.size());
     if (diagInGame && s_xform_dbg < 200) s_xform_dbg++;
