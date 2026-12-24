@@ -23,17 +23,36 @@ extern "C" void DbgLogPublic(const char* msg);
 
 CContentCatalog gContentCatalog;
 
+#define MU_MIN(a,b) ((a)<(b)?(a):(b))
 namespace {
 constexpr int MAX_CATALOG_MONSTER = 512;
 constexpr int MAX_CATALOG_MAP = 64;
 
 struct PendingSection
 {
-    std::vector<BYTE> records;
+    BYTE* records = nullptr;
+    size_t bytes = 0;
+    size_t capacity = 0;
     int recordSize = 0;
     int received = 0;
     int total = -1;
 };
+static void SectionClear(PendingSection& s) { s.bytes = 0; }
+static void SectionAppend(PendingSection& s, const BYTE* data, size_t n) {
+    if (!n) return;
+    if (s.bytes + n > s.capacity) {
+        size_t cap = s.capacity ? s.capacity * 2 : 4096;
+        while (cap < s.bytes + n) cap *= 2;
+        BYTE* p = (BYTE*)realloc(s.records, cap);
+        if (!p) return;
+        s.records = p; s.capacity = cap;
+    }
+    memcpy(s.records + s.bytes, data, n);
+    s.bytes += n;
+}
+static void SectionAssign(PendingSection& s, const BYTE* data, size_t n) {
+    SectionClear(s); SectionAppend(s, data, n);
+}
 
 PendingSection s_PendingItems;
 PendingSection s_PendingMonsters;
@@ -72,11 +91,48 @@ constexpr int SKILL_NAME_SIZE = 32;
 char s_VanillaSkillNames[MAX_SKILL_NAME][SKILL_NAME_SIZE];
 bool s_HasVanillaSkillNames = false;
 char s_MonsterTexts[512][64];                 // índice de monstruo -> nombre
-std::map<int, std::vector<Proto::CATALOG_TOOLTIP>> s_Tooltips;   // item -> líneas
-// Traducciones de las líneas del tooltip: clave = item * 8 + número de línea.
-std::map<int, std::string> s_TooltipTexts;
 constexpr int TOOLTIP_TEXT_LINES = 8;
-std::map<int, Proto::CATALOG_PET> s_Pets;           // item -> pet
+constexpr int kMaxCatalogEntries = 4096;
+struct TooltipEntry { int item; Proto::CATALOG_TOOLTIP lines[16]; int count; };
+static TooltipEntry s_Tooltips[kMaxCatalogEntries];
+static int s_TooltipCount = 0;
+struct TipText { int key; char text[256]; };
+static TipText s_TooltipTexts[kMaxCatalogEntries];
+static int s_TooltipTextCount = 0;
+struct PetEntry { int item; Proto::CATALOG_PET pet; };
+static PetEntry s_Pets[kMaxCatalogEntries];
+static int s_PetCount = 0;
+static const char* TipTextFind(int key) {
+    for (int i = 0; i < s_TooltipTextCount; ++i)
+        if (s_TooltipTexts[i].key == key) return s_TooltipTexts[i].text;
+    return nullptr;
+}
+static void TipTextSet(int key, const char* value) {
+    for (int i = 0; i < s_TooltipTextCount; ++i)
+        if (s_TooltipTexts[i].key == key) { snprintf(s_TooltipTexts[i].text, 256, "%s", value); return; }
+    if (s_TooltipTextCount >= kMaxCatalogEntries) return;
+    TipText& e = s_TooltipTexts[s_TooltipTextCount++];
+    e.key = key; snprintf(e.text, sizeof(e.text), "%s", value);
+}
+static void TipTextClear() { s_TooltipTextCount = 0; }
+static TooltipEntry* TooltipsFind(int item) {
+    for (int i = 0; i < s_TooltipCount; ++i)
+        if (s_Tooltips[i].item == item) return &s_Tooltips[i];
+    return nullptr;
+}
+static TooltipEntry* TooltipsAdd(int item) {
+    TooltipEntry* e = TooltipsFind(item);
+    if (e) return e;
+    if (s_TooltipCount >= kMaxCatalogEntries) return nullptr;
+    e = &s_Tooltips[s_TooltipCount++];
+    memset(e, 0, sizeof(*e)); e->item = item;
+    return e;
+}
+static const Proto::CATALOG_PET* PetsFind(int item) {
+    for (int i = 0; i < s_PetCount; ++i)
+        if (s_Pets[i].item == item) return &s_Pets[i].pet;
+    return nullptr;
+}
 
 // Efecto ya resuelto (textura cargada) de un item.
 struct ItemEffect
@@ -84,10 +140,44 @@ struct ItemEffect
     Proto::CATALOG_EFFECT Data;
     int Bitmap;          // slot de textura a usar
 };
-std::map<int, std::vector<ItemEffect>> s_Effects;   // item -> efectos
-std::map<std::string, int> s_LoadedTextures;        // ruta -> slot
+struct EffectEntry { int item; ItemEffect list[8]; int count; };
+static EffectEntry s_Effects[kMaxCatalogEntries];
+static int s_EffectCount = 0;
+static EffectEntry* EffectsFind(int item) {
+    for (int i = 0; i < s_EffectCount; ++i)
+        if (s_Effects[i].item == item) return &s_Effects[i];
+    return nullptr;
+}
+static EffectEntry* EffectsAdd(int item) {
+    EffectEntry* e = EffectsFind(item);
+    if (e) return e;
+    if (s_EffectCount >= kMaxCatalogEntries) return nullptr;
+    e = &s_Effects[s_EffectCount++];
+    memset(e, 0, sizeof(*e)); e->item = item;
+    return e;
+}
+struct StrInt { char key[260]; int value; };
+static StrInt s_LoadedTextures[kMaxCatalogEntries];
+static int s_LoadedTextureCount = 0;
+static int StrIntFind(const StrInt* arr, int n, const char* key) {
+    for (int i = 0; i < n; ++i) if (strcmp(arr[i].key, key) == 0) return arr[i].value;
+    return -1;
+}
+static bool StrIntHas(const StrInt* arr, int n, const char* key) {
+    for (int i = 0; i < n; ++i) if (strcmp(arr[i].key, key) == 0) return true;
+    return false;
+}
+static void StrIntSet(StrInt* arr, int& n, const char* key, int value) {
+    for (int i = 0; i < n; ++i)
+        if (strcmp(arr[i].key, key) == 0) { arr[i].value = value; return; }
+    if (n >= kMaxCatalogEntries) return;
+    snprintf(arr[n].key, sizeof(arr[n].key), "%s", key);
+    arr[n].value = value; ++n;
+}
+static void StrIntClear(int& n) { n = 0; }
 
-std::vector<BYTE> s_VanillaAttributes;   // item.bmd, para volver a él en Clear()
+static BYTE* s_VanillaAttributes = nullptr;
+static size_t s_VanillaAttributesSize = 0;
 
 struct ItemExtraData
 {
@@ -131,13 +221,23 @@ void InitEntityParts()
     s_EntityPartsInit = true;
 }
 
-std::vector<ItemExtraData> s_Items(ITEM_MAX_EX);
+static ItemExtraData s_Items[ITEM_MAX_EX];
 CatalogMonster s_Monsters[MAX_CATALOG_MONSTER] = {};
 struct FogEntry { bool Present; float Day[3]; float Night[3]; float Start, End; };
 FogEntry s_Fog[MAX_CATALOG_MAP] = {};
-std::map<std::string, int> s_LoadedModels;   // ruta -> slot
-std::map<int, int> s_DynamicModelItem;        // slot dinámico -> primer item que lo usa
-std::map<int, unsigned int> s_TwoSidedMeshes;  // slot -> bits de las mallas de dos caras
+static StrInt s_LoadedModels[kMaxCatalogEntries];
+static int s_LoadedModelCount = 0;
+constexpr int kMaxDynamicModelSlots = 4096;
+static int s_DynamicModelItem[kMaxDynamicModelSlots];
+static unsigned int s_TwoSidedMeshes[kMaxDynamicModelSlots];
+static bool s_DynamicModelItemInit = false;
+static void InitDynamicModelArrays() {
+    if (s_DynamicModelItemInit) return;
+    for (int i = 0; i < kMaxDynamicModelSlots; ++i) {
+        s_DynamicModelItem[i] = -1; s_TwoSidedMeshes[i] = 0;
+    }
+    s_DynamicModelItemInit = true;
+}
 
 // Cuenta los triángulos cuya orientación contradice sus normales.  Un modelo
 // hecho para dibujarse de los dos lados los tiene; con el descarte de caras
@@ -237,13 +337,13 @@ bool ReadSection(PendingSection& section, const BYTE* msg, int size)
     const int bytes = head.count * head.recordSize;
     if ((int)sizeof(head) + bytes > size) return false;
     if (head.chunk == 0) {
-        section.records.clear();
+        SectionClear(section);
         section.received = 0;
         section.recordSize = head.recordSize;
         section.total = head.totalChunks;
     }
     if (head.recordSize != section.recordSize || head.chunk != section.received) return false;
-    section.records.insert(section.records.end(), msg + sizeof(head), msg + sizeof(head) + bytes);
+    SectionAppend(section, msg + sizeof(head), (size_t)bytes);
     ++section.received;
     return true;
 }
@@ -284,47 +384,60 @@ struct CacheFileHead
 };
 static_assert(sizeof(CacheFileHead) == 24, "cabecera de la caché");
 
-using SectionHash = std::array<unsigned char, 8>;
-
-SectionHash HashOf(unsigned short recordSize, const std::vector<BYTE>& records)
-{
+struct SectionHash { unsigned char b[8]; };
+static SectionHash HashOf(unsigned short recordSize, const PendingSection& section) {
     SectionHash hash;
-    CatalogSectionHash(recordSize, records.empty() ? nullptr : records.data(), records.size(), hash.data());
+    CatalogSectionHash(recordSize, section.records, section.bytes, hash.b);
     return hash;
 }
+static bool SameHash(const SectionHash& a, const unsigned char* b) { return memcmp(a.b, b, 8) == 0; }
 
 const BYTE kCachedSections[] = { 0xE7, 0xE8, 0xE9, 0xEC, 0xEE, 0xEF, 0xF3, 0xF4, 0xF7 };
-std::string s_CacheDir;                   // "Cache/<ip>_<puerto>", vacío = sin caché
-std::map<int, SectionHash> s_SyncHash;    // hash de cada sección del último F3:F6
-
-std::string CacheFile(BYTE subh)
-{
-    char name[16];
-    Platform::TextFormat(name, "/%02X.bin", subh);
-    return s_CacheDir + name;
+static char s_CacheDir[260] = {};       // "Cache/<ip>_<puerto>", vacío = sin caché
+struct SyncHashEntry { int subh; SectionHash hash; };
+static SyncHashEntry s_SyncHash[64];
+static int s_SyncHashCount = 0;
+static const SectionHash* SyncHashFind(int subh) {
+    for (int i = 0; i < s_SyncHashCount; ++i) if (s_SyncHash[i].subh == subh) return &s_SyncHash[i].hash;
+    return nullptr;
+}
+static void SyncHashSet(int subh, const SectionHash& hash) {
+    for (int i = 0; i < s_SyncHashCount; ++i)
+        if (s_SyncHash[i].subh == subh) { s_SyncHash[i].hash = hash; return; }
+    if (s_SyncHashCount >= 64) return;
+    s_SyncHash[s_SyncHashCount].subh = subh;
+    s_SyncHash[s_SyncHashCount].hash = hash;
+    ++s_SyncHashCount;
+}
+static void SyncHashClear() { s_SyncHashCount = 0; }
+static void CacheFile(char* out, size_t cap, BYTE subh) {
+    snprintf(out, cap, "%s/%02X.bin", s_CacheDir, subh);
 }
 
 // Lee una sección y verifica que los registros den el hash de la cabecera.  Si
 // no (archivo editado, cortado o de otra versión), se borra y devuelve false.
-bool CacheRead(BYTE subh, CacheFileHead& head, std::vector<BYTE>& records)
+bool CacheRead(BYTE subh, CacheFileHead& head, PendingSection& section)
 {
-    if (s_CacheDir.empty()) return false;
-    const std::string path = CacheFile(subh);
-    FILE* f = Platform::GetFileSystem().Open(path.c_str(), "rb");
+    if (!s_CacheDir[0]) return false;
+    char path[300]; CacheFile(path, sizeof(path), subh);
+    FILE* f = Platform::GetFileSystem().Open(path, "rb");
     if (!f) return false;
     bool ok = fread(&head, sizeof(head), 1, f) == 1 && memcmp(head.Magic, "MUCC", 4) == 0 &&
               head.Version == 2 && head.RecordSize > 0 && head.Bytes % head.RecordSize == 0 &&
               head.Bytes <= 8u * 1024 * 1024;
     if (ok) {
-        records.resize(head.Bytes);
-        ok = head.Bytes == 0 || fread(records.data(), head.Bytes, 1, f) == 1;
+        SectionClear(section);
+        BYTE* data = (BYTE*)malloc(head.Bytes ? head.Bytes : 1);
+        ok = data && (head.Bytes == 0 || fread(data, head.Bytes, 1, f) == 1);
+        if (ok) SectionAssign(section, data, head.Bytes);
+        free(data);
     }
     fclose(f);
-    if (ok && memcmp(HashOf(head.RecordSize, records).data(), head.Hash, sizeof(head.Hash)) != 0) {
+    if (ok && !SameHash(HashOf(head.RecordSize, section), head.Hash)) {
         Log("ContentCatalog: %02X de la caché no coincide con su hash, se descarta", subh);
         ok = false;
     }
-    if (!ok) remove(path.c_str());
+    if (!ok) remove(path);
     return ok;
 }
 
@@ -333,26 +446,27 @@ bool CacheRead(BYTE subh, CacheFileHead& head, std::vector<BYTE>& records)
 // recargar) no se guarda: el hash no se conoce.
 void CacheStore(BYTE subh, const PendingSection& section)
 {
-    auto it = s_SyncHash.find(subh);
-    if (s_CacheDir.empty() || it == s_SyncHash.end()) return;
+    const SectionHash* announced = SyncHashFind(subh);
+    if (!s_CacheDir[0] || !announced) return;
     // Sólo se guarda lo que coincide con lo anunciado: una sección que el
     // server reenvía sola al recargar trae otro contenido que el del F3:F6.
-    const SectionHash hash = HashOf((unsigned short)section.recordSize, section.records);
-    if (hash != it->second) return;
+    const SectionHash hash = HashOf((unsigned short)section.recordSize, section);
+    if (!SameHash(hash, announced->b)) return;
     Platform::GetFileSystem().EnsureDirectory("Cache");
-    Platform::GetFileSystem().EnsureDirectory(s_CacheDir.c_str());
-    FILE* f = Platform::GetFileSystem().Open(CacheFile(subh).c_str(), "wb");
+    Platform::GetFileSystem().EnsureDirectory(s_CacheDir);
+    char path[300]; CacheFile(path, sizeof(path), subh);
+    FILE* f = Platform::GetFileSystem().Open(path, "wb");
     if (!f) return;
     CacheFileHead head = {};
     memcpy(head.Magic, "MUCC", 4);
     head.Version = 2;
-    memcpy(head.Hash, hash.data(), sizeof(head.Hash));
+    memcpy(head.Hash, hash.b, sizeof(head.Hash));
     head.RecordSize = (unsigned short)section.recordSize;
-    head.Bytes = (unsigned int)section.records.size();
+    head.Bytes = (unsigned int)section.bytes;
     bool ok = fwrite(&head, sizeof(head), 1, f) == 1 &&
-              (section.records.empty() || fwrite(section.records.data(), section.records.size(), 1, f) == 1);
+              (section.bytes == 0 || fwrite(section.records, section.bytes, 1, f) == 1);
     fclose(f);
-    if (!ok) remove(CacheFile(subh).c_str());
+    if (!ok) remove(path);
 }
 
 // ReadSection + guardar en la caché cuando la sección se completa.
@@ -429,9 +543,9 @@ void CContentCatalog::ApplyGates()
     memset(s_GateLevel, 0, sizeof(s_GateLevel));
     const int gateSize = s_PendingGates.recordSize;
     int count = 0;
-    for (size_t off = 0; gateSize > 0 && off + gateSize <= s_PendingGates.records.size(); off += gateSize) {
+    for (size_t off = 0; gateSize > 0 && off + gateSize <= s_PendingGates.bytes; off += gateSize) {
         Proto::CATALOG_GATE row = {};
-        memcpy(&row, &s_PendingGates.records[off], (std::min)((int)sizeof(row), gateSize));
+        memcpy(&row, s_PendingGates.records + off, MU_MIN((int)sizeof(row), gateSize));
         if (row.Index >= MAX_CATALOG_GATE) {
             Log("ContentCatalog: gate %u fuera de la tabla (0..%d), se ignora", row.Index, MAX_CATALOG_GATE - 1);
             continue;
@@ -465,9 +579,9 @@ void CContentCatalog::ApplyMapMusic()
     gMapManager.ClearServerMusic();
     const int rowSize = s_PendingMapMusic.recordSize;
     int count = 0;
-    for (size_t off = 0; rowSize > 0 && off + rowSize <= s_PendingMapMusic.records.size(); off += rowSize) {
+    for (size_t off = 0; rowSize > 0 && off + rowSize <= s_PendingMapMusic.bytes; off += rowSize) {
         Proto::CATALOG_MAP_MUSIC row = {};
-        memcpy(&row, &s_PendingMapMusic.records[off], (std::min)((int)sizeof(row), rowSize));
+        memcpy(&row, s_PendingMapMusic.records + off, MU_MIN((int)sizeof(row), rowSize));
         row.Music[sizeof(row.Music) - 1] = 0;
         if (gMapManager.SetServerMusic(row.Map, row.Music)) ++count;
         else Log("ContentCatalog: música '%s' del mapa %u no válida, se ignora", row.Music, row.Map);
@@ -492,9 +606,9 @@ void CContentCatalog::ApplySkills()
     }
     const int skillSize = s_PendingSkills.recordSize;
     int count = 0;
-    for (size_t off = 0; skillSize > 0 && off + skillSize <= s_PendingSkills.records.size(); off += skillSize) {
+    for (size_t off = 0; skillSize > 0 && off + skillSize <= s_PendingSkills.bytes; off += skillSize) {
         Proto::CATALOG_SKILL row = {};
-        memcpy(&row, &s_PendingSkills.records[off], (std::min)((int)sizeof(row), skillSize));
+        memcpy(&row, s_PendingSkills.records + off, MU_MIN((int)sizeof(row), skillSize));
         if (row.Index >= MAX_CATALOG_SKILL) {
             Log("ContentCatalog: skill %u fuera de la tabla (0..%d), se ignora", row.Index, MAX_CATALOG_SKILL - 1);
             continue;
@@ -512,14 +626,14 @@ void CContentCatalog::ApplySkills()
 
 void CContentCatalog::SetServer(const char* ip, unsigned int port)
 {
-    s_CacheDir.clear();
+    s_CacheDir[0] = 0;
     if (!ip || !*ip) return;
-    std::string dir = "Cache/";
-    for (const char* p = ip; *p; ++p)
-        dir += (isalnum((unsigned char)*p) || *p == '.' || *p == '-') ? *p : '_';
-    char suffix[16];
-    Platform::TextFormat(suffix, "_%u", port);
-    s_CacheDir = dir + suffix;
+    size_t n = 0;
+    const char* prefix = "Cache/";
+    while (*prefix && n + 1 < sizeof(s_CacheDir)) s_CacheDir[n++] = *prefix++;
+    for (const char* p = ip; *p && n + 1 < sizeof(s_CacheDir); ++p)
+        s_CacheDir[n++] = (isalnum((unsigned char)*p) || *p == '.' || *p == '-') ? *p : '_';
+    snprintf(s_CacheDir + n, sizeof(s_CacheDir) - n, "_%u", port);
 }
 
 void CContentCatalog::SendCacheList()
@@ -528,8 +642,8 @@ void CContentCatalog::SendCacheList()
     int count = 0;
     for (BYTE subh : kCachedSections) {
         CacheFileHead head;
-        std::vector<BYTE> records;
-        if (!CacheRead(subh, head, records)) continue;
+        PendingSection section;
+        if (!CacheRead(subh, head, section)) continue;
         Proto::CATALOG_CACHE_ENTRY entry = {};
         entry.subh = subh;
         memcpy(entry.hash, head.Hash, sizeof(entry.hash));
@@ -543,12 +657,12 @@ void CContentCatalog::SendCacheList()
     pkt[3] = 0x06;
     pkt[4] = (BYTE)count;
     gNetwork.Send(pkt, pkt[1]);
-    Log("ContentCatalog: F1/06 con %d secciones en caché (%s)", count, s_CacheDir.c_str());
+    Log("ContentCatalog: F1/06 con %d secciones en caché (%s)", count, s_CacheDir);
 }
 
 void CContentCatalog::ReceiveSync(const BYTE* msg, int size)
 {
-    s_SyncHash.clear();
+    SyncHashClear();
     if (size < 8) return;
     int count = msg[4];
     if (count > Proto::CATALOG_CACHE_MAX || 8 + count * (int)sizeof(Proto::CATALOG_CACHE_ENTRY) > size) return;
@@ -558,14 +672,13 @@ void CContentCatalog::ReceiveSync(const BYTE* msg, int size)
         Proto::CATALOG_CACHE_ENTRY entry;
         memcpy(&entry, msg + 8 + i * sizeof(entry), sizeof(entry));
         SectionHash announced;
-        memcpy(announced.data(), entry.hash, announced.size());
-        s_SyncHash[entry.subh] = announced;
+        memcpy(announced.b, entry.hash, sizeof(announced.b));
+        SyncHashSet(entry.subh, announced);
         if (!entry.cached) continue;
         PendingSection* section = PendingFor(entry.subh);
         CacheFileHead head;
-        std::vector<BYTE> records;
-        if (!section || !CacheRead(entry.subh, head, records) ||
-            memcmp(head.Hash, announced.data(), announced.size()) != 0) {
+        if (!section || !CacheRead(entry.subh, head, *section) ||
+            memcmp(head.Hash, announced.b, sizeof(announced.b)) != 0) {
             // El server no la va a mandar y no se puede leer: el catálogo queda
             // incompleto en este login.  Se borra la caché para que el próximo
             // la pida entera.
@@ -573,7 +686,7 @@ void CContentCatalog::ReceiveSync(const BYTE* msg, int size)
             broken = true;
             continue;
         }
-        section->records = std::move(records);
+        /* records already filled by CacheRead */
         section->recordSize = head.RecordSize;
         section->received = 1;
         section->total = 1;
@@ -583,7 +696,10 @@ void CContentCatalog::ReceiveSync(const BYTE* msg, int size)
         ++loaded;
     }
     if (broken) {
-        for (BYTE subh : kCachedSections) remove(CacheFile(subh).c_str());
+        for (BYTE subh : kCachedSections) {
+            char path[300]; CacheFile(path, sizeof(path), subh);
+            remove(path);
+        }
     }
     Log("ContentCatalog: F3/F6 %d secciones, %d desde la caché", count, loaded);
 }
@@ -614,18 +730,18 @@ void ApplyTexts(ITEM_ATTRIBUTE* attr)
         memcpy(SkillName(SkillAttribute.Raw, i), s_VanillaSkillNames[i], SKILL_NAME_SIZE);
         memcpy(SkillName((char*)SkillShadowTable, i), s_VanillaSkillNames[i], SKILL_NAME_SIZE);
     }
-    const ITEM_ATTRIBUTE* vanilla = (const ITEM_ATTRIBUTE*)s_VanillaAttributes.data();
-    for (int i = 0; i < ITEM_MAX_VANILLA && !s_VanillaAttributes.empty(); ++i)
+    const ITEM_ATTRIBUTE* vanilla = (const ITEM_ATTRIBUTE*)s_VanillaAttributes;
+    for (int i = 0; i < ITEM_MAX_VANILLA && s_VanillaAttributes != nullptr; ++i)
         memcpy(attr[i].Name, vanilla[i].Name, sizeof(attr[i].Name));
     memset(s_MonsterTexts, 0, sizeof(s_MonsterTexts));
-    s_TooltipTexts.clear();
+    TipTextClear();
 
     const int textSize = s_PendingTexts.recordSize;
     if (!SectionComplete(s_PendingTexts) || textSize <= 0) return;
     int applied = 0;
-    for (size_t off = 0; off + textSize <= s_PendingTexts.records.size(); off += textSize) {
+    for (size_t off = 0; off + textSize <= s_PendingTexts.bytes; off += textSize) {
         Proto::CATALOG_TEXT row = {};
-        memcpy(&row, &s_PendingTexts.records[off], (std::min)((int)sizeof(row), textSize));
+        memcpy(&row, s_PendingTexts.records + off, MU_MIN((int)sizeof(row), textSize));
         // Los campos de las tablas del binario son más cortos que el texto:
         // FromServer corta sin partir un grapheme cluster.
         switch (row.Table) {
@@ -651,7 +767,7 @@ void ApplyTexts(ITEM_ATTRIBUTE* attr)
             char line[sizeof(Proto::CATALOG_TOOLTIP::Text)];
             NetText::FromServer(line, sizeof(line), row.Text, sizeof(row.Text));
             if (line[0] == 0) continue;
-            s_TooltipTexts[row.Index * TOOLTIP_TEXT_LINES + row.Reserved] = line;
+            TipTextSet(row.Index * TOOLTIP_TEXT_LINES + row.Reserved, line);
             break;
         }
         default:
@@ -668,39 +784,39 @@ void CContentCatalog::ReceiveEnd(const BYTE* msg, int size)
     if (size < (int)sizeof(Proto::PMSG_CATALOG_END_SEND)) return;
     Proto::PMSG_CATALOG_END_SEND end;
     memcpy(&end, msg, sizeof(end));
-    const int items = SectionComplete(s_PendingItems) ? (int)(s_PendingItems.records.size() / s_PendingItems.recordSize) : -1;
-    const int monsters = SectionComplete(s_PendingMonsters) ? (int)(s_PendingMonsters.records.size() / s_PendingMonsters.recordSize) : -1;
+    const int items = SectionComplete(s_PendingItems) ? (int)(s_PendingItems.bytes / s_PendingItems.recordSize) : -1;
+    const int monsters = SectionComplete(s_PendingMonsters) ? (int)(s_PendingMonsters.bytes / s_PendingMonsters.recordSize) : -1;
     if (items != end.itemCount || monsters != end.monsterCount || !SectionComplete(s_PendingFog)) {
         Log("ContentCatalog: catálogo incompleto (items %d/%d, monstruos %d/%d); se sigue con item.bmd",
             items, end.itemCount, monsters, end.monsterCount);
         return;
     }
     Publish();
-    s_SyncHash.clear();
+    SyncHashClear();
     Log("ContentCatalog: %d items, %d monstruos, hash %08X", items, monsters, end.hash);
 }
 
 void CContentCatalog::Clear()
 {
     ITEM_ATTRIBUTE* attr = Attributes();
-    if (attr && !s_VanillaAttributes.empty()) {
-        memcpy(attr, s_VanillaAttributes.data(), s_VanillaAttributes.size());
+    if (attr && s_VanillaAttributes) {
+        memcpy(attr, s_VanillaAttributes, s_VanillaAttributesSize);
         memset(attr + ITEM_MAX_VANILLA, 0, (ITEM_MAX_EX - ITEM_MAX_VANILLA) * sizeof(ITEM_ATTRIBUTE));
     }
-    for (ItemExtraData& item : s_Items) item = ItemExtraData();
+    memset(s_Items, 0, sizeof(s_Items));
     memset(s_Monsters, 0, sizeof(s_Monsters));
     memset(s_Fog, 0, sizeof(s_Fog));
     s_PendingItems = PendingSection();
     s_PendingMonsters = PendingSection();
     s_PendingFog = PendingSection();
     s_PendingEffects = PendingSection();
-    s_Effects.clear();
+    s_EffectCount = 0;
     s_PendingPets = PendingSection();
-    s_Pets.clear();
+    s_PetCount = 0;
     s_PendingTooltips = PendingSection();
-    s_Tooltips.clear();
+    s_TooltipCount = 0;
     s_PendingTexts = PendingSection();
-    s_SyncHash.clear();
+    SyncHashClear();
     s_PendingGates = PendingSection();
     if (s_HasGates && s_HasVanillaGates && GateAttribute)
         memcpy(GateAttribute, s_VanillaGates, sizeof(s_VanillaGates));
@@ -714,7 +830,7 @@ void CContentCatalog::Clear()
     s_PendingMapMusic = PendingSection();
     gMapManager.ClearServerMusic();
     gClientText.ClearServerTexts();
-    s_TooltipTexts.clear();
+    TipTextClear();
     memset(s_MonsterTexts, 0, sizeof(s_MonsterTexts));
     if (s_HasVanillaSkillNames) {
         for (int i = 0; i < MAX_SKILL_NAME; ++i) {
@@ -732,23 +848,26 @@ void CContentCatalog::Publish()
 {
     ITEM_ATTRIBUTE* attr = Attributes();
     if (!attr) return;
-    if (s_VanillaAttributes.empty()) {
-        s_VanillaAttributes.resize(ITEM_MAX_VANILLA * sizeof(ITEM_ATTRIBUTE));
-        memcpy(s_VanillaAttributes.data(), attr, s_VanillaAttributes.size());
+    if (!s_VanillaAttributes) {
+        s_VanillaAttributesSize = ITEM_MAX_VANILLA * sizeof(ITEM_ATTRIBUTE);
+        s_VanillaAttributes = (BYTE*)malloc(s_VanillaAttributesSize);
+        if (s_VanillaAttributes) memcpy(s_VanillaAttributes, attr, s_VanillaAttributesSize);
     }
-    for (ItemExtraData& item : s_Items) item = ItemExtraData();
-    s_DynamicModelItem.clear();
-    s_TwoSidedMeshes.clear();
+    memset(s_Items, 0, sizeof(s_Items));
+    InitDynamicModelArrays();
+    for (int i = 0; i < kMaxDynamicModelSlots; ++i) {
+        s_DynamicModelItem[i] = -1; s_TwoSidedMeshes[i] = 0;
+    }
 
     const int itemSize = s_PendingItems.recordSize;
-    for (size_t off = 0; off + itemSize <= s_PendingItems.records.size(); off += itemSize)
-        ApplyItem(&s_PendingItems.records[off], itemSize);
+    for (size_t off = 0; off + itemSize <= s_PendingItems.bytes; off += itemSize)
+        ApplyItem(s_PendingItems.records + off, itemSize);
 
     memset(s_Monsters, 0, sizeof(s_Monsters));
     const int monsterSize = s_PendingMonsters.recordSize;
-    for (size_t off = 0; off + monsterSize <= s_PendingMonsters.records.size(); off += monsterSize) {
+    for (size_t off = 0; off + monsterSize <= s_PendingMonsters.bytes; off += monsterSize) {
         Proto::CATALOG_MONSTER row = {};
-        memcpy(&row, &s_PendingMonsters.records[off], (std::min)((int)sizeof(row), monsterSize));
+        memcpy(&row, s_PendingMonsters.records + off, MU_MIN((int)sizeof(row), monsterSize));
         if (row.Index >= MAX_CATALOG_MONSTER) continue;
         CatalogMonster& monster = s_Monsters[row.Index];
         monster.Present = true;
@@ -767,9 +886,9 @@ void CContentCatalog::Publish()
 
     memset(s_Fog, 0, sizeof(s_Fog));
     const int fogSize = s_PendingFog.recordSize;
-    for (size_t off = 0; fogSize > 0 && off + fogSize <= s_PendingFog.records.size(); off += fogSize) {
+    for (size_t off = 0; fogSize > 0 && off + fogSize <= s_PendingFog.bytes; off += fogSize) {
         Proto::CATALOG_MAP_FOG row = {};
-        memcpy(&row, &s_PendingFog.records[off], (std::min)((int)sizeof(row), fogSize));
+        memcpy(&row, s_PendingFog.records + off, MU_MIN((int)sizeof(row), fogSize));
         if (row.Map >= MAX_CATALOG_MAP) continue;
         FogEntry& fog = s_Fog[row.Map];
         fog.Present = true;
@@ -790,55 +909,59 @@ void CContentCatalog::Publish()
     s_PendingTexts = PendingSection();
 
     // Tooltips: sección opcional.
-    s_Tooltips.clear();
+    s_TooltipCount = 0;
     const int tooltipSize = s_PendingTooltips.recordSize;
     if (SectionComplete(s_PendingTooltips) && tooltipSize > 0) {
-        for (size_t off = 0; off + tooltipSize <= s_PendingTooltips.records.size(); off += tooltipSize) {
+        for (size_t off = 0; off + tooltipSize <= s_PendingTooltips.bytes; off += tooltipSize) {
             Proto::CATALOG_TOOLTIP line = {};
-            memcpy(&line, &s_PendingTooltips.records[off], (std::min)((int)sizeof(line), tooltipSize));
+            memcpy(&line, s_PendingTooltips.records + off, MU_MIN((int)sizeof(line), tooltipSize));
             // 0.97.40: el server manda el tooltip en UTF-8; sólo se sanea.
             char text[sizeof(line.Text)];
             NetText::FromServer(text, sizeof(text), line.Text, sizeof(line.Text));
             memcpy(line.Text, text, sizeof(line.Text));
             if (line.Item < ITEM_MAX_EX && line.Color <= 8) {
-                std::vector<Proto::CATALOG_TOOLTIP>& lines = s_Tooltips[line.Item];
+                TooltipEntry* entry = TooltipsAdd(line.Item);
+                if (!entry || entry->count >= 16) continue;
                 // La traducción de esta línea (por su número dentro del item), si el server la mandó.
-                const std::map<int, std::string>::const_iterator translated =
-                    s_TooltipTexts.find(line.Item * TOOLTIP_TEXT_LINES + (int)lines.size());
-                if (translated != s_TooltipTexts.end()) {
+                const char* translated = TipTextFind(line.Item * TOOLTIP_TEXT_LINES + entry->count);
+                if (translated) {
                     memset(line.Text, 0, sizeof(line.Text));
-                    memcpy(line.Text, translated->second.c_str(), (std::min)(translated->second.size(), sizeof(line.Text) - 1));
+                    memcpy(line.Text, translated, MU_MIN(strlen(translated), sizeof(line.Text) - 1));
                 }
-                lines.push_back(line);
+                entry->lines[entry->count++] = line;
             }
         }
     }
 
     // Pets: sección opcional, igual que los efectos.
-    s_Pets.clear();
+    s_PetCount = 0;
     const int petSize = s_PendingPets.recordSize;
     if (SectionComplete(s_PendingPets) && petSize > 0) {
-        for (size_t off = 0; off + petSize <= s_PendingPets.records.size(); off += petSize) {
+        for (size_t off = 0; off + petSize <= s_PendingPets.bytes; off += petSize) {
             Proto::CATALOG_PET pet = {};
-            memcpy(&pet, &s_PendingPets.records[off], (std::min)((int)sizeof(pet), petSize));
-            if (pet.Item < ITEM_MAX_EX) s_Pets[pet.Item] = pet;
+            memcpy(&pet, s_PendingPets.records + off, MU_MIN((int)sizeof(pet), petSize));
+            if (pet.Item < ITEM_MAX_EX && s_PetCount < kMaxCatalogEntries) {
+                s_Pets[s_PetCount].item = pet.Item;
+                s_Pets[s_PetCount++].pet = pet;
+            }
         }
     }
 
     // Efectos: sección opcional (un server sin Data/Custom/Items no la manda
     // completa y el resto del catálogo vale igual).
-    s_Effects.clear();
+    s_EffectCount = 0;
     const int effectSize = s_PendingEffects.recordSize;
     if (SectionComplete(s_PendingEffects) && effectSize > 0) {
-        for (size_t off = 0; off + effectSize <= s_PendingEffects.records.size(); off += effectSize) {
+        for (size_t off = 0; off + effectSize <= s_PendingEffects.bytes; off += effectSize) {
             ItemEffect effect = {};
-            memcpy(&effect.Data, &s_PendingEffects.records[off], (std::min)((int)sizeof(effect.Data), effectSize));
+            memcpy(&effect.Data, s_PendingEffects.records + off, MU_MIN((int)sizeof(effect.Data), effectSize));
             Proto::CATALOG_EFFECT& data = effect.Data;
             if (data.Item >= ITEM_MAX_EX || data.BoneCount == 0 || data.BoneCount > Proto::CATALOG_EFFECT_MAX_BONES) continue;
             data.Texture[sizeof(data.Texture) - 1] = 0;
             effect.Bitmap = (data.Texture[0] != 0) ? LoadTexture(data.Texture) : (data.Bitmap != 0xFFFF ? (int)data.Bitmap : -1);
             if (data.Type == Proto::CATALOG_EFFECT_SPRITE && effect.Bitmap < 0) continue;
-            s_Effects[data.Item].push_back(effect);
+            EffectEntry* e = EffectsAdd(data.Item);
+            if (e && e->count < 8) e->list[e->count++] = effect;
         }
     }
     m_FogMap = -1;
@@ -850,7 +973,7 @@ void CContentCatalog::ApplyItem(const BYTE* record, int recordSize)
     // Registros más largos: se ignora lo que no se conoce.  Más cortos: el
     // resto queda en 0 (formato tolerante, ver el diseño).
     Proto::CATALOG_ITEM row = {};
-    memcpy(&row, record, (std::min)((int)sizeof(row), recordSize));
+    memcpy(&row, record, MU_MIN((int)sizeof(row), recordSize));
     if (row.Index >= ITEM_MAX_EX) return;
 
     ITEM_ATTRIBUTE* attr = Attributes() + row.Index;
@@ -907,7 +1030,7 @@ void CContentCatalog::ApplyItem(const BYTE* record, int recordSize)
         row.EntityFolder[sizeof(row.EntityFolder) - 1] = 0;
         row.EntityName[sizeof(row.EntityName) - 1] = 0;
         extra.EntityModel = LoadModel(row.EntityFolder, row.EntityName, -1);
-        if (extra.EntityModel >= MODEL_MAX_VANILLA && !s_DynamicModelItem.count(extra.EntityModel))
+        if (extra.EntityModel >= MODEL_MAX_VANILLA && extra.EntityModel < kMaxDynamicModelSlots && s_DynamicModelItem[extra.EntityModel] < 0)
             s_DynamicModelItem[extra.EntityModel] = row.Index;
     }
     if (row.Flags & Proto::CATALOG_ITEM_HAS_MODEL) {
@@ -917,7 +1040,7 @@ void CContentCatalog::ApplyItem(const BYTE* record, int recordSize)
         // siempre, type + 400: así lo dibujan todos los caminos del binario.
         const int fixedSlot = (row.Index < ITEM_MAX_VANILLA) ? row.Index + ITEM_MODEL_BASE : -1;
         extra.Model = LoadModel(row.ModelFolder, row.ModelName, fixedSlot);
-        if (extra.Model >= MODEL_MAX_VANILLA && !s_DynamicModelItem.count(extra.Model))
+        if (extra.Model >= MODEL_MAX_VANILLA && extra.Model < kMaxDynamicModelSlots && s_DynamicModelItem[extra.Model] < 0)
             s_DynamicModelItem[extra.Model] = row.Index;
     }
 }
@@ -932,9 +1055,10 @@ int CContentCatalog::LoadModel(const char* folder, const char* name, int fixedSl
         Log("ContentCatalog: ruta de modelo inválida '%s' '%s'", folder, name);
         return -1;
     }
-    const std::string key = std::string(sub) + name + "#" + std::to_string(fixedSlot);
-    std::map<std::string, int>::iterator it = s_LoadedModels.find(key);
-    if (it != s_LoadedModels.end()) return it->second;
+    char key[300];
+    snprintf(key, sizeof(key), "%s%s#%d", sub, name, fixedSlot);
+    const int cached = StrIntFind(s_LoadedModels, s_LoadedModelCount, key);
+    if (StrIntHas(s_LoadedModels, s_LoadedModelCount, key)) return cached;
 
     int slot = fixedSlot;
     if (slot < 0) {
@@ -948,7 +1072,7 @@ int CContentCatalog::LoadModel(const char* folder, const char* name, int fixedSl
     const BYTE* model = (const BYTE*)(uintptr_t)ModelsBase + slot * BMD_STRIDE;
     if (*(const short*)(model + 0x24) <= 0) {
         Log("ContentCatalog: no se pudo cargar %s%s.bmd", dir, name);
-        s_LoadedModels[key] = -1;
+        StrIntSet(s_LoadedModels, s_LoadedModelCount, key, -1);
         return -1;
     }
 
@@ -966,7 +1090,7 @@ int CContentCatalog::LoadModel(const char* folder, const char* name, int fixedSl
         s_TwoSidedMeshes[slot] = twoSided;
         Log("ContentCatalog: %s%s.bmd tiene caras invertidas, se dibuja de los dos lados (mallas 0x%x)", dir, name, twoSided);
     }
-    s_LoadedModels[key] = slot;
+    StrIntSet(s_LoadedModels, s_LoadedModelCount, key, slot);
     return slot;
 }
 
@@ -981,8 +1105,8 @@ int CContentCatalog::LoadTexture(const char* path)
         Log("ContentCatalog: ruta de textura inválida '%s'", path);
         return -1;
     }
-    std::map<std::string, int>::iterator it = s_LoadedTextures.find(sub);
-    if (it != s_LoadedTextures.end()) return it->second;
+    const int cached = StrIntFind(s_LoadedTextures, s_LoadedTextureCount, sub);
+    if (StrIntHas(s_LoadedTextures, s_LoadedTextureCount, sub)) return cached;
 
     if (m_NextTexture == 0) m_NextTexture = BITMAP_MAX_VANILLA;
     const int slot = m_NextTexture++;
@@ -992,19 +1116,20 @@ int CContentCatalog::LoadTexture(const char* path)
                              Platform::TextCompareIgnoreCase(ext, ".png") == 0);
     if (tga) OpenTGA(sub, slot, 0x2601, 0x2900, 0, '\x01');
     else     OpenJPG(sub, slot, 0x2601, 0x2900, 0, '\x01');
-    s_LoadedTextures[sub] = slot;
+    StrIntSet(s_LoadedTextures, s_LoadedTextureCount, sub, slot);
     return slot;
 }
 
 void CContentCatalog::RunEquippedEffects(const void* c, int model, void* modelPtr) const
 {
-    if (s_Effects.empty() || !modelPtr) return;
+    if (s_EffectCount == 0 || !modelPtr) return;
     const int itemType = GetModelItemType(model);
     if (itemType < 0) return;
-    std::map<int, std::vector<ItemEffect>>::const_iterator it = s_Effects.find(itemType);
-    if (it == s_Effects.end()) return;
+    const EffectEntry* e = EffectsFind(itemType);
+    if (!e) return;
 
-    for (const ItemEffect& effect : it->second) {
+    for (int ei = 0; ei < e->count; ++ei) {
+        const ItemEffect& effect = e->list[ei];
         const Proto::CATALOG_EFFECT& data = effect.Data;
         if (!(data.On & Proto::CATALOG_EFFECT_ON_EQUIPPED)) continue;
         const float pulse = (data.PulseSpeed != 0.0f) ? fabsf(sinf(WorldTime * data.PulseSpeed)) : 0.0f;
@@ -1054,15 +1179,13 @@ int CContentCatalog::GetItemModel(int type) const
 bool CContentCatalog::IsTwoSidedMesh(int model, int mesh) const
 {
     if (mesh < 0 || mesh >= 32) return false;
-    std::map<int, unsigned int>::const_iterator it = s_TwoSidedMeshes.find(model);
-    return it != s_TwoSidedMeshes.end() && (it->second & (1u << mesh)) != 0;
+    return model >= 0 && model < kMaxDynamicModelSlots && (s_TwoSidedMeshes[model] & (1u << mesh)) != 0;
 }
 
 int CContentCatalog::GetModelItemType(int model) const
 {
     if (model >= ITEM_MODEL_BASE && model < ITEM_MODEL_BASE + ITEM_MAX_VANILLA) return model - ITEM_MODEL_BASE;
-    std::map<int, int>::const_iterator it = s_DynamicModelItem.find(model);
-    return (it == s_DynamicModelItem.end()) ? -1 : it->second;
+    return (model >= 0 && model < kMaxDynamicModelSlots) ? s_DynamicModelItem[model] : -1;
 }
 
 bool CContentCatalog::GetItemGlow(int type, float rgb[3]) const
@@ -1203,26 +1326,25 @@ int CContentCatalog::GetItemSlot(int type) const
 
 const Proto::CATALOG_PET* CContentCatalog::GetPet(int itemType) const
 {
-    std::map<int, Proto::CATALOG_PET>::const_iterator it = s_Pets.find(itemType);
-    return (it == s_Pets.end()) ? nullptr : &it->second;
+    return PetsFind(itemType);
 }
 
 const Proto::CATALOG_PET* CContentCatalog::GetPetByModel(int model) const
 {
-    if (s_Pets.empty()) return nullptr;
+    if (s_PetCount == 0) return nullptr;
     const int itemType = GetModelItemType(model);
     return (itemType < 0) ? nullptr : GetPet(itemType);
 }
 
 int CContentCatalog::GetTooltipCount(int itemType) const
 {
-    std::map<int, std::vector<Proto::CATALOG_TOOLTIP>>::const_iterator it = s_Tooltips.find(itemType);
-    return (it == s_Tooltips.end()) ? 0 : (int)it->second.size();
+    const TooltipEntry* e = TooltipsFind(itemType);
+    return e ? e->count : 0;
 }
 
 const Proto::CATALOG_TOOLTIP* CContentCatalog::GetTooltipLine(int itemType, int index) const
 {
-    std::map<int, std::vector<Proto::CATALOG_TOOLTIP>>::const_iterator it = s_Tooltips.find(itemType);
-    if (it == s_Tooltips.end() || index < 0 || index >= (int)it->second.size()) return nullptr;
-    return &it->second[index];
+    const TooltipEntry* e = TooltipsFind(itemType);
+    if (!e || index < 0 || index >= e->count) return nullptr;
+    return &e->lines[index];
 }
