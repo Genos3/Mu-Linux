@@ -8,6 +8,7 @@
 #include "SimulationPreparation.h"
 #include "MapManager.h"
 #include "ObjectRegistry.h"
+#include <unordered_map>
 #include <cmath>
 #include <cstdint>
 
@@ -190,7 +191,8 @@ void Capture(bool begin) {
         else ++it;
     }
     if (!begin) movingObjects.clear();
-    for (const void *node:SceneObjects::LiveNodes()) {
+    for (int ni = 0; ni < SceneObjects::NodeCount(); ++ni) {
+        const void* node = SceneObjects::NodesTable()[ni].node;
         Sample sample=ObjectSample(*(const OBJECT *)node);
         sample.owner=(uintptr_t)node; sample.generation=SceneObjects::Generation(node);
         Track& track=objects[node];

@@ -38,10 +38,12 @@ void Save(void *address, size_t size, const void *owner=nullptr,
 void SaveObject(void *address, size_t size, bool registered=false) {
     if (!address || !savedObjects.Insert(address)) return;
     Save(address,size,address,registered);
-    const auto found=SceneObjects::Bones().find(address);
-    if (found!=SceneObjects::Bones().end() &&
-        found->second.buffer==AsObject(address)->BoneMatrices)
-        Save((void *)found->second.buffer,found->second.bytes,address,registered,true);
+    SceneObjects::BoneAllocation* bones = SceneObjects::BonesTable();
+    for (int i = 0; i < SceneObjects::BoneCount(); ++i)
+        if (bones[i].object == address && bones[i].buffer == AsObject(address)->BoneMatrices) {
+            Save((void *)bones[i].buffer, bones[i].bytes, address, registered, true);
+            break;
+        }
 }
 }
 // DESVIACION: los cambios de presentación viven durante la pasada completa,
