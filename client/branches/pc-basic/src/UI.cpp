@@ -1,7 +1,6 @@
 // UI.cpp — merged from UI_DialogInterface.cpp, UI_GuildLegacy.cpp, UI_GuildMark.cpp, UI_IME.cpp, UI_InGameMenu.cpp, UI_LegacyExterns.cpp, UI_LegacyGameHelpers.cpp, UI_LegacyText.cpp, UI_LegacyWidgets.cpp, UI_LegacyWidgetSystem.cpp, UI_PanelInput.cpp, UI_SkillHotkeys.cpp, UI_StatsPanel.cpp, UI_TextBitmap.cpp, UI_Tooltip.cpp, UIState.cpp.
 
 #include "stdafx.h"
-#include "GlyphAtlas.h"
 #include "globals.h"
 #include "functions.h"
 #include "NetText.h"
@@ -18,9 +17,11 @@
 #include "MuEmu.h"
 #include "Net.h"  // gNetwork.Send (proper C3 wrap with serial)
 #include <cstdint>
+#include "TextAtlas.h"
 #include "TextCore.h"
 #include "BufferedDraw.h"
 #include "Materials.h"
+#include "GlyphAtlas.h"
 #include "GuardedOperation.h"
 #include "ITimer.h"
 #include <string_view>

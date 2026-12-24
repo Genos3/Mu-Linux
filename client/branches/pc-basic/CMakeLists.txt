@@ -48,7 +48,7 @@ set(MU_SOURCES
     src/ClientEntry.cpp
     src/GLFunctions.cpp
     src/Text_Data.cpp
-
+    src/GlyphAtlas.cpp
     src/BufferedDraw.cpp
     src/Skinning.cpp
     src/MeshTopology.cpp
@@ -87,7 +87,8 @@ set(MU_SOURCES
     src/Platform/SDL3/SDLNativeBridge.cpp
     src/Platform/SDL3/SDLAudio.cpp
     src/Platform/SDL3/SDLSocket.cpp
-
+    src/Platform/SDL3/SDLFont.cpp
+    src/TextShaper.cpp
     src/Win32Audio.cpp
     src/Win32Timer.cpp
     src/Win32Input.cpp
@@ -196,7 +197,7 @@ set(MU_SOURCES
     src/Sprite_Draw.cpp
     src/ImageCodec.cpp
     src/TextCore.cpp
-
+    src/TextAtlas.cpp
     src/UniBreak.c
     src/Utf8Proc.c
     src/Texture.cpp
@@ -287,7 +288,8 @@ set(MU_HEADERS
     src/Win32Window.h
     src/IFileSystem.h
     src/ISocket.h
-
+    src/Platform/SDL3/SDLFont.h
+    src/GlyphAtlas.h
     src/Gfx.h
     src/ResourceTables.h
     src/Skinning.h
@@ -366,7 +368,8 @@ set(MU_HEADERS
     src/ImageCodec.h
     src/TextCore.h
     src/NetText.h
-
+    src/TextShaper.h
+    src/TextAtlas.h
     src/Texture.h
     src/Scene.h
     src/Scene_CharSelect.h
@@ -402,6 +405,8 @@ endif()
 
 # Las listas anteriores son el inventario común. Cada build enlaza un solo backend.
 list(FILTER MU_SOURCES EXCLUDE REGEX "src/Platform/SDL3/")
+# El shaping (HarfBuzz/SheenBidi) vive en la biblioteca de plataforma SDL3.
+list(REMOVE_ITEM MU_SOURCES src/TextShaper.cpp)
 if(NOT WIN32)
     list(FILTER MU_SOURCES EXCLUDE REGEX "src/Platform/Win32/")
 endif()
@@ -466,7 +471,7 @@ target_compile_options(mu97k PRIVATE
 # target_precompile_headers porque ése fuerza un /FI propio; el .vcxproj
 # depende de que cada .cpp haga #include "stdafx.h".
 set(MU_PCH_USERS ${MU_SOURCES})
-list(REMOVE_ITEM MU_PCH_USERS src/FragmentPipeline.cpp src/Gfx.cpp src/GfxDevice.cpp src/RenderState.cpp src/TerrainDraw.cpp src/TerrainRenderer.cpp src/stdafx.cpp src/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/MeshDraw.cpp  src/ResourceTables.cpp src/ShadowMap.cpp src/ShadowLight.cpp)
+list(REMOVE_ITEM MU_PCH_USERS src/FragmentPipeline.cpp src/Gfx.cpp src/GfxDevice.cpp src/RenderState.cpp src/TerrainDraw.cpp src/TerrainRenderer.cpp src/stdafx.cpp src/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/MeshDraw.cpp  src/ResourceTables.cpp src/ShadowMap.cpp src/ShadowLight.cpp)
 set_source_files_properties(${MU_PCH_USERS} PROPERTIES
     COMPILE_OPTIONS "/Yustdafx.h")
 # La sonda gráfica compila el backend real sin depender del PCH del ejecutable.
@@ -492,7 +497,7 @@ endif()
 
 if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
     target_link_libraries(mu97k PRIVATE mu_platform_sdl)
-    target_compile_definitions(mu97k PRIVATE MU_MINIAUDIO_LINKED)
+    target_compile_definitions(mu97k PRIVATE MU_MINIAUDIO_LINKED MU_SDL_FONTS)
 endif()
 
 if(WIN32)
@@ -602,7 +607,7 @@ if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
     add_executable(mu_bmd_device_test EXCLUDE_FROM_ALL
         tests/BMDDevice.cpp
         src/GLFunctions.cpp src/ResourceTables.cpp
-            src/Materials.cpp src/FragmentPipeline.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp
+            src/Materials.cpp src/FragmentPipeline.cpp src/GlyphAtlas.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp
         src/Render.cpp src/MeshDraw.cpp
         src/ShadowMap.cpp src/ShadowLight.cpp
         src/Gfx.cpp src/GfxDevice.cpp
@@ -623,7 +628,19 @@ if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
     add_test(NAME bmd_device COMMAND mu_bmd_device_test)
 
     # Texto Unicode: el layout nuevo tiene que dar el mismo 1252 que antes.
-        set_tests_properties(bmd_device PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+    add_executable(mu_text_shaper_test EXCLUDE_FROM_ALL
+        tests/TextShaper.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c
+        src/ImageCodec.cpp)
+    target_include_directories(mu_text_shaper_test PRIVATE src)
+    target_compile_features(mu_text_shaper_test PRIVATE cxx_std_17)
+    target_compile_definitions(mu_text_shaper_test PRIVATE
+        MU_TEST_FONT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/bin/Client/Data/Font")
+    target_link_libraries(mu_text_shaper_test PRIVATE mu_platform_sdl)
+    if(MSVC)
+        target_compile_options(mu_text_shaper_test PRIVATE /utf-8 /EHsc)
+    endif()
+    add_test(NAME text_shaper COMMAND mu_text_shaper_test)
+    set_tests_properties(bmd_device PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 endif()
 
 add_executable(mu_panel_anchor_test EXCLUDE_FROM_ALL tests/PanelAnchor.cpp)
