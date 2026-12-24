@@ -5,8 +5,6 @@
 #include "TextCore.h"
 #include "Font.h"
 #include "Window.h"
-#include <string>
-#include <vector>
 
 extern "C" bool Input_AppendText(DWORD slot, const char* utf8);
 
@@ -25,18 +23,39 @@ int s_Page = 0;
 
 // Página 0: el bloque Emoticons entero (caras y gestos). Página 1: lo que más
 // se usa en el juego, a mano.
-std::vector<std::string> BuildPage(int page)
+constexpr int kMaxEmojis = kColumns * kRows;
+char s_list[kMaxEmojis][16];
+int s_listCount = 0;
+
+size_t AppendUtf8(char* out, size_t pos, unsigned int cp)
 {
-    std::vector<std::string> list;
-    if (page == 0) {
-        for (char32_t cp = 0x1F600; cp <= 0x1F64F; ++cp) {
-            std::string s;
-            TextEngine::Append(s, cp);
-            list.push_back(s);
-        }
-        return list;
+    if (cp < 0x80) out[pos++] = (char)cp;
+    else if (cp < 0x800) {
+        out[pos++] = (char)(0xC0 | (cp >> 6));
+        out[pos++] = (char)(0x80 | (cp & 0x3F));
+    } else if (cp < 0x10000) {
+        out[pos++] = (char)(0xE0 | (cp >> 12));
+        out[pos++] = (char)(0x80 | ((cp >> 6) & 0x3F));
+        out[pos++] = (char)(0x80 | (cp & 0x3F));
+    } else {
+        out[pos++] = (char)(0xF0 | (cp >> 18));
+        out[pos++] = (char)(0x80 | ((cp >> 12) & 0x3F));
+        out[pos++] = (char)(0x80 | ((cp >> 6) & 0x3F));
+        out[pos++] = (char)(0x80 | (cp & 0x3F));
     }
-    static const char32_t extra[] = {
+    out[pos] = 0;
+    return pos;
+}
+
+void BuildPage(int page)
+{
+    s_listCount = 0;
+    if (page == 0) {
+        for (unsigned int cp = 0x1F600; cp <= 0x1F64F && s_listCount < kMaxEmojis; ++cp)
+            AppendUtf8(s_list[s_listCount++], 0, cp);
+        return;
+    }
+    static const unsigned int extra[] = {
         0x1F44D, 0x1F44E, 0x1F44F, 0x1F64C, 0x1F64F, 0x1F4AA, 0x1F44B, 0x1F44C, 0x270C, 0x1F91D,
         0x1F44A, 0x270A, 0x270B, 0x1F448, 0x1F449, 0x1F446, 0x1F447, 0x1F918, 0x1F440, 0x1F9E0,
         0x2764, 0x1F9E1, 0x1F49B, 0x1F49A, 0x1F499, 0x1F49C, 0x1F5A4, 0x1F494, 0x1F495, 0x1F496,
@@ -45,14 +64,12 @@ std::vector<std::string> BuildPage(int page)
         0x1F409, 0x1F43A, 0x1F984, 0x1F431, 0x1F436, 0x1F37A, 0x1F37B, 0x2615, 0x1F355, 0x1F354,
         0x1F382, 0x26A1, 0x2744, 0x1F30A, 0x2600, 0x1F319, 0x1F340, 0x1F339, 0x1F4A9, 0x1F4A4,
     };
-    for (char32_t cp : extra) {
-        std::string s;
-        TextEngine::Append(s, cp);
-        // Selector de variación: sin él algunos símbolos salen en blanco y negro.
-        if (cp < 0x1F000) TextEngine::Append(s, 0xFE0F);
-        list.push_back(s);
+    for (unsigned int cp : extra) {
+        if (s_listCount >= kMaxEmojis) break;
+        size_t pos = AppendUtf8(s_list[s_listCount], 0, cp);
+        if (cp < 0x1F000) AppendUtf8(s_list[s_listCount], pos, 0xFE0F);
+        ++s_listCount;
     }
-    return list;
 }
 constexpr int kPages = 2;
 
@@ -117,10 +134,10 @@ void Render()
     GL_DrawRect((float)kPanelX, (float)kPanelY, 1.0f, (float)kPanelHeight);
     GL_DrawRect((float)(kPanelX + kPanelWidth - 1), (float)kPanelY, 1.0f, (float)kPanelHeight);
 
-    const std::vector<std::string> list = BuildPage(s_Page);
+    BuildPage(s_Page);
     const int gridX = kPanelX + 4, gridY = kPanelY + 4;
     int picked = -1;
-    for (int i = 0; i < (int)list.size() && i < kColumns * kRows; ++i) {
+    for (int i = 0; i < s_listCount; ++i) {
         const int x = gridX + (i % kColumns) * kCell, y = gridY + (i / kColumns) * kCell;
         if (Inside(x, y, kCell, kCell)) {
             BufferedDraw::Color4f(1.0f, 1.0f, 1.0f, 0.22f);
@@ -128,7 +145,7 @@ void Render()
             picked = i;
         }
         BufferedDraw::Color4f(1.0f, 1.0f, 1.0f, 1.0f);
-        Label(x, y + kCell / 2, kCell, list[i].c_str(), FONT_BIG);   // al doble de alto: se ven
+        Label(x, y + kCell / 2, kCell, s_list[i], FONT_BIG);   // al doble de alto: se ven
     }
 
     // Pie: página anterior, "n / total" y página siguiente.
@@ -155,7 +172,7 @@ void Render()
         if (step) { s_Page += step; Consume(); }
         else if (picked >= 0) {
             // Sin lugar (límite de bytes o de caracteres) no se agrega nada.
-            Input_AppendText(0, list[picked].c_str());
+            Input_AppendText(0, s_list[picked]);
             Consume();
         } else if (!Inside(kPanelX, kPanelY, kPanelWidth, kPanelHeight)) {
             s_Open = false;   // click afuera: se cierra y el click sigue su camino
