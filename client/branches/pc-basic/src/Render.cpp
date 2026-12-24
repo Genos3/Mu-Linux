@@ -3163,7 +3163,7 @@ void RestorePalette() {
 }
 void SetVector(GLint location,const float* value,float* previous) {
     if(!uniformsReady || memcmp(value,previous,3*sizeof(float))) {
-        glUniform3fv(location,1,value);std::copy(value,value+3,previous);
+        glUniform3fv(location,1,value);memcpy(previous, value, 3 * sizeof(*value));
     }
 }
 GLint paletteLocation,scalesLocation,originLocation,directionLocation,coefficientsLocation,bodyLightLocation,lightLocation,offsetLocation,shadowLocation,shadowOriginLocation;
@@ -3270,19 +3270,19 @@ void SetUniforms(bool gpuLight,const float* bodyLight,const float* offset,const 
     const bool shadow=shadowOrigin!=nullptr;
     if(lastShadow!=int(shadow)) { glUniform1i(shadowLocation,shadow?1:0);lastShadow=int(shadow); }
     if(shadow && (!uniformsReady || memcmp(lastShadowOrigin,shadowOrigin,sizeof(lastShadowOrigin)))) {
-        glUniform3fv(shadowOriginLocation,1,shadowOrigin);std::copy(shadowOrigin,shadowOrigin+3,lastShadowOrigin);
+        glUniform3fv(shadowOriginLocation,1,shadowOrigin);memcpy(lastShadowOrigin, shadowOrigin, 3 * sizeof(*shadowOrigin));
     }
     if(!uniformsReady) glUniform1i(paletteLocation,1);
     glUniform1i(paletteBaseLocation,paletteBase);
     const float scales[2]{Pose::RotationScale(),Pose::BodyScale()};
     if(!uniformsReady || memcmp(lastScales,scales,sizeof(scales))) {
-        glUniform2f(scalesLocation,scales[0],scales[1]);std::copy(scales,scales+2,lastScales);
+        glUniform2f(scalesLocation,scales[0],scales[1]);memcpy(lastScales, scales, 2 * sizeof(*scales));
     }
     SetVector(originLocation,Pose::Origin(),lastOrigin);SetVector(directionLocation,Pose::Direction(),lastDirection);
     SetVector(coefficientsLocation,Pose::Coefficients(),lastCoefficients);SetVector(bodyLightLocation,bodyLight,lastBodyLight);
     if(lastLight!=int(gpuLight)) { glUniform1i(lightLocation,gpuLight?1:0);lastLight=int(gpuLight); }
     if(!uniformsReady || memcmp(lastOffset,offset,sizeof(lastOffset))) {
-        glUniform2f(offsetLocation,offset[0],offset[1]);std::copy(offset,offset+2,lastOffset);
+        glUniform2f(offsetLocation,offset[0],offset[1]);memcpy(lastOffset, offset, 2 * sizeof(*offset));
     }
     uniformsReady=true;
 }
@@ -3302,14 +3302,14 @@ bool Draw(const void* model,const void* key,unsigned elements,const BufferedDraw
         const int bone=BoneOf(m.vertices,VertexStride,positions[i]);
         if(bone<0 || size_t(bone)*12>=palette.size()) return false;
         const float* xyz=XyzOf(m.vertices,VertexStride,positions[i]);
-        auto& v=vertices[i];v.attributes=attributes[i];std::copy(xyz,xyz+3,v.attributes.position);v.bone=float(bone);
-        std::fill(v.normal,v.normal+4,0.f);
+        auto& v=vertices[i];v.attributes=attributes[i];memcpy(v.attributes.position, xyz, 3 * sizeof(*xyz));v.bone=float(bone);
+        for (int _fi = 0; _fi < 4; ++_fi) v.normal[_fi] = 0.f;;
         if(lit) {
             if(normals[i]<0 || normals[i]>=m.normalCount) return false;
             const int normalBone=BoneOf(m.normals,NormalStride,normals[i]);
             if(normalBone<0 || size_t(normalBone)*12>=palette.size()) return false;
             const float* n=XyzOf(m.normals,NormalStride,normals[i]);
-            std::copy(n,n+3,v.normal);v.normal[3]=float(normalBone);
+            memcpy(v.normal, n, 3 * sizeof(*n));v.normal[3]=float(normalBone);
             for(int k=0;k<3;++k) if(colors[normals[i]*3+k]!=m.lighting[normals[i]]*bodyLight[k]) gpuLight=false;
         }
     }
