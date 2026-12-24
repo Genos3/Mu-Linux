@@ -64,7 +64,7 @@ void RenderBlendMatrix(const float *a, const float *b, float t, float *out) {
     if (dot<0) { for (float &value:current.q) value=-value; dot=-dot; }
     float wa=1-t,wb=t;
     if (dot<.9995f) {
-        const float theta=std::acos(dot), sine=sin(theta);
+        const float theta=acos(dot), sine=sin(theta);
         wa=sin((1-t)*theta)/sine; wb=sin(t*theta)/sine;
     }
     float q[4],norm=0;

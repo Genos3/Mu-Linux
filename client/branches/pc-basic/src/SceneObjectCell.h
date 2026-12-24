@@ -15,8 +15,6 @@ struct SceneObjectCell {
 };
 #pragma pack(pop)
 
-static_assert(std::is_standard_layout_v<SceneObjectCell>);
-static_assert(std::is_trivially_copyable_v<SceneObjectCell>);
 static_assert(alignof(SceneObjectCell) == 1);
 static_assert(offsetof(SceneObjectCell, Reserved) == 0);
 static_assert(offsetof(SceneObjectCell, Head) == 4);

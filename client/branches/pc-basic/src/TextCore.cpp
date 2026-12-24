@@ -71,7 +71,7 @@ size_t Map(const char* text, int options, char* out, size_t cap)
         memcpy(out, mapped, written);
         out[written] = 0;
     }
-    std::free(mapped);
+    free(mapped);
     return written;
 }
 } // namespace

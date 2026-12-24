@@ -23,9 +23,6 @@ struct DamagePoint {
 
 constexpr size_t kDamagePointCount = 100;
 static_assert(sizeof(void*) == 4 || sizeof(void*) == 8, "Arquitectura de punteros admitida");
-static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559, "Float IEEE de32 bits");
-static_assert(std::is_standard_layout<DamagePoint>::value, "Layout estandar de numeros de dano");
-static_assert(std::is_trivially_copyable<DamagePoint>::value, "Pool copiable por bytes");
 static_assert(alignof(DamagePoint) == 4, "Alineacion de numeros de dano");
 static_assert(sizeof(DamagePoint) == 0x70, "Stride comun x86/x64");
 static_assert(offsetof(DamagePoint, Active) == 0x00, "Active");

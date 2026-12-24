@@ -443,7 +443,7 @@ int SDLFont::Measure(const uint32_t* text, size_t count)
     if (!text) return width;
     for (size_t i = 0; i < count; ++i) {
         const int advance = Glyph(text[i]).advance;
-        if (advance > std::numeric_limits<int>::max() - width) return std::numeric_limits<int>::max();
+        if (advance > INT_MAX - width) return INT_MAX;
         width += advance;
     }
     return width;

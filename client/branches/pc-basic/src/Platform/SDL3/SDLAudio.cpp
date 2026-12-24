@@ -1,30 +1,29 @@
 #include "IAudio.h"
 #include "IFileSystem.h"
 #include <miniaudio.h>
-#include <array>
-#include <vector>
 #include <cmath>
 #include <cstring>
-#include <limits>
+#include <cstdlib>
 
 namespace Platform {
 namespace {
 constexpr int kSlots = 420;
 constexpr int32_t kFailure = static_cast<int32_t>(0x80004005u);
 struct Buffer {
-    std::vector<unsigned char> bytes;
+    unsigned char* bytes = nullptr;
+    size_t byteCount = 0;
     ma_decoder decoder{};
     ma_sound sound{};
     bool decoded = false;
     bool ready = false;
 };
 // Sólo PCM WAV, como CWaveFile_Open (0x00404E90); DS3D requiere mono.
-bool IsPCM(const std::vector<unsigned char>& bytes, bool spatial) {
-    if (bytes.size() < 12 || memcmp(bytes.data(), "RIFF", 4) || memcmp(bytes.data()+8, "WAVE", 4)) return false;
-    for (size_t offset = 12; offset + 8 <= bytes.size();) {
-        const auto* p = bytes.data()+offset;
+bool IsPCM(const unsigned char* bytes, size_t size, bool spatial) {
+    if (size < 12 || memcmp(bytes, "RIFF", 4) || memcmp(bytes+8, "WAVE", 4)) return false;
+    for (size_t offset = 12; offset + 8 <= size;) {
+        const unsigned char* p = bytes+offset;
         const uint32_t length = uint32_t(p[4]) | (uint32_t(p[5])<<8) | (uint32_t(p[6])<<16) | (uint32_t(p[7])<<24);
-        if (length > bytes.size()-offset-8) return false;
+        if (length > size-offset-8) return false;
         if (!memcmp(p,"fmt ",4)) {
             if (length < 16) return false;
             const unsigned format = p[8] | unsigned(p[9])<<8;
@@ -39,7 +38,7 @@ bool IsPCM(const std::vector<unsigned char>& bytes, bool spatial) {
 class SDLAudio final : public IAudio {
     ma_engine engine{};
     bool initialized = false;
-    std::array<Buffer, kSlots> buffers{};
+    Buffer buffers[kSlots] = {};
 public:
     int32_t Initialize(void*) override {
         if (initialized) return 0;
@@ -60,13 +59,14 @@ public:
         if (fseek(file, 0, SEEK_END) != 0) { fclose(file); return kFailure; }
         const long size = ftell(file);
         if (size <= 0 || fseek(file, 0, SEEK_SET) != 0) { fclose(file); return kFailure; }
-        try { buffer.bytes.resize(static_cast<size_t>(size)); }
-        catch (...) { fclose(file); return kFailure; }
-        const bool read = fread(buffer.bytes.data(), 1, buffer.bytes.size(), file) == buffer.bytes.size();
+        buffer.bytes = (unsigned char*)malloc((size_t)size);
+        if (!buffer.bytes) { fclose(file); return kFailure; }
+        buffer.byteCount = (size_t)size;
+        const bool read = fread(buffer.bytes, 1, buffer.byteCount, file) == buffer.byteCount;
         fclose(file);
-        if (!read || !IsPCM(buffer.bytes, spatial)) { ReleaseBuffer(slot); return kFailure; }
+        if (!read || !IsPCM(buffer.bytes, buffer.byteCount, spatial)) { ReleaseBuffer(slot); return kFailure; }
         auto config = ma_decoder_config_init(ma_format_f32, 0, 0);
-        if (ma_decoder_init_memory(buffer.bytes.data(), buffer.bytes.size(), &config, &buffer.decoder) != MA_SUCCESS) {
+        if (ma_decoder_init_memory(buffer.bytes, buffer.byteCount, &config, &buffer.decoder) != MA_SUCCESS) {
             ReleaseBuffer(slot); return kFailure;
         }
         buffer.decoded = true;
@@ -106,13 +106,13 @@ public:
         auto& buffer = buffers[slot];
         if (buffer.ready) { ma_sound_uninit(&buffer.sound); buffer.ready = false; }
         if (buffer.decoded) { ma_decoder_uninit(&buffer.decoder); buffer.decoded = false; }
-        std::vector<unsigned char>().swap(buffer.bytes);
+        free(buffer.bytes); buffer.bytes = nullptr; buffer.byteCount = 0;
         return 0;
     }
     void SetVolume(int slot, int channel, int32_t hundredthsDb) override {
         if (slot < 0 || slot >= kSlots || channel != 0 || !buffers[slot].ready) return;
         if (hundredthsDb < -10000 || hundredthsDb > 0) return;
-        const float gain = hundredthsDb == -10000 ? 0.0f : std::pow(10.0f, hundredthsDb / 2000.0f);
+        const float gain = hundredthsDb == -10000 ? 0.0f : pow(10.0f, hundredthsDb / 2000.0f);
         ma_sound_set_volume(&buffers[slot].sound, gain);
     }
     void SetPosition(int slot, int channel, float x, float y, float z) override {

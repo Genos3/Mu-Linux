@@ -136,7 +136,7 @@ public:
             char text[32]{};
             GetFileSystem().ReadIniString(section, key, "", text, sizeof(text), iniPath);
             char* end = nullptr;
-            const long value = std::strtol(text, &end, 10);
+            const long value = strtol(text, &end, 10);
             return end != text && *end == 0 && value >= 0 && value <= maximum ? static_cast<unsigned int>(value) : fallback;
         };
         settings.sound = read("Sound", "EnableSound", settings.sound, 1);

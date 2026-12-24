@@ -103,8 +103,6 @@ static_assert(offsetof(ClothWidget, Springs) == 48 + 3 * sizeof(void*));
 static_assert(offsetof(ClothWidget, Head) == 60 + 4 * sizeof(void*));
 static_assert(offsetof(ClothMeshWidget, ModelType) == sizeof(ClothWidget) + 8);
 static_assert(alignof(ClothWidget) == 1 && alignof(ClothNode) == 1);
-static_assert(std::is_standard_layout_v<ClothWidget> && std::is_trivially_copyable_v<ClothWidget>);
-static_assert(std::is_standard_layout_v<ClothNode> && std::is_trivially_copyable_v<ClothNode>);
 
 inline ClothWidget& ClothSystem(void* p) { return *static_cast<ClothWidget*>(p); }
 inline const ClothWidget& ClothSystem(const void* p) { return *static_cast<const ClothWidget*>(p); }

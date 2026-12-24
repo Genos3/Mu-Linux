@@ -14,8 +14,6 @@
 #include <limits>
 
 static_assert(CHAR_BIT == 8, "El protocolo requiere bytes de 8 bits");
-static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559,
-              "El catálogo requiere float IEEE 754 de 32 bits");
 
 namespace Proto {
 

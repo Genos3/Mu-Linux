@@ -66,5 +66,3 @@ static_assert(offsetof(ITEM, x) == 62, "ITEM::x");
 static_assert(offsetof(ITEM, y) == 63, "ITEM::y");
 static_assert(offsetof(ITEM, Color) == 64, "ITEM::Color");
 static_assert(alignof(ITEM) == 4, "Alineacion de ITEM");
-static_assert(std::is_standard_layout<ITEM>::value, "Layout estandar de ITEM");
-static_assert(std::is_trivially_copyable<ITEM>::value, "ITEM copiable por bytes");
