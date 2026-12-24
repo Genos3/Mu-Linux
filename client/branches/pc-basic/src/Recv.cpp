@@ -6307,11 +6307,12 @@ void NetRecv_1F(BYTE* Msg, int Size, BYTE hdr, BYTE sub, bool bEncrypted)
         // el storage de GlobalText mientras se portea el subsistema de texto.
         // El nombre compuesto entra entero en EntityName (antes se cortaba en
         // los 25 bytes de CHARACTER::ID).
-        const std::string oldName = EntityName::Get(summon);
+        const char* oldName = EntityName::Get(summon);
         char owner[NetText::CharacterNameSize + 1] = {};
         NetText::FromServer(owner, sizeof(owner), e + 11, NAME);
-        const std::string label = std::string(owner) + "'s " + oldName;
-        EntityName::Set(summon, label.c_str());
+        char label[128];
+        snprintf(label, sizeof(label), "%s's %s", owner, oldName ? oldName : "");
+        EntityName::Set(summon, label);
         AsCharacter(summon)->Object.Live = 1;
         ApplyPersistentSkillEffect97k(summon, viewSkillState, 1);
 

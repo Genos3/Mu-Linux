@@ -799,10 +799,10 @@ void Input_OnEvent(const Platform::InputEvent& event)
             // DESVIACION (Fase 4): Ctrl+V pega el portapapeles carácter por
             // carácter, con los mismos filtros y topes que el tipeo.
             if (event.character == 0x16) {
-                const std::string clip = Platform::GetInput().ClipboardText();
-                for (size_t at = 0; at < clip.size();) {
+                const char* clip = Platform::GetInput().ClipboardText();
+                for (size_t at = 0; clip[at];) {
                     char32_t code = 0;
-                    const size_t used = TextEngine::Decode(clip.c_str(), at, code);
+                    const size_t used = TextEngine::Decode(clip, at, code);
                     at += used ? used : 1;
                     if (code == '\r' || code == '\n' || code == '\t') break;
                     if (!Input_AppendCharacter(slot, (uint32_t)code)) break;

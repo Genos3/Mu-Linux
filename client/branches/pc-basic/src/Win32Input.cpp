@@ -30,15 +30,16 @@ public:
         SetRect(&form.rcArea, 0, 0, width, height);
         SendMessageW(ImmGetDefaultIMEWnd(GetWin32Window().GetHwnd()), WM_IME_CONTROL, IMC_SETCOMPOSITIONWINDOW, (LPARAM)&form);
     }
-    std::string ClipboardText() override {
-        std::string result;
+    const char* ClipboardText() override {
+        static char result[1024];
+        result[0] = 0;
         if (!OpenClipboard(GetWin32Window().GetHwnd())) return result;
         if (HANDLE data = GetClipboardData(CF_UNICODETEXT)) {
             if (const wchar_t* text = static_cast<const wchar_t*>(GlobalLock(data))) {
                 const int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
                 if (size > 1) {
-                    result.resize((size_t)size - 1);
-                    WideCharToMultiByte(CP_UTF8, 0, text, -1, &result[0], size, nullptr, nullptr);
+                    if (size > (int)sizeof(result)) size = (int)sizeof(result);
+                    WideCharToMultiByte(CP_UTF8, 0, text, -1, result, size, nullptr, nullptr);
                 }
                 GlobalUnlock(data);
             }

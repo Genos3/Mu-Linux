@@ -153,10 +153,14 @@ public:
         SDL_Rect area{x, y, width > x ? width - x : 1, 1};
         SDL_SetTextInputArea(SDLWindow(), &area, 0);
     }
-    std::string ClipboardText() override {
-        std::string result;
-        if (char* text = SDL_GetClipboardText()) { result = text; SDL_free(text); }
-        return result;
+    const char* ClipboardText() override {
+        static char buf[1024];
+        buf[0] = 0;
+        if (char* text = SDL_GetClipboardText()) {
+            snprintf(buf, sizeof(buf), "%s", text);
+            SDL_free(text);
+        }
+        return buf;
     }
 };
 }

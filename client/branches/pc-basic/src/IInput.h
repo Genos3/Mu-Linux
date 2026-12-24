@@ -15,7 +15,7 @@ public:
     virtual ImeState ReadImeState(bool clearActive = false) = 0;
     virtual void PositionIme(int x, int y, int width, int height) = 0;
     // Texto del portapapeles en UTF-8 (vacío si no hay texto). Lo usa Ctrl+V.
-    virtual std::string ClipboardText() = 0;
+    virtual const char* ClipboardText() = 0;
 };
 IInput& GetInput();
 } // namespace Platform
