@@ -3,9 +3,7 @@
 #include "ResourceLimits.h"
 #include "ModelTypes.h"
 #include <cstring>
-#include <limits>
-#include <new>
-#include <stdexcept>
+#include <cstdio>
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -19,7 +17,7 @@ class Table {
     size_t stride,count=0,committed=0,reserved=0,page=0;
     // Los índices BMD/OBJECT son short con signo; preservar su ABI. No hay
     // cupos arbitrarios adicionales (antes 512 modelos /1024 texturas).
-    static constexpr size_t addressable=size_t((std::numeric_limits<short>::max)())+1;
+    static constexpr size_t addressable=size_t(SHRT_MAX)+1;
     size_t Align(size_t value) const { return (value+page-1)/page*page; }
 public:
     explicit Table(size_t slotStride):stride(slotStride) {
@@ -35,7 +33,7 @@ public:
         data=(char*)mmap(nullptr,reserved,PROT_NONE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
         if(data==MAP_FAILED) data=nullptr;
 #endif
-        if(!data) throw std::bad_alloc();
+        if(!data) { fprintf(stderr, "ResourceTables: VirtualAlloc failed\n"); abort(); }
     }
     ~Table() {
 #ifdef _WIN32
@@ -45,16 +43,16 @@ public:
 #endif
     }
     void Ensure(size_t requested) {
-        if(requested>addressable) throw std::length_error("Indice de recurso no representable en BMD/OBJECT (short)");
+        if(requested>addressable) { fprintf(stderr, "ResourceTables: index out of range\n"); abort(); }
         if(requested<=count) return;
         size_t next=count?count*2:requested;
         if(next<requested) next=requested;if(next>addressable) next=addressable;
         const size_t bytes=Align(next*stride);
         if(bytes>committed) {
 #ifdef _WIN32
-            if(!VirtualAlloc(data+committed,bytes-committed,MEM_COMMIT,PAGE_READWRITE)) throw std::bad_alloc();
+            if(!VirtualAlloc(data+committed,bytes-committed,MEM_COMMIT,PAGE_READWRITE)) { fprintf(stderr, "ResourceTables: commit failed\n"); abort(); }
 #else
-            if(mprotect(data+committed,bytes-committed,PROT_READ|PROT_WRITE)) throw std::bad_alloc();
+            if(mprotect(data+committed,bytes-committed,PROT_READ|PROT_WRITE)) { fprintf(stderr, "ResourceTables: mprotect failed\n"); abort(); }
 #endif
             committed=bytes;
         }
