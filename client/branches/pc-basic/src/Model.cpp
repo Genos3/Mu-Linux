@@ -7,9 +7,6 @@
 #include "Texture.h"
 #include "globals.h"
 #include "functions.h"
-#include <vector>
-#include <string>
-#include <sstream>
 #include <cstdio>
 #include <cstring>
 #include "ResourceTables.h"
@@ -35,19 +32,22 @@ extern "C" void DbgLogPublic(const char* msg);
 
 namespace pc_m0_1 {
 constexpr int   kChannels = 32;
+constexpr int   kMaxEmotes = 256;
+constexpr int   kMaxBones = 256;
 constexpr float kDefaultPlaySpeed = 0.32f;
 
 struct Emote {
-    std::string name;
-    std::string sound;                      // candidatos separados por '|'
-    bool        loop = false;
-    int         loopOverride = -1;                  // -1 = el del sidecar; 0/1 = forzado en esta sesion
-    float       speed = kDefaultPlaySpeed;
-    int         frames = 0;
-    std::vector<ModelAnimationKeys> keys;   // uno por hueso (vacio en los dummy)
+    char name[64];
+    char sound[256];                        // candidatos separados por '|'
+    bool        loop;
+    int         loopOverride;               // -1 = el del sidecar; 0/1 = forzado en esta sesion
+    float       speed;
+    int         frames;
+    ModelAnimationKeys* keys;               // uno por hueso (vacio en los dummy)
 };
 
-std::vector<Emote> s_emotes;
+static Emote s_emotes[kMaxEmotes];
+static int s_emoteCount = 0;
 int  s_first = -1;                  // primer canal (indice de accion del modelo)
 int  s_channelEmote[kChannels];     // emote enlazado a cada canal (-1 = ninguno)
 unsigned s_channelStamp[kChannels]; // ultimo uso, para elegir a quien desalojar
@@ -90,12 +90,12 @@ bool ChannelInUse(int channel)
 using namespace pc_m0_1;
 
 int CustomAnim_FirstAction() { return s_first; }
-int CustomAnim_Count()       { return (int)s_emotes.size(); }
-const char* CustomAnim_Name(int n) { return (n >= 0 && n < (int)s_emotes.size()) ? s_emotes[n].name.c_str() : ""; }
+int CustomAnim_Count()       { return s_emoteCount; }
+const char* CustomAnim_Name(int n) { return (n >= 0 && n < s_emoteCount) ? s_emotes[n].name : ""; }
 
 int CustomAnim_Acquire(int emote)
 {
-    if (s_first < 0 || emote < 0 || emote >= (int)s_emotes.size()) return -1;
+    if (s_first < 0 || emote < 0 || emote >= s_emoteCount) return -1;
     ++s_clock;
     int victim = -1;
     for (int c = 0; c < kChannels; ++c)
@@ -118,22 +118,22 @@ int CustomAnim_EmoteOfAction(int action)
     const int c = action - s_first;
     return (s_first >= 0 && c >= 0 && c < kChannels) ? s_channelEmote[c] : -1;
 }
-const char* CustomAnim_Sound(int emote) { return (emote >= 0 && emote < (int)s_emotes.size()) ? s_emotes[emote].sound.c_str() : ""; }
+const char* CustomAnim_Sound(int emote) { return (emote >= 0 && emote < s_emoteCount) ? s_emotes[emote].sound : ""; }
 float CustomAnim_Duration(int emote)
 {
-    if (emote < 0 || emote >= (int)s_emotes.size()) return 0.0f;
+    if (emote < 0 || emote >= s_emoteCount) return 0.0f;
     const Emote& e = s_emotes[emote];
     return e.speed > 0.0f ? (e.frames - 1) / (e.speed * 25.0f) : 0.0f;
 }
 bool CustomAnim_IsLoop(int emote)
 {
-    if (emote < 0 || emote >= (int)s_emotes.size()) return false;
+    if (emote < 0 || emote >= s_emoteCount) return false;
     const Emote& e = s_emotes[emote];
     return e.loopOverride >= 0 ? e.loopOverride != 0 : e.loop;
 }
 void CustomAnim_SetLoopOverride(int emote, int value)
 {
-    if (emote >= 0 && emote < (int)s_emotes.size()) s_emotes[emote].loopOverride = value;
+    if (emote >= 0 && emote < s_emoteCount) s_emotes[emote].loopOverride = value;
 }
 
 bool CustomAnim_EndsOnFinish(int action)
@@ -146,7 +146,7 @@ bool CustomAnim_EndsOnFinish(int action)
 
 int CustomAnim_AppendToPlayer()
 {
-    if (!s_emotes.empty()) return (int)s_emotes.size();  // ya cargados
+    if (s_emoteCount > 0) return s_emoteCount;  // ya cargados
     BMD* model = PlayerModel();
     if (!model || !model->Actions || !model->Bones || model->NumBones <= 0) {
         DbgLogPublic("CustomAnim: el modelo del jugador no esta cargado");
@@ -157,41 +157,45 @@ int CustomAnim_AppendToPlayer()
     FILE* f = crt_fopen("Data\\Player\\CustomAnim.bmd", "rb");
     if (!f) { DbgLogPublic("CustomAnim: no se pudo abrir Data/Player/CustomAnim.bmd"); return 0; }
     fseek(f, 0, SEEK_END); const long size = ftell(f); fseek(f, 0, SEEK_SET);
-    std::vector<unsigned char> buf(size > 0 ? size : 0);
-    if (size < (long)sizeof(BmdFile::Header) ||
-        fread(buf.data(), 1, buf.size(), f) != buf.size()) { fclose(f); return 0; }
+    unsigned char* buf = (unsigned char*)operator_new(size > 0 ? size : 0);
+    if (!buf || size < (long)sizeof(BmdFile::Header) ||
+        fread(buf, 1, (size_t)size, f) != (size_t)size) { operator_delete(buf); fclose(f); return 0; }
     fclose(f);
 
     BmdFile::Header h;
-    memcpy(&h, buf.data(), sizeof(h));
+    memcpy(&h, buf, sizeof(h));
     if (memcmp(h.Signature, "BMD", 3) != 0 || h.Version != 0x0A ||
         h.MeshCount != 0 || h.BoneCount != model->NumBones || h.ActionCount <= 0) {
         DbgLogPublic("CustomAnim: cabecera incompatible, se ignora");
-        return 0;
+        operator_delete(buf); return 0;
     }
     const int oldN = model->NumActions, addN = h.ActionCount, newN = oldN + kChannels;
-    if (newN > 255) { DbgLogPublic("CustomAnim: no entran los canales en 8 bits, se ignora"); return 0; }
+    if (newN > 255 || addN > kMaxEmotes || model->NumBones > kMaxBones) { DbgLogPublic("CustomAnim: fuera de rango, se ignora"); operator_delete(buf); return 0; }
 
     // Cabeceras de cada animacion (sin LockPositions: los emotes no lo usan).
     size_t cur = sizeof(h);
-    std::vector<Emote> emotes(addN);
+    static Emote emotes[kMaxEmotes];
+    memset(emotes, 0, sizeof(emotes));
     for (int a = 0; a < addN; ++a) {
-        if (cur + sizeof(BmdFile::ActionHeader) > buf.size()) return 0;
+        if (cur + sizeof(BmdFile::ActionHeader) > (size_t)size) { operator_delete(buf); return 0; }
         BmdFile::ActionHeader ah; memcpy(&ah, &buf[cur], sizeof(ah)); cur += sizeof(ah);
-        if (ah.FrameCount <= 0 || ah.FrameCount > 1000 || ah.LockPositions) return 0;
+        if (ah.FrameCount <= 0 || ah.FrameCount > 1000 || ah.LockPositions) { operator_delete(buf); return 0; }
         emotes[a].frames = ah.FrameCount;
-        emotes[a].keys.assign(model->NumBones, ModelAnimationKeys{});
+        emotes[a].speed = kDefaultPlaySpeed;
+        emotes[a].loopOverride = -1;
+        emotes[a].keys = (ModelAnimationKeys*)operator_new((size_t)model->NumBones * sizeof(ModelAnimationKeys));
+        memset(emotes[a].keys, 0, (size_t)model->NumBones * sizeof(ModelAnimationKeys));
     }
 
     // Claves por hueso, en el orden del archivo.
     auto* bones = reinterpret_cast<ModelAnimationBone*>(model->Bones);
     for (int b = 0; b < model->NumBones; ++b) {
-        if (cur >= buf.size()) return 0;
+        if (cur >= (size_t)size) { operator_delete(buf); return 0; }
         const unsigned char dummy = buf[cur++];
         if (dummy != bones[b].Dummy) { DbgLogPublic("CustomAnim: huesos dummy distintos"); return 0; }
         if (dummy) continue;
         BmdFile::BoneHeader bh;
-        if (cur + sizeof(bh) > buf.size()) return 0;
+        if (cur + sizeof(bh) > (size_t)size) { operator_delete(buf); return 0; }
         memcpy(&bh, &buf[cur], sizeof(bh)); cur += sizeof(bh);
         if (strncmp(bh.Name, bones[b].Name, sizeof(bh.Name)) != 0 || bh.Parent != bones[b].Parent) {
             DbgLogPublic("CustomAnim: huesos distintos a player.bmd, se ignora"); return 0;
@@ -199,7 +203,7 @@ int CustomAnim_AppendToPlayer()
         for (int a = 0; a < addN; ++a) {
             const int frames = emotes[a].frames;
             const size_t bytes = (size_t)frames * BmdFile::VectorBytes;
-            if (cur + 2 * bytes > buf.size()) return 0;
+            if (cur + 2 * bytes > (size_t)size) { operator_delete(buf); return 0; }
             ModelAnimationKeys& e = emotes[a].keys[b];
             e.Positions   = static_cast<float*>(operator_new(bytes));
             e.EulerAngles = static_cast<float*>(operator_new(bytes));
@@ -216,18 +220,20 @@ int CustomAnim_AppendToPlayer()
         char hdTxt[300];
         FILE* tf = crt_fopen("Data\\Player\\CustomAnim.txt", "rb");
         if (tf) {
-            std::string content; char tmp[512]; size_t got;
-            while ((got = fread(tmp, 1, sizeof(tmp), tf)) > 0) content.append(tmp, got);
-            fclose(tf);
-            std::istringstream in(content); std::string line; int a = 0;
-            while (a < addN && std::getline(in, line)) {
-                std::istringstream ls(line); std::string name, snd; int loop = 0; float spd = kDefaultPlaySpeed;
-                if (!(ls >> name >> loop >> spd)) continue;
-                if (ls >> snd && snd != "-") emotes[a].sound = snd;
-                emotes[a].name = name; emotes[a].loop = loop != 0;
+            char line[512]; int a = 0;
+            while (a < addN && fgets(line, sizeof(line), tf)) {
+                char name[64], snd[256]; int loop = 0; float spd = kDefaultPlaySpeed;
+                int fields = sscanf(line, "%63s %d %f %255s", name, &loop, &spd, snd);
+                if (fields < 3) continue;
+                snprintf(emotes[a].name, sizeof(emotes[a].name), "%s", name);
+                emotes[a].sound[0] = 0;
+                if (fields >= 4 && strcmp(snd, "-") != 0)
+                    snprintf(emotes[a].sound, sizeof(emotes[a].sound), "%s", snd);
+                emotes[a].loop = loop != 0;
                 if (spd > 0.0f && spd < 10.0f) emotes[a].speed = spd;
                 ++a;
             }
+            fclose(tf);
         }
     }
 
@@ -245,7 +251,9 @@ int CustomAnim_AppendToPlayer()
     model->Actions = newActions;
     model->NumActions = (short)newN;
 
-    s_emotes.swap(emotes);
+    memcpy(s_emotes, emotes, sizeof(emotes));
+    s_emoteCount = addN;
+    operator_delete(buf);
     s_first = oldN;
     for (int c = 0; c < kChannels; ++c) { s_channelEmote[c] = -1; s_channelStamp[c] = 0; }
     for (int c = 0; c < kChannels; ++c) Bind(c, 0);   // datos validos desde el arranque

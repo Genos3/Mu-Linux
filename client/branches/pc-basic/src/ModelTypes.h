@@ -1,7 +1,6 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
-#include <type_traits>
 
 // IDA: BMD, 0xBC bytes; array Models (ModelsBase), un modelo por tipo.
 //
@@ -39,9 +38,6 @@ struct ModelAnimationAction {
 };
 static_assert(sizeof(ModelAnimationKeys) == 3 * sizeof(void*));
 static_assert(alignof(ModelAnimationKeys) == 1 && alignof(ModelAnimationBone) == 1 && alignof(ModelAnimationAction) == 1);
-static_assert(std::is_standard_layout_v<ModelAnimationKeys> && std::is_trivially_copyable_v<ModelAnimationKeys>);
-static_assert(std::is_standard_layout_v<ModelAnimationBone> && std::is_trivially_copyable_v<ModelAnimationBone>);
-static_assert(std::is_standard_layout_v<ModelAnimationAction> && std::is_trivially_copyable_v<ModelAnimationAction>);
 static_assert(offsetof(ModelAnimationKeys, EulerAngles) == sizeof(void*));
 static_assert(offsetof(ModelAnimationKeys, Quaternions) == 2 * sizeof(void*));
 static_assert(sizeof(ModelAnimationBone) == 136 + sizeof(void*));
@@ -69,8 +65,6 @@ struct ModelRuntimeTriangle {
 static_assert(sizeof(ModelRuntimeVertex) == 16 && offsetof(ModelRuntimeVertex, Position) == 4);
 static_assert(sizeof(ModelRuntimeTriangle) == 36);
 static_assert(alignof(ModelRuntimeVertex) == 1 && alignof(ModelRuntimeTriangle) == 1);
-static_assert(std::is_standard_layout_v<ModelRuntimeVertex> && std::is_trivially_copyable_v<ModelRuntimeVertex>);
-static_assert(std::is_standard_layout_v<ModelRuntimeTriangle> && std::is_trivially_copyable_v<ModelRuntimeTriangle>);
 static_assert(offsetof(ModelRuntimeTriangle, VertexIndex) == 2);
 static_assert(offsetof(ModelRuntimeTriangle, Adjacent) == 26);
 static_assert(offsetof(ModelAnimationBone, BoundingBoxEnabled) == 36 + sizeof(void*));
@@ -128,7 +122,6 @@ constexpr size_t ModelNativeOffset(size_t off) {
 static_assert(sizeof(void*) == 4 || sizeof(void*) == 8);
 static_assert(sizeof(short) == 2 && sizeof(int) == 4 && sizeof(float) == 4);
 static_assert(sizeof(BMD) == 0xBC + 6 * (sizeof(void*) - 4), "BMD");
-static_assert(alignof(BMD) == 1 && std::is_standard_layout_v<BMD> && std::is_trivially_copyable_v<BMD>);
 MU_ASSERT_FIELD(BMD, Version, 0x20);
 MU_ASSERT_FIELD(BMD, NumBones, 0x22);
 MU_ASSERT_FIELD(BMD, NumMeshs, 0x24);
