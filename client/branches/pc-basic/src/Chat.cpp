@@ -1411,11 +1411,18 @@ static bool AnyGlobal(char* text, int first, int last)
     return false;
 }
 
-static bool AnyOf(char* text, std::initializer_list<char*> words)
+static bool AnyOf(char* text, ...)
 {
-    for (char* w : words)
-        if (FindTextA(text, w, false)) return true;
-    return false;
+    va_list args;
+    va_start(args, text);
+    bool found = false;
+    for (;;) {
+        const char* w = va_arg(args, const char*);
+        if (!w) break;
+        if (FindTextA(text, (char*)w, false)) { found = true; break; }
+    }
+    va_end(args);
+    return found;
 }
 
 static void Gesture(int action, BYTE actionType)
@@ -1529,17 +1536,17 @@ void __cdecl CheckChatText(char* text)
     if (AnyGlobal(text, 287, 291)) { Gesture(103, 114); return; }
     if (AnyGlobal(text, 292, 295)) { Gesture(101, 115); return; }
     if (AnyGlobal(text, 296, 302)) { Gesture(105, 116); return; }
-    if (AnyOf(text, { s_Semicolon }) || AnyGlobal(text, 303, 305)) {
+    if (AnyOf(text, s_Semicolon, nullptr) || AnyGlobal(text, 303, 305)) {
         Gesture(109, 119); return;
     }
-    if (AnyOf(text, { s_Kr_TT1, s_Kr_TT2, s_TT }) || AnyGlobal(text, 306, 309)) {
+    if (AnyOf(text, s_Kr_TT1, s_Kr_TT2, s_TT, nullptr) || AnyGlobal(text, 306, 309)) {
         Gesture(107, 117); return;
     }
-    if (AnyOf(text, { s_Kr_Dot1, s_Kr_Dot2, s_Kr_Dot3, s_DashDot, s_DashUnd }) ||
+    if (AnyOf(text, s_Kr_Dot1, s_Kr_Dot2, s_Kr_Dot3, s_DashDot, s_DashUnd, nullptr) ||
         AnyGlobal(text, 310, 311)) {
         Gesture(111, 120); return;
     }
-    if (AnyOf(text, { s_Caret, s_CaretDot, s_CaretUnd }) || AnyGlobal(text, 312, 316)) {
+    if (AnyOf(text, s_Caret, s_CaretDot, s_CaretUnd, nullptr) || AnyGlobal(text, 312, 316)) {
         Gesture(115, 122); return;
     }
     if (AnyGlobal(text, 317, 321)) { Gesture(99, 118); return; }
@@ -1549,7 +1556,7 @@ void __cdecl CheckChatText(char* text)
     if (AnyGlobal(text, 335, 338)) { Gesture(121, 125); return; }
 
     if (AnyGlobal(text, 339, 341)) { Gesture(123, 126); return; }
-    if (AnyGlobal(text, 342, 343) || AnyOf(text, { s_Kr_Slash, s_Kr_Caret })) {
+    if (AnyGlobal(text, 342, 343) || AnyOf(text, s_Kr_Slash, s_Kr_Caret, nullptr)) {
         Gesture(124, 127); return;
     }
     if (AnyGlobal(text, 344, 347)) { Gesture(128, 128); return; }
@@ -1562,11 +1569,11 @@ void __cdecl CheckChatText(char* text)
     // barra, igual que el resto de los gestos. Codigos de red 132..136.
     static char w_hustle[] = "Hustle", w_dance[] = "Dance", w_comeon[] = "Come on",
                 w_great[] = "Great", w_look[] = "Look around";
-    if (AnyOf(text, { w_hustle }))                        { Gesture(68, 132); return; }
-    if (AnyGlobal(text, 291, 291) || AnyOf(text, { w_comeon })) { Gesture(69, 133); return; }
-    if (AnyGlobal(text, 348, 348) || AnyOf(text, { w_look })) { Gesture(70, 134); return; }
-    if (AnyGlobal(text, 317, 317) || AnyOf(text, { w_great })) { Gesture(71, 135); return; }
-    if (AnyOf(text, { w_dance }))                         { Gesture(73, 136); return; }
+    if (AnyOf(text, w_hustle, nullptr))                        { Gesture(68, 132); return; }
+    if (AnyGlobal(text, 291, 291) || AnyOf(text, w_comeon, nullptr)) { Gesture(69, 133); return; }
+    if (AnyGlobal(text, 348, 348) || AnyOf(text, w_look, nullptr)) { Gesture(70, 134); return; }
+    if (AnyGlobal(text, 317, 317) || AnyOf(text, w_great, nullptr)) { Gesture(71, 135); return; }
+    if (AnyOf(text, w_dance, nullptr))                         { Gesture(73, 136); return; }
 }
 
 // Chat_InputTick.cpp — Chat_InputTick @ 0x004b14f0
@@ -2477,19 +2484,18 @@ void __cdecl Chat_InputTick(void)
 
 namespace {
 constexpr int kMaxEntries = 5;
-std::string s_entries[kMaxEntries];   // [0] = la más reciente
+char s_entries[kMaxEntries][256];   // [0] = la más reciente
 int s_count = 0;
 int s_browse = -1;                    // -1 = editando el texto propio
-std::string s_draft;
+char s_draft[256];
 
 // Campo 0 del input del chat (InputText[0] / InputLength[0]).
 char* MessageField() { return InputTextBuffers[0]; }
-void SetMessageField(const std::string& text)
+void SetMessageField(const char* text)
 {
     char* field = MessageField();
     memset(field, 0, sizeof(InputTextBuffers[0]));
-    const size_t length = text.size() < sizeof(InputTextBuffers[0]) - 1 ? text.size() : sizeof(InputTextBuffers[0]) - 1;
-    memcpy(field, text.data(), length);
+    const size_t length = TextEngine::CopyTruncated(field, sizeof(InputTextBuffers[0]), text ? text : "");
     reinterpret_cast<DWORD*>(InputTextLengths)[0] = (DWORD)length;
 }
 }
@@ -2498,23 +2504,23 @@ namespace ChatHistory {
 void Push(const char* line)
 {
     ResetBrowse();
-    if (!line || !*line || (s_count > 0 && s_entries[0] == line)) return;
-    for (int i = kMaxEntries - 1; i > 0; --i) s_entries[i] = std::move(s_entries[i - 1]);
-    s_entries[0] = line;
+    if (!line || !*line || (s_count > 0 && strcmp(s_entries[0], line) == 0)) return;
+    for (int i = kMaxEntries - 1; i > 0; --i) strcpy(s_entries[i], s_entries[i - 1]);
+    snprintf(s_entries[0], sizeof(s_entries[0]), "%s", line);
     if (s_count < kMaxEntries) ++s_count;
 }
 
 void ResetBrowse()
 {
     s_browse = -1;
-    s_draft.clear();
+    s_draft[0] = 0;
 }
 
 bool Browse(bool older)
 {
     const int next = s_browse + (older ? 1 : -1);
     if (next < -1 || next >= s_count) return false;
-    if (s_browse == -1) s_draft = MessageField();
+    if (s_browse == -1) snprintf(s_draft, sizeof(s_draft), "%s", MessageField());
     s_browse = next;
     SetMessageField(s_browse == -1 ? s_draft : s_entries[s_browse]);
     return true;

@@ -429,7 +429,8 @@ static DWORD s_StoneVipDuration[3];
 static char s_LuckyNumber[13];
 static int s_CurrentPage = 1;
 static int s_TotalPages = 1;
-static std::vector<std::string> s_MyLuckyNumbers;
+static char s_MyLuckyNumbers[64][64];
+static int s_MyLuckyNumberCount = 0;
 
 void GoldenArcher_ResetCharacter()
 {
@@ -440,7 +441,7 @@ void GoldenArcher_ResetCharacter()
     GA_ScratchTicket = 0;
     memset(GA_GiftName, 0, 64);
     memset(s_LuckyNumber, 0, sizeof(s_LuckyNumber));
-    s_MyLuckyNumbers.clear();
+    s_MyLuckyNumberCount = 0;
     s_CurrentPage = s_TotalPages = 1;
 }
 
@@ -858,7 +859,7 @@ static void RenderBingo(void)
     TextC(x, y, GlobalText[916], 190); y += 15;
     RenderBox((float)x + 35, (float)y, 120, 22, GlobalText[218]); y += 30;
     GL_DrawTexture(279, (float)x, (float)y, 190, 10, 0, 0, 190.0f / 256, 10.0f / 16, 1, 1);
-    if (s_MyLuckyNumbers.empty()) {
+    if (s_MyLuckyNumberCount == 0) {
         y = kStartY + 216;
         gFont.SelectFont(gFont.GetTextDC(), gFont.GetFont(FONT_BOLD));
         m_dwBackColor = Color4b(255, 255, 255, 0);
@@ -874,7 +875,7 @@ static void RenderBingo(void)
     gFont.SelectFont(gFont.GetTextDC(), gFont.GetFont(FONT_BIG));
     bool invert = true;
     const size_t first = (size_t)(s_CurrentPage - 1) * 10;
-    for (size_t i = first; i < s_MyLuckyNumbers.size() && i < first + 10; ++i) {
+    for (size_t i = first; i < (size_t)s_MyLuckyNumberCount && i < first + 10; ++i) {
         m_dwBackColor = invert ? Color4b(0, 0, 0, 128) : Color4b(255, 255, 255, 0);
         const std::string& n = s_MyLuckyNumbers[i];
         char text[64];
@@ -977,13 +978,12 @@ static void GA_Custom_RecvList(BYTE* Msg, int Size)
     s_CurrentPage = 1;
     // DESVIACION: no crear una página vacía para cantidades múltiplo de diez.
     s_TotalPages = count ? (count + 9) / 10 : 1;
-    s_MyLuckyNumbers.clear();
-    s_MyLuckyNumbers.reserve(count);
+    s_MyLuckyNumberCount = 0;
     for (int i = 0; i < count; ++i) {
         Proto::LUCKY_NUMBER_INFO entry;
         memcpy(&entry, Msg + sizeof(packet) + i * sizeof(entry), sizeof(entry));
         entry.LuckyNumber[sizeof(entry.LuckyNumber) - 1] = 0;
-        s_MyLuckyNumbers.push_back(entry.LuckyNumber);
+        if (s_MyLuckyNumberCount < 64) snprintf(s_MyLuckyNumbers[s_MyLuckyNumberCount++], 64, "%s", entry.LuckyNumber);
     }
 }
 
