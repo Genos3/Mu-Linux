@@ -279,13 +279,18 @@ const ShapedText& FontStack::Shape(std::string_view input)
     // (contadores, chat) se descartan en bloque cuando la caché se llena.
     if (m_Cache->entries.size() >= 4096) m_Cache->entries.clear();
 
-    const std::string text = Sanitize(input);
+    const std::string inStr(input);
+    const size_t textLen = inStr.size();
+    char* textBuf = (char*)malloc(textLen * 4 + 8);
+    TextEngine::Sanitize(inStr.c_str(), textBuf, textLen * 4 + 8);
+    const std::string text(textBuf);
+    free(textBuf);
     ShapedText result;
     std::vector<Codepoint> codepoints;
     bool mayBeRtl = false;
     for (size_t offset = 0; offset < text.size();) {
         char32_t value;
-        const size_t length = Decode(text, offset, value);
+        const size_t length = Decode(text.c_str(), offset, value);
         codepoints.push_back({ value, uint32_t(offset), uint32_t(length) });
         if (value >= 0x0590) mayBeRtl = true;
         offset += length;

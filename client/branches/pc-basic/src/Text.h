@@ -22,8 +22,7 @@ namespace Platform {
 inline unsigned TextCharacterBytes(const unsigned char* text)
 {
     if (!text || !*text) return 1;
-    const std::string_view view(reinterpret_cast<const char*>(text));
-    const size_t next = TextEngine::NextCluster(view, 0);
+    const size_t next = TextEngine::NextCluster(reinterpret_cast<const char*>(text), 0);
     return next ? unsigned(next) : 1u;
 }
 

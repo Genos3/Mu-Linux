@@ -45,10 +45,14 @@ void Set(void* character, const char* text, size_t length)
     if (!character) return;
     size_t used = 0;
     while (text && used < length && text[used]) ++used;
-    const std::string_view value(text ? text : "", used);
+    char* value = (char*)malloc(used + 1);
+    if (!value) return;
+    memcpy(value, text ? text : "", used);
+    value[used] = 0;
     TextEngine::CopyTruncated((char*)character + IdOffset, IdCapacity, value);
     const int slot = SlotOf(character);
     if (slot >= 0) TextEngine::CopyTruncated(s_Names[slot], Capacity, value);
+    free(value);
 }
 
 void Set(void* character, const char* text)

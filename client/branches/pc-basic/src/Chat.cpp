@@ -132,11 +132,11 @@ void __cdecl UI_RenderInputField(int x, undefined4 y, int index)
         // DESVIACION (Fase 4, texto Unicode): un '*' por letra visible, no por
         // byte; el prefijo visible del modo 2 (IDA: 7 bytes) se corta sin
         // partir una letra.
-        const std::string_view value(input);
+        const char* value = input;
         size_t shown = hide == 2 ? TextEngine::FitBytes(value, 7) : 0;
         memcpy(text, input, shown);
         size_t i = shown;
-        const size_t stars = TextEngine::ClusterCount(value.substr(shown));
+        const size_t stars = TextEngine::ClusterCount(value + shown);
         for (size_t n = 0; n < stars && i + 1 < sizeof(text); ++n) text[i++] = '*';
         text[i] = 0;
     } else {
@@ -1174,13 +1174,13 @@ void __cdecl Chat_SetBubbleText(CHAT* param_1, char* param_2, int param_3) {
 // completo determina el corte de color en sub_47F360.
 static void ChatFormatGuild(char* out, size_t capacity, const char* guild)
 {
-    std::string text = "[";
-    text += guild ? guild : "";
     if (capacity < 4) { if (capacity) out[0] = 0; return; }
-    const size_t room = capacity - 1 - 3;   // NUL + "[" + "] "
-    text.resize(1 + TextEngine::FitBytes(std::string_view(text).substr(1), room));
-    text += "] ";
-    TextEngine::CopyTruncated(out, capacity, text);
+    const char* src = guild ? guild : "";
+    const size_t room = capacity - 4;   // NUL + "[" + "] "
+    const size_t fit = TextEngine::FitBytes(src, room);
+    out[0] = '[';
+    memcpy(out + 1, src, fit);
+    memcpy(out + 1 + fit, "] ", 3);
 }
 
 const char* ChatDisplayName(const CHAT* c)
@@ -1764,10 +1764,11 @@ extern "C" void Chat_SendChatLine(const char* text)
     if (!text || !*text) return;
     // DESVIACION (Fase 4): ":D", "<3" y ":fire:" salen como emoji. Los
     // comandos ("/...") se mandan tal cual.
-    std::string expanded;
+    static char expanded[4096];
+    expanded[0] = 0;
     if (text[0] != '/') {
-        expanded = TextEngine::ExpandEmoticons(text);
-        text = expanded.c_str();
+        TextEngine::ExpandEmoticons(text, expanded, sizeof(expanded));
+        text = expanded;
     }
     if (Chat_TrySendPartyRequest(text)) return;
 
@@ -4857,7 +4858,7 @@ int __cdecl Chat_WrapTextLines(LPCSTR text, char* dst, int width, int maxLines,
         int j;
         for (j = 0; j < cut; j += (int)Platform::TextCharacterBytes((const unsigned char*)&cur[j]))
             ;
-        const int fit = (int)TextEngine::FitLineBreak(std::string_view(cur), (size_t)j);
+        const int fit = (int)TextEngine::FitLineBreak(cur, (size_t)j);
         if (fit > 0 && fit * 2 >= j) j = fit;
         strncpy(line, cur, j);
         fwdOff += lineSize;

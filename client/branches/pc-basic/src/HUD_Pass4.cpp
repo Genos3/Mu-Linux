@@ -621,11 +621,12 @@ extern "C" void __cdecl RenderInputText(int x, int y, int Index)
         // DESVIACION (Fase 4, texto Unicode): un '*' por letra visible, no por
         // byte; el prefijo visible del modo 2 (7 bytes) no parte una letra.
         size_t len = strnlen(InputText[Index], kMaxText);
-        const std::string_view value(InputText[Index], len);
+        const char* value = InputText[Index];
+        (void)len;
         const size_t shown = hide == 2 ? TextEngine::FitBytes(value, 7) : 0;
-        memcpy(Text, value.data(), shown);
+        memcpy(Text, value, shown);
         size_t i = shown;
-        const size_t stars = TextEngine::ClusterCount(value.substr(shown));
+        const size_t stars = TextEngine::ClusterCount(value + shown);
         for (size_t n = 0; n < stars && i < kMaxText; ++n) Text[i++] = '*';
         Text[i] = 0;
     } else {

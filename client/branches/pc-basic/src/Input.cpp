@@ -669,7 +669,7 @@ void Input_OnEvent(const Platform::InputEvent& event)
             // DESVIACION (Fase 4, texto Unicode): borra la última letra visible
             // entera (un acento, una sílaba hangul o un emoji compuesto).
             if (len > 0) {
-                const int previous = (int)TextEngine::PreviousCluster(std::string_view(buf, (size_t)len), (size_t)len);
+                const int previous = (int)TextEngine::PreviousCluster(buf, (size_t)len);
                 memset(buf + previous, 0, (size_t)(len - previous));
                 lens[slot] = (DWORD)previous;
             }
@@ -802,7 +802,7 @@ void Input_OnEvent(const Platform::InputEvent& event)
                 const std::string clip = Platform::GetInput().ClipboardText();
                 for (size_t at = 0; at < clip.size();) {
                     char32_t code = 0;
-                    const size_t used = TextEngine::Decode(clip, at, code);
+                    const size_t used = TextEngine::Decode(clip.c_str(), at, code);
                     at += used ? used : 1;
                     if (code == '\r' || code == '\n' || code == '\t') break;
                     if (!Input_AppendCharacter(slot, (uint32_t)code)) break;
@@ -842,16 +842,18 @@ static bool Input_AppendCharacter(DWORD slot, uint32_t c)
     int maxLen = _InputTextMaxArr[slot];
     if (maxLen <= 0) maxLen = 10;  // login-default fallback
     if (maxLen > 0xFF) maxLen = 0xFF;
-    std::string encoded;
-    TextEngine::Append(encoded, (char32_t)c);
-    if (len + (int)encoded.size() > maxLen) return false;
+    char encoded[5];
+    const size_t encodedLen = TextEngine::Append(encoded, sizeof(encoded), 0, (char32_t)c);
+    if (len + (int)encodedLen > maxLen) return false;
     if (InputTextMaxClusters[slot] > 0) {
-        std::string candidate(buf, (size_t)len);
-        candidate += encoded;
+        char candidate[0x100];
+        memcpy(candidate, buf, (size_t)len);
+        memcpy(candidate + len, encoded, encodedLen);
+        candidate[len + encodedLen] = 0;
         if ((int)TextEngine::ClusterCount(candidate) > InputTextMaxClusters[slot]) return false;
     }
-    memcpy(buf + len, encoded.data(), encoded.size());
-    lens[slot] = (DWORD)(len + (int)encoded.size());
+    memcpy(buf + len, encoded, encodedLen);
+    lens[slot] = (DWORD)(len + (int)encodedLen);
     return true;
 }
 
@@ -863,8 +865,8 @@ extern "C" bool Input_AppendText(DWORD slot, const char* utf8)
     if (!utf8 || slot >= 8) return false;
     DWORD* lens = (DWORD*)InputTextLengths;
     const DWORD previous = lens[slot];
-    std::string_view rest(utf8);
-    while (!rest.empty()) {
+    const char* rest = utf8;
+    while (*rest) {
         char32_t cp;
         const size_t n = TextEngine::Decode(rest, 0, cp);
         if (!n || !Input_AppendCharacter(slot, (uint32_t)cp)) {
@@ -872,7 +874,7 @@ extern "C" bool Input_AppendText(DWORD slot, const char* utf8)
             ((char*)InputTextBuffers)[slot * 0x100 + previous] = 0;
             return false;
         }
-        rest.remove_prefix(n);
+        rest += n;
     }
     return true;
 }

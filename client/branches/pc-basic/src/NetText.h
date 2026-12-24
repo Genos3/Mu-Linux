@@ -28,9 +28,21 @@ inline size_t FromServer(char* out, size_t capacity, const void* source, size_t 
     const char* text = static_cast<const char*>(source);
     size_t used = 0;
     while (text && used < length && text[used]) ++used;
-    const std::string_view raw(text ? text : "", used);
-    if (TextEngine::IsValid(raw)) return TextEngine::CopyTruncated(out, capacity, raw);
-    return TextEngine::CopyTruncated(out, capacity, TextEngine::Sanitize(raw));
+    char* raw = (char*)malloc(used + 1);
+    if (!raw) return 0;
+    memcpy(raw, text ? text : "", used);
+    raw[used] = 0;
+    size_t res;
+    if (TextEngine::IsValid(raw)) res = TextEngine::CopyTruncated(out, capacity, raw);
+    else {
+        char* clean = (char*)malloc(used * 4 + 8);
+        if (!clean) { free(raw); return 0; }
+        TextEngine::Sanitize(raw, clean, used * 4 + 8);
+        res = TextEngine::CopyTruncated(out, capacity, clean);
+        free(clean);
+    }
+    free(raw);
+    return res;
 }
 
 // Texto del cliente al campo del paquete: exactamente `length` bytes,
@@ -38,10 +50,10 @@ inline size_t FromServer(char* out, size_t capacity, const void* source, size_t 
 inline void ToServer(void* destination, size_t length, const char* text)
 {
     if (!destination || !length) return;
-    const std::string_view value(text ? text : "");
+    const char* value = text ? text : "";
     const size_t used = TextEngine::FitBytes(value, length);
     memset(destination, 0, length);
-    memcpy(destination, value.data(), used);
+    memcpy(destination, value, used);
 }
 
 } // namespace NetText

@@ -2155,8 +2155,8 @@ void __cdecl CutText(void *param_1_v, char* param_2, void *param_3_v, int param_
     char *param_1 = (char*)param_1_v;
     char *param_3 = (char*)param_3_v;
     unsigned int uVar4 = 0, uVar3 = 0;
-    const std::vector<unsigned char> breaks =
-        TextEngine::LineBreaks(std::string_view(param_1, param_4 > 0 ? (size_t)param_4 : 0));
+    unsigned char* breaks = (unsigned char*)malloc((param_4 > 0 ? (size_t)param_4 : 0) + 1);
+    TextEngine::LineBreaks(param_1 ? param_1 : "", breaks);
     if (param_4 > 0) {
         do {
             uVar3 = uVar4;
@@ -2172,6 +2172,7 @@ void __cdecl CutText(void *param_1_v, char* param_2, void *param_3_v, int param_
     for (unsigned int i = uVar3; (int)i < param_4; i++)
         ((char*)param_2)[i - uVar3] = param_1[i];
     ((char*)param_2)[param_4 - uVar3] = '\0';
+    free(breaks);
 }
 
 // CUIRenderText_RenderText @ 0x0040F610 — CUIRenderText::RenderText (vtable dispatcher)
@@ -2668,9 +2669,13 @@ void __cdecl CUIRenderText_RenderText(HDC /*hdc_unused*/, int x, int y, const ch
                 RenderProfile::TextScope profileText(RenderProfile::TextWork::Draw);
                 // DESVIACION (Fase 4): el texto está en UTF-8 y los glifos de
                 // GDI son los 256 de 1252.
-                const std::string legacy = TextEngine::ToWindows1252(
-                    std::string_view(drawText + startChar, size_t(endChar - startChar)));
-                GlyphAtlas::Draw(s_fontAtlas, runX, (float)rasterY, legacy.c_str(), (int)legacy.size(), vw, vh);
+                const size_t seg = size_t(endChar - startChar);
+                char* src = (char*)malloc(seg + 1);
+                memcpy(src, drawText + startChar, seg); src[seg] = 0;
+                char legacy[1024];
+                TextEngine::ToWindows1252(src, legacy, sizeof(legacy));
+                GlyphAtlas::Draw(s_fontAtlas, runX, (float)rasterY, legacy, (int)strlen(legacy), vw, vh);
+                free(src);
             }
 #endif
         }
@@ -2878,21 +2883,21 @@ int __cdecl SeparateTextIntoLines(const char *lpszText, char *lpszSeparated, int
     size_t rewind = (size_t)(iLineSize / 2);
     if (rewind > 10) rewind = 10;
 
-    std::string_view rest(lpszText);
+    const char* rest = lpszText;
     int iLine = 0;
     while (true) {
         char *pDst = lpszSeparated + (size_t)iLine * (size_t)iLineSize;
         size_t take = TextEngine::FitLineBreak(rest, width);
-        if (rest.size() > width && (take == 0 || width - take + 1 >= rewind))
+        if (strlen(rest) > width && (take == 0 || width - take + 1 >= rewind))
             take = TextEngine::FitBytes(rest, width);
-        if (take == 0 && !rest.empty())
+        if (take == 0 && rest[0])
             take = TextEngine::NextCluster(rest, 0);   // un cluster mas ancho que la linea
         size_t copy = take < width ? take : width;
         while (copy > 0 && (rest[copy - 1] == '\n' || rest[copy - 1] == '\r')) --copy;
-        memcpy(pDst, rest.data(), copy);
+        memcpy(pDst, rest, copy);
         pDst[copy] = 0;
-        rest.remove_prefix(take);
-        if (rest.empty() || iLine >= iMaxLine - 1) break;
+        rest += take;
+        if (!rest[0] || iLine >= iMaxLine - 1) break;
         ++iLine;
     }
     return iLine + 1;
