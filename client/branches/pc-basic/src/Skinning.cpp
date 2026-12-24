@@ -20,8 +20,8 @@ void Capture(const void* model,const float* bones,int boneCount,float rotation,f
     const Source* sources,size_t count) {
     Invalidate();if(!model || !bones || boneCount<=0) return;
     palette.assign(bones,bones+size_t(boneCount)*12);rotationScale=rotation;bodyScale=scale;
-    std::copy(translation,translation+3,origin);std::copy(lightDirection,lightDirection+3,direction);
-    std::copy(lightCoefficients,lightCoefficients+3,coefficients);
+    memcpy(origin, translation, 3 * sizeof(*translation));memcpy(direction, lightDirection, 3 * sizeof(*lightDirection));
+    memcpy(coefficients, lightCoefficients, 3 * sizeof(*lightCoefficients));
     // DESVIACION: conservar capacidad por orden de malla entre objetos.
     // No liberar y recrear todos los vectores al cambiar de modelo.
     if(poseMeshes.size()<count) poseMeshes.resize(count);

@@ -69,7 +69,7 @@ constexpr size_t Count = (size_t)ClientTextId::Count;
 static_assert(sizeof(English) / sizeof(English[0]) == Count, "Faltan textos en ingl\xC3\xA9s");
 
 // Textos del server, por id.  VacÃƒÂ­o = no hay: se usa el inglÃƒÂ©s.
-std::string s_ServerText[Count];
+char s_ServerText[Count][256];
 
 // Antes de conectar todavÃƒÂ­a no hay tabla del server. Las opciones deben
 // respetar el idioma guardado tambiÃƒÂ©n en esa pantalla.
@@ -116,7 +116,7 @@ const char* CClientText::Get(ClientTextId id) const
 {
     const size_t index = (size_t)id;
     if (index >= Count) return "";
-    if (!s_ServerText[index].empty()) return s_ServerText[index].c_str();
+    if (s_ServerText[index][0]) return s_ServerText[index];
     const char* local = MenuFallback(id, gUserSettings.GetLanguage());
     return local ? local : English[index];
 }
@@ -131,13 +131,13 @@ bool CClientText::SetServerText(size_t id, const char* utf8)
         DbgLogPublic(line);
         return false;
     }
-    s_ServerText[id] = utf8;
+    snprintf(s_ServerText[id], sizeof(s_ServerText[id]), "%s", utf8);
     return true;
 }
 
 void CClientText::ClearServerTexts()
 {
-    for (std::string& text : s_ServerText) text.clear();
+    for (size_t i = 0; i < Count; ++i) s_ServerText[i][0] = 0;
 }
 
 // DESVIACION (DLL Language.cpp): con [Language] LangSelection el archivo pasa a

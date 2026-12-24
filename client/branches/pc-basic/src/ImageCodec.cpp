@@ -63,14 +63,14 @@ bool WritePng(FILE* file, int width, int height, const void* framebuffer)
     if (!file || !framebuffer || width <= 0 || height <= 0 || width > 65535 || height > 65535 ||
         static_cast<size_t>(width) * height > static_cast<size_t>(INT_MAX) / 3) return false;
     const size_t stride = static_cast<size_t>(width) * 3;
-    std::unique_ptr<unsigned char, decltype(&free)> topDown(
-        static_cast<unsigned char*>(malloc(stride * height)), &free);
+    unsigned char* topDown = (unsigned char*)malloc(stride * height);
     if (!topDown) return false;
     for (int y = 0; y < height; ++y)
-        memcpy(topDown.get() + y * stride,
+        memcpy(topDown + y * stride,
             static_cast<const unsigned char*>(framebuffer) + (height - 1 - y) * stride, stride);
     Writer writer = { file, true };
-    const int result = stbi_write_png_to_func(Write, &writer, width, height, 3, topDown.get(), int(stride));
+    const int result = stbi_write_png_to_func(Write, &writer, width, height, 3, topDown, int(stride));
+    free(topDown);
     return result != 0 && writer.ok && !ferror(file);
 }
 }

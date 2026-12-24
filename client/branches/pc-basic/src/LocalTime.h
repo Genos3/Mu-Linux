@@ -13,15 +13,13 @@ inline LocalDateTime ReadLocalTime() {
     SYSTEMTIME t; GetLocalTime(&t);
     return {t.wYear,t.wMonth,t.wDayOfWeek,t.wDay,t.wHour,t.wMinute,t.wSecond,t.wMilliseconds};
 #else
-    const auto now = std::chrono::system_clock::now();
-    const auto seconds = std::chrono::system_clock::to_time_t(now);
-    std::tm t{};
-    if (!localtime_r(&seconds, &t)) throw std::runtime_error("No se pudo obtener la fecha local");
-    const auto millis = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
+    SYSTEMTIME st = {};
+    GetLocalTime(&st);
+    const DWORD millis = GetTickCount64() % 1000;
     return {static_cast<uint16_t>(t.tm_year+1900),static_cast<uint16_t>(t.tm_mon+1),
-        static_cast<uint16_t>(t.tm_wday),static_cast<uint16_t>(t.tm_mday),
-        static_cast<uint16_t>(t.tm_hour),static_cast<uint16_t>(t.tm_min),
-        static_cast<uint16_t>(t.tm_sec),static_cast<uint16_t>((millis%1000+1000)%1000)};
+        static_cast<uint16_t>(t.tm_wday),static_cast<uint16_t>(st.wDay),
+        static_cast<uint16_t>(st.wHour),static_cast<uint16_t>(st.wMinute),
+        static_cast<uint16_t>(st.wSecond),static_cast<uint16_t>((millis%1000+1000)%1000)};
 #endif
 }
 }

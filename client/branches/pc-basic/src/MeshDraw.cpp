@@ -128,8 +128,8 @@ bool Draw(const Input& input) {
     // DESVIACION: BMD 0x00440D50 proporciona todos los atributos en las
     // pasadas iluminadas/texturadas y chrome. Consultar sólo lo heredado.
     const auto captured=input.attributes?*input.attributes:BufferedDraw::CaptureAttributes(!lit&&!chrome,!texture&&!chrome);
-    float color[4],uv[4];std::copy(captured.color,captured.color+4,color);std::copy(captured.uv,captured.uv+4,uv);
-    if(chrome) { std::copy(input.bodyLight,input.bodyLight+3,color);color[3]=input.alpha<1.f?input.alpha:1.f; }
+    float color[4],uv[4];memcpy(color, captured.color, 4 * sizeof(*captured.color));memcpy(uv, captured.uv, 4 * sizeof(*captured.uv));
+    if(chrome) { memcpy(color, input.bodyLight, 3 * sizeof(*input.bodyLight));color[3]=input.alpha<1.f?input.alpha:1.f; }
     else if(lit) color[3]=input.alpha<1.f?input.alpha:1.f;
     // DESVIACION: sombras proyectadas (opción). La malla con sus posiciones
     // del mundo ya calculadas en CPU; lo semitransparente no proyecta.
@@ -154,7 +154,7 @@ bool Draw(const Input& input) {
             // Mismo contrato que la ruta CPU: el color y la UV actuales quedan
             // en los de la última esquina emitida.
             const auto& c=mesh.corners[mesh.indices.back()];
-            float lastColor[4],lastUV[4];std::copy(color,color+4,lastColor);std::copy(uv,uv+4,lastUV);
+            float lastColor[4],lastUV[4];memcpy(lastColor, color, 4 * sizeof(*color));memcpy(lastUV, uv, 4 * sizeof(*uv));
             if(lit) memcpy(lastColor,input.colors+c.normal*3,sizeof(float)*3);
             if(texture) {
                 lastUV[0]=input.uv[c.uv*2]+(offset?input.u:0.f);lastUV[1]=input.uv[c.uv*2+1]+(offset?input.v:0.f);
