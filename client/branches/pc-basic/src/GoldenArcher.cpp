@@ -877,13 +877,13 @@ static void RenderBingo(void)
     const size_t first = (size_t)(s_CurrentPage - 1) * 10;
     for (size_t i = first; i < (size_t)s_MyLuckyNumberCount && i < first + 10; ++i) {
         m_dwBackColor = invert ? Color4b(0, 0, 0, 128) : Color4b(255, 255, 255, 0);
-        const std::string& n = s_MyLuckyNumbers[i];
+        const char* n = s_MyLuckyNumbers[i];
         char text[64];
-        if (n.size() >= 12)
+        if (strlen(n) >= 12)
             Platform::TextFormatSecure(text, "%c%c%c%c - %c%c%c%c - %c%c%c%c",
                       n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]);
         else
-            Platform::TextFormatSecure(text, "%s", n.c_str());
+            Platform::TextFormatSecure(text, "%s", n);
         RenderText(x + 13, y, text, RealWidth(190 - 26), 1, nullptr);
         y += 20;
         invert = !invert;

@@ -29,9 +29,11 @@ bool DecodePng(FILE* file, int channels, int maxSize, Image& out)
     if (!file || (channels != 3 && channels != 4) || maxSize <= 0 || fseek(file, 0, SEEK_END)) return false;
     const long end = ftell(file);
     if (end <= 8 || end > INT_MAX || fseek(file, 0, SEEK_SET)) return false;
-    std::unique_ptr<unsigned char, decltype(&free)> bytes(static_cast<unsigned char*>(malloc(size_t(end))), &free);
-    if (!bytes || fread(bytes.get(), 1, size_t(end), file) != size_t(end)) return false;
-    return DecodePngBuffer(bytes.get(), size_t(end), channels, maxSize, out);
+    unsigned char* bytes = (unsigned char*)malloc(size_t(end));
+    if (!bytes || fread(bytes, 1, size_t(end), file) != size_t(end)) { free(bytes); return false; }
+    const bool ok = DecodePngBuffer(bytes, size_t(end), channels, maxSize, out);
+    free(bytes);
+    return ok;
 }
 
 bool DecodePngBuffer(const unsigned char* data, size_t length, int channels, int maxSize, Image& out)

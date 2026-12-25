@@ -5,8 +5,8 @@
 namespace Platform {
 void DeliverSDLInput(const InputEvent& event);
 namespace {
-std::array<bool, 256> held{};
-std::array<bool, 256> pressed{};
+bool held[256] = {};
+bool pressed[256] = {};
 bool composing = false;
 float wheelRemainder = 0;
 int VirtualKey(SDL_Scancode key) {
@@ -97,7 +97,7 @@ bool SDLCALL Watch(void*, SDL_Event* event) {
     case SDL_EVENT_TEXT_INPUT: Text(event->text.text); return true;
     case SDL_EVENT_TEXT_EDITING: Composition(event->edit.text && *event->edit.text); return true;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
-        held.fill(false); pressed.fill(false); Composition(false);
+        memset(held, 0, sizeof(held)); memset(pressed, 0, sizeof(pressed)); Composition(false);
         DeliverSDLInput({InputEventType::LeftUp}); DeliverSDLInput({InputEventType::RightUp});
         DeliverSDLInput({InputEventType::MiddleUp}); return true;
     case SDL_EVENT_MOUSE_MOTION:
@@ -165,7 +165,7 @@ public:
 };
 }
 IInput& GetInput() { static SDLInput input; return input; }
-void InstallSDLInput() { held.fill(false); pressed.fill(false); composing = false; wheelRemainder = 0; SDL_AddEventWatch(Watch, nullptr); }
+void InstallSDLInput() { memset(held, 0, sizeof(held)); memset(pressed, 0, sizeof(pressed)); composing = false; wheelRemainder = 0; SDL_AddEventWatch(Watch, nullptr); }
 void RemoveSDLInput() { SDL_RemoveEventWatch(Watch, nullptr); }
 void ServiceSDLEvents(bool pumpNative) {
     if (pumpNative) SDL_PumpEvents();
