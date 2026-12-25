@@ -14,9 +14,6 @@ cmake -S . -B "%OUT%" -G Ninja ^
   -DCMAKE_CXX_COMPILER=C:/games/msys64/mingw64/bin/c++.exe ^
   -DMU_PLATFORM_BACKEND=SDL3 ^
   -DFETCHCONTENT_SOURCE_DIR_MU_SDL="%DEPS%\mu_sdl-src" ^
-  -DFETCHCONTENT_SOURCE_DIR_MU_FREETYPE="%DEPS%\mu_freetype-src" ^
-  -DFETCHCONTENT_SOURCE_DIR_MU_HARFBUZZ="%DEPS%\mu_harfbuzz-src" ^
-  -DFETCHCONTENT_SOURCE_DIR_MU_SHEENBIDI="%DEPS%\mu_sheenbidi-src" ^
   -DFETCHCONTENT_SOURCE_DIR_MU_MINIAUDIO="%DEPS%\mu_miniaudio-src"
 if errorlevel 1 exit /b 1
 
