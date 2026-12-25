@@ -873,7 +873,7 @@ struct Location { int page=0,layer=0; };
 MU_MAP_TYPE(GLuint, Location, LocationMap); LocationMap locations = MU_MAP_ZERO(GLuint, Location);
 struct Operation { const TerrainDraw::Tile* tile;Location texture;int mode;Location upper{}; };
 MU_VEC_TYPE(Operation, OpVec);
-const char* vertex=R"GLSL(#version 330 core
+const char* vertex=R"GLSL(#version 430 core
 invariant gl_Position;
 uniform mat4 uModelViewProjection,uModelView,uTextureMatrix;
 layout(location=0) in vec4 position0;
@@ -910,7 +910,7 @@ void main() {
     fogDistance=abs(eye.z);
 }
 )GLSL";
-const char* fragment=R"GLSL(#version 330 core
+const char* fragment=R"GLSL(#version 430 core
 uniform sampler2DArray tiles,upperTiles;
 uniform int fogMode;
 uniform vec3 fogValues;
@@ -1160,7 +1160,7 @@ using namespace pc_m2_1;
 TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const TileVec& tiles) {
 
     TerrainDraw::Result result;result.reason="Terreno: referencia (estado no admitido)";
-    if(!Platform::GL33Ready()||!f.heights||!f.light||!f.alpha)return result;
+    if(!Platform::GL43Ready()||!f.heights||!f.light||!f.alpha)return result;
     if(tiles.empty()){result.drawn=true;return result;}
     Guard guard;
     // DESVIACION: los estados especiales conservan la pasada completa actual;

@@ -28,7 +28,7 @@ MU_VEC(Batch) batches = MU_VEC_ZERO(Batch);
 unsigned long long matrixRevision = ~0ull;
 float toWorld[16];
 
-const char* const CasterVertexSource = R"GLSL(#version 330 core
+const char* const CasterVertexSource = R"GLSL(#version 430 core
 layout(location=0) in vec3 aPosition;
 layout(location=1) in vec2 aUV;
 uniform mat4 uLight;
@@ -40,18 +40,18 @@ void main() {
 }
 )GLSL";
 // Lo transparente de la textura (hojas, rejas) no proyecta.
-const char* const CasterFragmentSource = R"GLSL(#version 330 core
+const char* const CasterFragmentSource = R"GLSL(#version 430 core
 uniform sampler2D uTexture;
 uniform bool uTextured;
 in vec2 vUV;
 void main() { if (uTextured && texture(uTexture, vUV).a < 0.25) discard; }
 )GLSL";
-const char* const ApplyVertexSource = R"GLSL(#version 330 core
+const char* const ApplyVertexSource = R"GLSL(#version 430 core
 void main(){ vec2 p=vec2(gl_VertexID==1?3.0:-1.0,gl_VertexID==2?3.0:-1.0); gl_Position=vec4(p,0.0,1.0); }
 )GLSL";
 // Reconstruye la posición de cada píxel desde la profundidad y devuelve el
 // factor de luz (se multiplica sobre la imagen). params = intensidad, texel, sesgo.
-const char* const ApplyFragmentSource = R"GLSL(#version 330 core
+const char* const ApplyFragmentSource = R"GLSL(#version 430 core
 uniform sampler2D uDepth;
 uniform sampler2DShadow uShadow;
 uniform mat4 uInverseViewProj, uLight;
@@ -78,7 +78,7 @@ void main() {
 
 // Niebla: misma reconstrucción; uPass 0 multiplica por la transmitancia y 1
 // suma el color (mix sin copiar la imagen).
-const char* const FogFragmentSource = R"GLSL(#version 330 core
+const char* const FogFragmentSource = R"GLSL(#version 430 core
 uniform sampler2D uDepth;
 uniform mat4 uInverseViewProj;
 uniform vec4 uViewport;
@@ -140,7 +140,7 @@ GLuint Link(const char* vertex, const char* fragment) {
 }
 bool Ensure() {
     if (programs.caster) return true;
-    if (failed || !Platform::GL33Ready()) return false;
+    if (failed || !Platform::GL43Ready()) return false;
     programs.caster = Link(CasterVertexSource, CasterFragmentSource);
     programs.apply = Link(ApplyVertexSource, ApplyFragmentSource);
     programs.fog = Link(ApplyVertexSource, FogFragmentSource);
@@ -386,7 +386,7 @@ void CaptureImmediate(unsigned mode, const BufferedDraw::Vertex* vertices, size_
 }
 
 namespace GfxDevice {
-bool SupportsShadowMaps() { return !ShadowMapGL::failed && Platform::GL33Ready(); }
+bool SupportsShadowMaps() { return !ShadowMapGL::failed && Platform::GL43Ready(); }
 void ShadowScene(bool begin, const float* focus, float shadowStrength) {
     using namespace ShadowMapGL;
     if (begin) {

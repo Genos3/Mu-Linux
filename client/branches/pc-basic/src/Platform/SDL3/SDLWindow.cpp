@@ -136,9 +136,9 @@ public:
         return true;
     }
     static bool SetGLAttributes(int samples) {
-        // DESVIACION: OpenGL 3.3 core; el pipeline fijo del 0.97k se emula en
+        // DESVIACION: OpenGL 4.3 core; el pipeline fijo del 0.97k se emula en
         // RenderState y en los shaders del backend.
-        const bool context=SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,3) &&
+        const bool context=SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,4) &&
             SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,3) &&
             SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_CORE) &&
             SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS,0);

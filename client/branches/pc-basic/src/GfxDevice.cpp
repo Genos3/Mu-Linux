@@ -1,5 +1,5 @@
 // Backend GL de GfxDevice: lleva al dispositivo el estado de Gfx que existe en
-// OpenGL 3.3 core (el resto vive en RenderState y lo aplican los shaders).
+// OpenGL 4.3 core (el resto vive en RenderState y lo aplican los shaders).
 #include "glad.h"
 #include "GfxDevice.h"
 #include "RenderState.h"
@@ -130,10 +130,10 @@ void ClearErrors() { while (glGetError() != GL_NO_ERROR) {} }
 // Posproceso (FXAA y nitidez): copia el viewport a una textura y lo redibuja
 // con el filtro. Guarda y restaura el estado de GL que toca.
 namespace Post {
-const char* const Vertex = R"GLSL(#version 330 core
+const char* const Vertex = R"GLSL(#version 430 core
 void main(){ vec2 p=vec2(gl_VertexID==1?3.0:-1.0,gl_VertexID==2?3.0:-1.0); gl_Position=vec4(p,0.0,1.0); }
 )GLSL";
-const char* const Sharpen = R"GLSL(#version 330 core
+const char* const Sharpen = R"GLSL(#version 430 core
 uniform sampler2D uSource; uniform float uAmount; uniform ivec2 uOrigin;
 out vec4 color;
 vec3 at(ivec2 p){ return texelFetch(uSource,clamp(p,ivec2(0),textureSize(uSource,0)-1),0).rgb; }
@@ -152,7 +152,7 @@ void main(){
     color=vec4(clamp(e+uAmount*amp*l,0.0,1.0),1.0);
 }
 )GLSL";
-const char* const Fxaa = R"GLSL(#version 330 core
+const char* const Fxaa = R"GLSL(#version 430 core
 uniform sampler2D uSource; uniform ivec2 uOrigin;
 out vec4 color;
 float lum(vec3 c){ return dot(c,vec3(0.299,0.587,0.114)); }

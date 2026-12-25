@@ -15,8 +15,8 @@ public:
         if (!context) return false;
         if (!SDL_GL_MakeCurrent(SDLWindow(), context)) { SDL_GL_DestroyContext(context); context = nullptr; return false; }
         // DESVIACION: validar perfil y cargar funciones antes del primer draw.
-        if (!LoadGL33(ResolveGL)) {
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,"%s",GL33Error());
+        if (!LoadGL43(ResolveGL)) {
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,"%s",GL43Error());
             Release(); return false;
         }
         // El paso de 40 ms pertenece a CFrameLimiter, no al swap del monitor.
@@ -27,7 +27,7 @@ public:
         return true;
     }
     void Release() override {
-        if (context) { SDL_GL_DestroyContext(context); context = nullptr; ResetGL33(); }
+        if (context) { SDL_GL_DestroyContext(context); context = nullptr; ResetGL43(); }
     }
     void Present() override { if (context) SDL_GL_SwapWindow(SDLWindow()); }
     // DESVIACION: el mismo control de vsync que el backend WGL.

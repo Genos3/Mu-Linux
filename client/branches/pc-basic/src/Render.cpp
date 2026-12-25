@@ -122,7 +122,7 @@ void main() {
 using namespace pc_m0_1;
 bool Initialize() {
     if (program) return true;
-    if (failed || !Platform::GL33Ready()) return false;
+    if (failed || !Platform::GL43Ready()) return false;
     program=FragmentPipelineGL::Create(vertexBody);
     if (!program) { failed=true;return false; }
     glGenBuffers(1,&buffer);glGenBuffers(1,&quadBuffer);glGenVertexArrays(1,&array);

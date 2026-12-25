@@ -6,19 +6,19 @@
 namespace Platform {
 namespace {
 bool ready=false;
-const char* error="OpenGL 3.3 core no inicializado";
+const char* error="OpenGL 4.3 core no inicializado";
 }
-void ResetGL33() { ready=false; }
-bool GL33Ready() { return ready; }
-const char* GL33Error() { return error; }
-bool LoadGL33(GLResolver resolver) {
-    ResetGL33();
-    error="No se pudo cargar OpenGL 3.3";
-    if (!resolver || !gladLoadGL(resolver) || !GLAD_GL_VERSION_3_3 || !glGetIntegerv) return false;
+void ResetGL43() { ready=false; }
+bool GL43Ready() { return ready; }
+const char* GL43Error() { return error; }
+bool LoadGL43(GLResolver resolver) {
+    ResetGL43();
+    error="No se pudo cargar OpenGL 4.3";
+    if (!resolver || !gladLoadGL(resolver) || !GLAD_GL_VERSION_4_3 || !glGetIntegerv) return false;
     GLint profile=0,flags=0;
     glGetIntegerv(GL_CONTEXT_PROFILE_MASK,&profile);
     glGetIntegerv(GL_CONTEXT_FLAGS,&flags);
-    error="Se requiere un contexto OpenGL 3.3 core";
+    error="Se requiere un contexto OpenGL 4.3 core";
     if (!(profile & GL_CONTEXT_CORE_PROFILE_BIT)) return false;
     (void)flags;
     // También validar las entradas que necesitarán buffers, VAO y shaders;

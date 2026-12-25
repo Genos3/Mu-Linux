@@ -591,7 +591,7 @@ target_compile_features(mu_terrain_draw_flow_test PRIVATE cxx_std_17)
 add_test(NAME terrain_draw_flow COMMAND mu_terrain_draw_flow_test)
 
 # Verificación gráfica SDL3: obligatoria con Mesa en Linux, omisible si el
-# runner Windows no dispone de un contexto 3.3 (salida77, no un falso pase).
+# runner Windows no dispone de un contexto 4.3 (salida77, no un falso pase).
 if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
     add_executable(mu_bmd_device_test EXCLUDE_FROM_ALL
         tests/BMDDevice.cpp

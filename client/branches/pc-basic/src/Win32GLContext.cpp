@@ -47,7 +47,7 @@ bool Win32GLContext::Initialize()
         if (!fmt || !SetPixelFormat(m_hDC,fmt,&pfd)) return fail();
     }
     // DESVIACION: WGL necesita un contexto temporal para resolver su extensión
-    // de creación. El contexto de juego siempre solicita 3.3 core.
+    // de creación. El contexto de juego siempre solicita 4.3 core.
     m_hRC=wglCreateContext(m_hDC);
     if (!m_hRC || !wglMakeCurrent(m_hDC,m_hRC)) return fail();
     const auto address=wglGetProcAddress("wglCreateContextAttribsARB");
@@ -55,14 +55,14 @@ bool Win32GLContext::Initialize()
     using CreateContext=HGLRC (WINAPI*)(HDC,HGLRC,const int*);
     constexpr int ContextMajor=0x2091,ContextMinor=0x2092,ContextProfile=0x9126;
     constexpr int CoreProfile=0x00000001;
-    const int attributes[]={ContextMajor,3,ContextMinor,3,ContextProfile,CoreProfile,0};
+    const int attributes[]={ContextMajor,4,ContextMinor,3,ContextProfile,CoreProfile,0};
     const HGLRC modern=reinterpret_cast<CreateContext>(address)(m_hDC,nullptr,attributes);
     if (!modern) return fail();
     if (!wglMakeCurrent(m_hDC,modern)) { wglDeleteContext(modern); return fail(); }
     wglDeleteContext(m_hRC);
     m_hRC=modern;
-    if (!LoadGL33(ResolveGL)) { OutputDebugStringA(GL33Error()); return fail(); }
-    OutputDebugStringA("OpenGL 3.3 core inicializado\n");
+    if (!LoadGL43(ResolveGL)) { OutputDebugStringA(GL43Error()); return fail(); }
+    OutputDebugStringA("OpenGL 4.3 core inicializado\n");
     return true;
 }
 
@@ -73,7 +73,7 @@ void Win32GLContext::Release()
         if (wglGetCurrentContext()==m_hRC) wglMakeCurrent(nullptr,nullptr);
         wglDeleteContext(m_hRC);
         m_hRC=nullptr;
-        ResetGL33();
+        ResetGL43();
     }
     // GetDC entrega un DC prestado: corresponde ReleaseDC, no DeleteDC.
     if (m_hDC) { ReleaseDC(GetWin32Window().GetHwnd(),m_hDC); m_hDC=nullptr; }

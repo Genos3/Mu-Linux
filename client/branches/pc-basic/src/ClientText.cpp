@@ -51,7 +51,7 @@ const char* const English[] = {
     "Logging in...",
     "Waiting character list...",
     "Waiting character info...",
-    "Could not initialize OpenGL 3.3 core. Check the graphics driver.",
+    "Could not initialize OpenGL 4.3 core. Check the graphics driver.",
     "Starts in %s",
     "Textures: %s",
     "Sharpness: %s",

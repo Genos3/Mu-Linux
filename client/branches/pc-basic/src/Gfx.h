@@ -5,7 +5,7 @@
 // constantes de OpenGL. El estado del pipeline fijo (alpha test, niebla,
 // texture env, matrices, color actual) vive en Render/RenderState y lo
 // consumen los shaders; el backend sólo envía al dispositivo el estado que
-// existe en OpenGL 3.3 core. Antes de cada cambio se envía el lote pendiente,
+// existe en OpenGL 4.3 core. Antes de cada cambio se envía el lote pendiente,
 // así el orden de dibujo no cambia. La geometría va por BufferedDraw; esto
 // cubre estado, matrices, texturas, niebla y consultas.
 namespace Gfx {

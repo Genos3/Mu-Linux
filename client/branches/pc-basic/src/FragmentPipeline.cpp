@@ -8,7 +8,7 @@
 extern "C" void DbgLogPublic(const char*);
 
 namespace FragmentPipelineGL {
-const char* const VertexPrologue=R"GLSL(#version 330 core
+const char* const VertexPrologue=R"GLSL(#version 430 core
 invariant gl_Position;
 uniform mat4 uModelViewProjection,uModelView,uTextureMatrix;
 out vec4 vColor,vUV;
@@ -17,7 +17,7 @@ out float vFogDistance;
 namespace {
 // DESVIACION: el pipeline fijo se reproduce en el shader. Texture env
 // Blend usa la composición Modulate (el cliente no fija color de entorno).
-const char* fragment=R"GLSL(#version 330 core
+const char* fragment=R"GLSL(#version 430 core
 uniform sampler2D uTexture;
 uniform bool uTextured;
 uniform int uTexEnv;
