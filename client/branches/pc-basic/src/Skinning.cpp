@@ -8,8 +8,8 @@
 namespace Skinning {
 namespace {
 const void* poseModel=nullptr;
-std::vector<float> palette;
-std::vector<Pose::Mesh> poseMeshes;
+FloatBuffer palette = MU_VEC_ZERO(float);
+MU_VEC(Pose::Mesh) poseMeshes = MU_VEC_ZERO(Pose::Mesh);
 size_t poseMeshCount=0;
 float rotationScale=1,bodyScale=1,origin[3]{},direction[3]{},coefficients[3]{};
 unsigned long long revision=0;
@@ -57,7 +57,7 @@ bool LightMatches(const Mesh& m,const float* colors,int normalCount,const float*
         for(int k=0;k<3;++k) if(colors[n*3+k]!=m.lighting[n]*bodyLight[k]) return false;
     return true;
 }
-const std::vector<float>& Palette() { return palette; }
+const FloatBuffer& Palette() { return palette; }
 unsigned long long Revision() { return revision; }
 float RotationScale() { return rotationScale; }
 float BodyScale() { return bodyScale; }

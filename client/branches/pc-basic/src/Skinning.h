@@ -1,4 +1,6 @@
 #pragma once
+#include "MuContainers.h"
+
 #include <cstddef>
 #include <vector>
 #include "BufferedDraw.h"
@@ -34,9 +36,10 @@ void Capture(const void* model,const float* bones,int boneCount,float rotationSc
     const float* origin,const float* lightDirection,const float* lightCoefficients,
     const Source* sources,size_t count);
 // Pose capturada, común a los backends (Render/Skinning.cpp).
+MU_VEC_TYPE(float, FloatBuffer);
 namespace Pose {
 struct Mesh { const void* key=nullptr;const unsigned char* vertices=nullptr;const unsigned char* normals=nullptr;
-    int vertexCount=0,normalCount=0;std::vector<float> world,lighting; };
+    int vertexCount=0,normalCount=0;FloatBuffer world,lighting; };
 constexpr int VertexStride=16,NormalStride=20;
 int BoneOf(const unsigned char* base,int stride,int index);
 const float* XyzOf(const unsigned char* base,int stride,int index);
@@ -45,7 +48,7 @@ const float* XyzOf(const unsigned char* base,int stride,int index);
 const Mesh* Find(const void* model,const void* key,const float* world,int positionCount);
 // true si los colores CPU son los de la luz de la pose (normal × bodyLight).
 bool LightMatches(const Mesh& mesh,const float* colors,int normalCount,const float* bodyLight);
-const std::vector<float>& Palette();       // 12 floats por hueso
+const FloatBuffer& Palette();       // 12 floats por hueso
 unsigned long long Revision();             // cambia en cada Capture
 float RotationScale();
 float BodyScale();

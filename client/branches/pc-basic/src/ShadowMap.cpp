@@ -22,8 +22,8 @@ int fogMode = 0;
 float fogColor[3]{}, fogDensity = 0.0f, fogStart = 0.0f;
 float inverseView[16], inverseViewProj[16], light[16];
 int viewport[4];
-std::vector<CasterVertex> casters;
-std::vector<Batch> batches;
+MU_VEC(CasterVertex) casters = MU_VEC_ZERO(CasterVertex);
+MU_VEC(Batch) batches = MU_VEC_ZERO(Batch);
 // Matriz al mundo del modelView actual (se rehace sólo si cambió).
 unsigned long long matrixRevision = ~0ull;
 float toWorld[16];
@@ -366,7 +366,7 @@ void Capture(const CasterVertex* triangles, size_t count) {
 }
 void CaptureImmediate(unsigned mode, const BufferedDraw::Vertex* vertices, size_t count) {
     // Triángulos, strips, abanicos y quads (numeración de OpenGL 1.1).
-    static std::vector<CasterVertex> triangles;
+    static MU_VEC(CasterVertex) triangles = MU_VEC_ZERO(CasterVertex);
     triangles.clear();
     auto corner = [&](size_t i) {
         const auto& v = vertices[i];

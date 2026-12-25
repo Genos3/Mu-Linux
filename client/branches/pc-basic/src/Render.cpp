@@ -98,10 +98,12 @@ void BindPipeline(GLuint nextProgram,GLuint nextArray,GLuint nextBuffer) {
 void EnsureQuadIndices(size_t count) {
     if (quadCapacity>=count) return;
     quadCapacity=MU_MAX(count,MU_MAX(size_t(256),quadCapacity*2));
-    std::vector<unsigned> indices;indices.reserve(quadCapacity*6);
+    MU_VEC_TYPE(unsigned, UintVec); UintVec indices = MU_VEC_ZERO(unsigned);
+    indices.reserve(quadCapacity*6);
     for (size_t q=0;q<quadCapacity;++q) {
         const unsigned v=static_cast<unsigned>(q*4);
-        indices.insert(indices.end(),{v,v+1,v+2,v,v+2,v+3});
+        const unsigned six[6]={v,v+1,v+2,v,v+2,v+3};
+        indices.append(six,6);
     }
     glBufferData(GL_ELEMENT_ARRAY_BUFFER,indices.size()*sizeof(unsigned),indices.data(),GL_STATIC_DRAW);
 }
@@ -3169,7 +3171,7 @@ void SetVector(GLint location,const float* value,float* previous) {
 GLint paletteLocation,scalesLocation,originLocation,directionLocation,coefficientsLocation,bodyLightLocation,lightLocation,offsetLocation,shadowLocation,shadowOriginLocation;
 int lastShadow=-1;float lastShadowOrigin[3]{};
 struct Vertex { BufferedDraw::Vertex attributes;float normal[4];float bone; };
-std::vector<Vertex> vertices;
+MU_VEC(Vertex) vertices = MU_VEC_ZERO(Vertex);
 // DESVIACION: uvOffset suma el desplazamiento de textura de la malla en el
 // shader; la ruta que arma los vértices en CPU ya lo trae aplicado y envía 0.
 const char* shaderSource=R"GLSL(layout(location=0) in vec3 aPosition;
@@ -3216,16 +3218,17 @@ void main() {
 }
 )GLSL";
 GLuint uniformProgram=0;
-std::map<GLuint,std::array<GLint,11>> uniformLocations;
+struct UniformLocations { GLint values[11]; };
+MU_MAP_TYPE(GLuint, UniformLocations, UniformLocationMap); UniformLocationMap uniformLocations = MU_MAP_ZERO(GLuint, UniformLocations);
 void SelectUniforms(GLuint next){
     if(uniformProgram==next)return;uniformProgram=next;uniformsReady=false;lastLight=-1;lastShadow=-1;
-    auto found=uniformLocations.find(next);
-    if(found==uniformLocations.end()){
+    UniformLocations* found=uniformLocations.find(next);
+    if(!found){
         const char* names[]{"paletteBase","palette","scales","origin","direction","coefficients","bodyLight","useLight","uvOffset","shadowMode","shadowOrigin"};
-        std::array<GLint,11> locations{};for(int i=0;i<11;++i)locations[i]=glGetUniformLocation(next,names[i]);
-        found=uniformLocations.emplace(next,locations).first;
+        GLint locations[11] = {};for(int i=0;i<11;++i)locations[i]=glGetUniformLocation(next,names[i]);
+        memcpy(uniformLocations[next].values,locations,sizeof(locations));found=uniformLocations.find(next);
     }
-    const auto& p=found->second;paletteBaseLocation=p[0];paletteLocation=p[1];scalesLocation=p[2];originLocation=p[3];directionLocation=p[4];coefficientsLocation=p[5];bodyLightLocation=p[6];lightLocation=p[7];offsetLocation=p[8];shadowLocation=p[9];shadowOriginLocation=p[10];
+    const GLint* p=found->values;paletteBaseLocation=p[0];paletteLocation=p[1];scalesLocation=p[2];originLocation=p[3];directionLocation=p[4];coefficientsLocation=p[5];bodyLightLocation=p[6];lightLocation=p[7];offsetLocation=p[8];shadowLocation=p[9];shadowOriginLocation=p[10];
 }
 bool Initialize() {
     if(program) return true;

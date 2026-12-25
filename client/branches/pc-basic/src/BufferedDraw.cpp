@@ -11,7 +11,7 @@ Stream stream;
 namespace {
 // Modos de primitiva con la numeración de OpenGL 1.1 (0..9).
 enum Mode : unsigned { Points=0, Lines=1, LineLoop=2, LineStrip=3, Triangles=4, TriangleStrip=5, TriangleFan=6, Quads=7, QuadStrip=8, Polygon=9 };
-std::vector<Vertex> pending;
+VertexBuffer pending = MU_VEC_ZERO(Vertex);
 unsigned pendingMode=Triangles;
 bool ready=false;
 void (*exitHook)()=nullptr;
@@ -68,7 +68,7 @@ void Begin(unsigned mode) {
 void Quad(const Vertex* corners,bool) {
     if (!Ready()) return;
     if (!pending.empty() && pendingMode!=Quads) Flush();
-    pendingMode=Quads;pending.insert(pending.end(),corners,corners+4);
+    pendingMode=Quads;pending.append(corners,4);
     SetCurrent(corners[3].color,corners[3].uv);
 }
 void Flush(const Vertex*) {
@@ -103,7 +103,7 @@ void End() {
         pending.resize(pending.size()-count%group);
     } else if ((mode==TriangleFan||mode==Polygon) && count==4) {
         if (!pending.empty() && pendingMode!=Quads) Flush();
-        pendingMode=Quads;pending.insert(pending.end(),stream.vertices.begin(),stream.vertices.end());
+        pendingMode=Quads;pending.append(stream.vertices.data(),stream.vertices.size());
     } else if (mode==TriangleFan||mode==Polygon) {
         // Cada abanico conserva sus triángulos y su orden. No se conectan
         // abanicos de tiles distintos al reunirlos en un mismo envío.

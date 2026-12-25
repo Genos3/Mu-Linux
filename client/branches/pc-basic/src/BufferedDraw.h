@@ -1,5 +1,6 @@
 #pragma once
-#include <vector>
+#include "MuContainers.h"
+
 #include <cstddef>
 
 // DESVIACION: captura de atributos y envío por VBO sin cambiar el orden de
@@ -10,12 +11,13 @@ enum class Primitive { Points, Lines, Triangles, Quads, TriangleFan, LineLoop, L
 // Datos de entrada de un productor aún compatible, nunca atributos implícitos
 // del shader BMD. Sólo se consulta lo que la malla realmente necesita.
 Vertex CaptureAttributes(bool color=true,bool uv=true);
+MU_VEC_TYPE(Vertex, VertexBuffer);
 struct Stream {
     bool active=false;
     unsigned mode=0;
     float color[4]{1,1,1,1},uv[4]{0,0,0,1};
-    std::vector<Vertex> vertices;
-    std::vector<Vertex>* destination=nullptr;
+    VertexBuffer vertices;
+    VertexBuffer* destination=nullptr;
     size_t first=0;
 };
 extern Stream stream;

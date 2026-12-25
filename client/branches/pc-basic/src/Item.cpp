@@ -6258,8 +6258,10 @@ namespace pc_m15_1 {
 using ItemStackInfo = Proto::ITEM_STACK;
 using ItemValueInfo = Proto::ITEM_VALUE_INFO;
 
-std::vector<ItemStackInfo> s_ItemStack;
-std::vector<ItemValueInfo> s_ItemValue;
+MU_VEC_TYPE(ItemStackInfo, ItemStackVec);
+MU_VEC_TYPE(ItemValueInfo, ItemValueVec);
+ItemStackVec s_ItemStack = MU_VEC_ZERO(ItemStackInfo);
+ItemValueVec s_ItemValue = MU_VEC_ZERO(ItemValueInfo);
 
 const unsigned long long kMaxItemPrice = 2000000000ULL;   // MAX_ITEM_PRICE
 
@@ -6284,8 +6286,8 @@ unsigned int DisplayPrice(unsigned long long value)
 }
 
 // ItemStack.h / ItemValue.h del server: no publicar tablas truncadas o inválidas.
-template <typename Header, typename T>
-void ReadList(std::vector<T>& out, const BYTE* msg, int size)
+template <typename Header, typename T, typename Vec>
+void ReadList(Vec& out, const BYTE* msg, int size)
 {
     if (!msg || size < (int)sizeof(Header)) return;
     Header header;
@@ -6356,13 +6358,13 @@ void ItemServerValue_ResetSession()
 // F3/E3: lista de apilado (DLL CItemStack::GCItemStackListRecv).
 void Recv_ItemStackList(const BYTE* Msg, int Size)
 {
-    ReadList<Proto::PMSG_ITEM_STACK_LIST_SEND>(s_ItemStack, Msg, Size);
+    ReadList<Proto::PMSG_ITEM_STACK_LIST_SEND, ItemStackInfo, ItemStackVec>(s_ItemStack, Msg, Size);
 }
 
 // F3/E4: precios fijos (DLL CItemValue::GCItemValueListRecv).
 void Recv_ItemValueList(const BYTE* Msg, int Size)
 {
-    ReadList<Proto::PMSG_ITEM_VALUE_LIST_SEND>(s_ItemValue, Msg, Size);
+    ReadList<Proto::PMSG_ITEM_VALUE_LIST_SEND, ItemValueInfo, ItemValueVec>(s_ItemValue, Msg, Size);
 }
 
 int __cdecl ItemStack_GetMaxStack(int index, int level)

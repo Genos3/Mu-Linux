@@ -3,7 +3,8 @@
 #include "FragmentPipeline.h"
 #include "RenderState.h"
 #include <string>
-#include <vector>
+#include "MuContainers.h"
+
 extern "C" void DbgLogPublic(const char*);
 
 namespace FragmentPipelineGL {
@@ -89,11 +90,12 @@ struct Program {
     unsigned long long matrices=0,material=0;
     bool sampler0=false;
 };
-std::vector<Program> programs;
+MU_VEC(Program) programs = MU_VEC_ZERO(Program);
 Program* Find(unsigned name) { for(auto& p:programs)if(p.name==name)return &p;return nullptr; }
-GLuint Compile(GLenum type,const std::string& source) {
-    const GLuint shader=glCreateShader(type);const char* text=source.c_str();
-    glShaderSource(shader,1,&text,nullptr);glCompileShader(shader);
+GLuint Compile(GLenum type,const char* prologue,const char* body=nullptr) {
+    const GLuint shader=glCreateShader(type);
+    const char* parts[2]={prologue,body};
+    glShaderSource(shader,body?2:1,parts,nullptr);glCompileShader(shader);
     GLint ok=0;glGetShaderiv(shader,GL_COMPILE_STATUS,&ok);if(ok)return shader;
     char log[2048]{};glGetShaderInfoLog(shader,sizeof(log),nullptr,log);DbgLogPublic(log);glDeleteShader(shader);return 0;
 }
@@ -110,7 +112,7 @@ int EnvCode(Gfx::TexEnv e) {
 }
 }
 unsigned Create(const char* vertexBody) {
-    const GLuint vs=Compile(GL_VERTEX_SHADER,std::string(VertexPrologue)+vertexBody),fs=Compile(GL_FRAGMENT_SHADER,fragment);
+    const GLuint vs=Compile(GL_VERTEX_SHADER,VertexPrologue,vertexBody),fs=Compile(GL_FRAGMENT_SHADER,fragment);
     GLuint name=0;
     if(vs&&fs) {
         name=glCreateProgram();glAttachShader(name,vs);glAttachShader(name,fs);
@@ -129,7 +131,7 @@ unsigned Create(const char* vertexBody) {
     programs.push_back(p);return name;
 }
 void Release(unsigned name) {
-    for(auto it=programs.begin();it!=programs.end();++it)if(it->name==name){programs.erase(it);break;}
+    for(auto it=programs.begin();it!=programs.end();++it)if(it->name==name){programs.erase_at((size_t)(it-programs.begin()));break;}
     if(!name)return;
     GLint current=0;glGetIntegerv(GL_CURRENT_PROGRAM,&current);
     if(static_cast<unsigned>(current)==name)glUseProgram(0);
