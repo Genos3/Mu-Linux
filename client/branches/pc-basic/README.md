@@ -56,7 +56,7 @@ drop anything obsolete under the target stack above, build, then repeat.
 - [x] Snapshot of the `.43` PC client in `src/`
 - [x] Module map from the 26 `.43` folders to the flat target names (`MODULE_MAP.md`)
 - [x] MinGW-only build script under `build\build-pc-mingw.cmd`
-- [x] Verified build of the untouched snapshot (`build/msys2-mingw-x64/main.exe`)
+- [x] Verified build of the untouched snapshot (output now `bin/Client/main.exe`)
 - [x] Flattened all folders except `Platform/SDL3` (541 flat files)
 - [x] Removed Debug and diagnostics additions (Benchmark, MiniDump,
       Win32/PosixDiagnostics, debug.log hook, CRT heap hooks)
