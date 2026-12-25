@@ -8,6 +8,9 @@
 #include "Terrain.h"
 #include "TerrainDraw.h"
 #include "TerrainRenderer.h"
+MU_VEC_TYPE(float, FloatVec);
+MU_VEC_TYPE(int, IntVec);
+MU_VEC_TYPE(unsigned char, ByteVec);
 #include "RenderProfile.h"
 #include "ITimer.h"
 #include <cstdio>
@@ -806,7 +809,7 @@ namespace TerrainDraw {
 namespace pc_m1_1 {
 bool requested=false,collecting=false,composition=true;
 unsigned long long epoch=1;FrameData frame;Reference reference=nullptr;
-std::vector<Tile> tiles;
+TileVec tiles = MU_VEC_ZERO(TerrainDraw::Tile);
 const char* status="Terreno: actual";
 char lastFallback[160]{};
 Platform::TimerStart start{};bool logging=false;int logMap=-1;
@@ -861,13 +864,15 @@ namespace pc_m2_1 {
 GLuint program=0,vao=0,ebo=0,geometry=0,lighting=0,metadata=0;
 int lightWidth=0,metadataRows=0;
 int cachedMap=-1;float cachedScale=0;unsigned long long epoch=0;
-std::vector<float> heights,positions;
-struct Page { GLuint name=0;int width=0,height=0,channels=0,filterMin=0,filterMag=0,wrapS=0,wrapT=0;std::array<float,4> border{};std::vector<TerrainDraw::Texture> sources; };
-std::vector<Page> pages;
+FloatVec heights,positions = MU_VEC_ZERO(float);
+MU_VEC_TYPE(TerrainDraw::Texture, TextureVec);
+struct Page { GLuint name=0;int width=0,height=0,channels=0,filterMin=0,filterMag=0,wrapS=0,wrapT=0;float border[4];TextureVec sources; };
+MU_VEC_TYPE(Page, PageVec); PageVec pages = MU_VEC_ZERO(Page);
 char textureFailure[160]="Terreno: referencia (textura no admitida)";
 struct Location { int page=0,layer=0; };
-std::map<GLuint,Location> locations;
+MU_MAP_TYPE(GLuint, Location, LocationMap); LocationMap locations = MU_MAP_ZERO(GLuint, Location);
 struct Operation { const TerrainDraw::Tile* tile;Location texture;int mode;Location upper{}; };
+MU_VEC_TYPE(Operation, OpVec);
 const char* vertex=R"GLSL(#version 330 core
 invariant gl_Position;
 uniform mat4 uModelViewProjection,uModelView,uTextureMatrix;
@@ -1050,22 +1055,22 @@ bool ReadSource(const TerrainDraw::Texture& source,Page& p) {
     const int identity[]{GL_RED,GL_GREEN,GL_BLUE,GL_ALPHA};
     if(compare!=GL_NONE||memcmp(identity,swizzle,sizeof(identity)))return false;
     if(p.filterMin!=GL_NEAREST&&p.filterMin!=GL_LINEAR&&!(Gfx::TextureMipmaps()&&p.filterMin==GL_LINEAR_MIPMAP_LINEAR))return false;
-    glGetTexParameterfv(GL_TEXTURE_2D,GL_TEXTURE_BORDER_COLOR,p.border.data());
+    glGetTexParameterfv(GL_TEXTURE_2D,GL_TEXTURE_BORDER_COLOR,p.border);
     auto wrap=[](int v){return v==GL_REPEAT||v==GL_CLAMP_TO_EDGE||v==GL_MIRRORED_REPEAT;};
     return wrap(p.wrapS)&&wrap(p.wrapT);
 }
 // Orden residente idéntico al recorrido de bloques 4x4 del 0.97k. Los huecos
 // de culling cortan el lote: no se compactan/reenvían posiciones por cuadro.
 size_t ResidentIndex(int x,int y) { return ((y/4)*64+x/4)*16+(y%4)*4+x%4; }
-bool Same(const Page&a,const Page&b) { return std::tie(a.width,a.height,a.channels,a.filterMin,a.filterMag,a.wrapS,a.wrapT,a.border)==std::tie(b.width,b.height,b.channels,b.filterMin,b.filterMag,b.wrapS,b.wrapT,b.border); }
-bool EnsureSources(const std::vector<Operation>& ops,unsigned long long& bytes) {
+bool Same(const Page&a,const Page&b) { return a.width==b.width&&a.height==b.height&&a.channels==b.channels&&a.filterMin==b.filterMin&&a.filterMag==b.filterMag&&a.wrapS==b.wrapS&&a.wrapT==b.wrapT&&!memcmp(a.border,b.border,sizeof(a.border)); }
+bool EnsureSources(const OpVec& ops,unsigned long long& bytes) {
     GLint limit=0;glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS,&limit);
-    std::vector<int> dirty;
+    IntVec dirty = MU_VEC_ZERO(int);
     for(const auto& op:ops) {
         const auto& t=op.mode==0?op.tile->base:op.tile->upper;
-        auto found=locations.find(t.handle);
-        if(found!=locations.end()) {
-            const auto& old=pages[found->second.page].sources[found->second.layer];
+        Location* found=locations.find(t.handle);
+        if(found) {
+            const auto& old=pages[found->page].sources[found->layer];
             if(old.pixels!=t.pixels||old.width!=t.width||old.height!=t.height||old.channels!=t.channels)return false;
             continue;
         }
@@ -1076,7 +1081,9 @@ bool EnsureSources(const std::vector<Operation>& ops,unsigned long long& bytes) 
         if(index<0) {index=(int)pages.size();pages.push_back(description);}
         auto& page=pages[index];locations[t.handle]={index,(int)page.sources.size()};page.sources.push_back(t);dirty.push_back(index);
     }
-    std::sort(dirty.begin(),dirty.end());dirty.erase(std::unique(dirty.begin(),dirty.end()),dirty.end());
+    for(size_t i=0;i<dirty.size();++i)
+        for(size_t j=i+1;j<dirty.size();)
+            if(dirty[j]==dirty[i]) dirty.erase_at(j); else ++j;
     glActiveTexture(GL_TEXTURE0);
     for(int i:dirty) { auto& p=pages[i];if(!p.name)glGenTextures(1,&p.name);Bind(GL_TEXTURE_2D_ARRAY,p.name);
         // DESVIACION: con la opción de mipmaps el terreno es trilineal con
@@ -1089,14 +1096,14 @@ bool EnsureSources(const std::vector<Operation>& ops,unsigned long long& bytes) 
             if(anisotropy>1)glTexParameterf(GL_TEXTURE_2D_ARRAY,0x84FE,anisotropy<16?anisotropy:16);
         }
         glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,p.wrapS);glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,p.wrapT);
-        glTexParameterfv(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_BORDER_COLOR,p.border.data());
+        glTexParameterfv(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_BORDER_COLOR,p.border);
         glTexImage3D(GL_TEXTURE_2D_ARRAY,0,p.channels==4?GL_RGBA8:GL_RGB8,p.width,p.height,(int)p.sources.size(),0,p.channels==4?GL_RGBA:GL_RGB,GL_UNSIGNED_BYTE,nullptr);
         GLint layers=0;glGetTexLevelParameteriv(GL_TEXTURE_2D_ARRAY,0,GL_TEXTURE_DEPTH,&layers);if(layers!=(int)p.sources.size())return false;
         bytes+=(unsigned long long)p.width*p.height*p.channels*p.sources.size();
         // Importar la imagen real, incluso si otro emisor la actualizó sin
         // modificar el Buffer del bitmap. Sólo al crear/invalidar una página;
         // no hay readback en el camino estable de cada cuadro.
-        std::vector<unsigned char> image((size_t)p.width*p.height*p.channels);
+        ByteVec image = MU_VEC_ZERO(unsigned char); image.resize((size_t)p.width*p.height*p.channels); memset(image.data(),0,image.size());
         for(int j=0;j<(int)p.sources.size();++j) {
             Bind(GL_TEXTURE_2D,p.sources[j].handle);
             glGetTexImage(GL_TEXTURE_2D,0,p.channels==4?GL_RGBA:GL_RGB,GL_UNSIGNED_BYTE,image.data());
@@ -1150,7 +1157,7 @@ int Pipeline(int mode) { return mode>=3?3:mode; }
 
 }
 using namespace pc_m2_1;
-TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const std::vector<TerrainDraw::Tile>& tiles) {
+TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const TileVec& tiles) {
 
     TerrainDraw::Result result;result.reason="Terreno: referencia (estado no admitido)";
     if(!Platform::GL33Ready()||!f.heights||!f.light||!f.alpha)return result;
@@ -1170,7 +1177,7 @@ TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const std::vector<Terra
     if(sampleBuffers){result.reason="Terreno: referencia (multisampling)";return result;}
     if(matrix[3]!=0||matrix[7]!=0||matrix[15]!=1){result.reason="Terreno: referencia (UV proyectiva)";return result;}
     if(!Init()){result.reason="Terreno: referencia (shader no disponible)";return result;}
-    std::vector<Operation> ops;ops.reserve(tiles.size()*2);
+    OpVec ops = MU_VEC_ZERO(Operation);ops.reserve(tiles.size()*2);
     for(const auto& t:tiles) {
         if(t.x<0||t.y<0||t.x>=255||t.y>=255){result.reason="Terreno: referencia (borde de grilla)";return result;}
         const unsigned ids[]{(unsigned)(t.y*256+t.x),(unsigned)(t.y*256+t.x+1),(unsigned)((t.y+1)*256+t.x+1),(unsigned)((t.y+1)*256+t.x)};
@@ -1195,9 +1202,9 @@ TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const std::vector<Terra
         &&!glIsEnabled(GL_SAMPLE_ALPHA_TO_COVERAGE)&&!glIsEnabled(GL_SAMPLE_ALPHA_TO_ONE);
     ops.clear();
     for(const auto& t:tiles) {
-        const auto base=locations.at(t.base.handle);
+        const auto base=locations[t.base.handle];
         if(t.layer==TerrainDraw::Layer::None){ops.push_back({&t,base,0});continue;}
-        const auto upper=locations.at(t.upper.handle);
+        const auto upper=locations[t.upper.handle];
         const int coverage=t.layer==TerrainDraw::Layer::Water?1:AlphaCoverage(t,f,alphaFunction,alphaReference);
         if(fusion&&coverage<0) {
             ops.push_back({&t,base,0});++result.rejectedTiles;
@@ -1223,12 +1230,12 @@ TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const std::vector<Terra
     // Luz/alpha son datos de la SIM ya congelada: no se modifican sus pools.
     int firstRow=255,lastRow=0;
     for(const auto& tile:tiles){firstRow=MU_MIN(firstRow,tile.y);lastRow=MU_MAX(lastRow,tile.y+1);}
-    std::vector<float> lights((lastRow-firstRow+1)*256*4);
-    for(int i=firstRow*256;i<(lastRow+1)*256;++i){std::copy_n(f.light+i*3,3,lights.data()+(i-firstRow*256)*4);lights[(i-firstRow*256)*4+3]=f.alpha[i];}
+    FloatVec lights = MU_VEC_ZERO(float); lights.resize((lastRow-firstRow+1)*256*4); memset(lights.data(),0,lights.size()*sizeof(float));
+    for(int i=firstRow*256;i<(lastRow+1)*256;++i){memcpy(lights.data()+(i-firstRow*256)*4,f.light+i*3,3*sizeof(float));lights[(i-firstRow*256)*4+3]=f.alpha[i];}
     glActiveTexture(GL_TEXTURE2);Bind(GL_TEXTURE_2D,lighting);
     if(!lightWidth){if(!TextureData(2,lighting,256,256,nullptr,true)){result.reason="Terreno: referencia (memoria luz)";return result;}lightWidth=256;}
     glTexSubImage2D(GL_TEXTURE_2D,0,0,firstRow,256,lastRow-firstRow+1,GL_RGBA,GL_FLOAT,lights.data());result.lightBytes=lights.size()*sizeof(float);
-    const int rows=(int)((ops.size()*5+1023)/1024);std::vector<float> records(rows*1024*4);
+    const int rows=(int)((ops.size()*5+1023)/1024);FloatVec records = MU_VEC_ZERO(float);records.resize(rows*1024*4);memset(records.data(),0,records.size()*sizeof(float));
     for(size_t i=0;i<ops.size();++i) {const auto& op=ops[i];float* p=records.data()+i*20;p[0]=(float)op.texture.layer;p[1]=(float)op.upper.layer;p[2]=(float)op.mode;
         for(int c=0;c<4;++c){
             const int offset=op.mode>0&&op.mode<3?2:0;
@@ -1276,7 +1283,7 @@ TerrainDraw::Result Draw(const TerrainDraw::FrameData& f,const std::vector<Terra
 }
 // DESVIACION: los uploads de texto/UI no invalidan las páginas del terreno.
 // El caché vacío no consulta GL: la ruta actual apagada no paga este costo.
-bool SourceTexture(unsigned int handle) { return locations.find(handle)!=locations.end(); }
+bool SourceTexture(unsigned int handle) { return locations.find(handle)!=nullptr; }
 bool BoundSourceTexture() {
 
     if(locations.empty())return false;
@@ -2818,28 +2825,30 @@ static void SelectTerrainMaterial(Materials::Preset preset,int slot) {
 // las capas con alfa y después el agua da la misma imagen. Modo 3: el pasto
 // (sólo liga la textura; la mezcla la fija el caller).
 namespace pc_m9_1 {
+MU_MAP_TYPE(unsigned long long, BufferedDraw::VertexBuffer, QuadBucketMap);
 struct TerrainBatch {
     bool active=false;
-    std::map<std::pair<int,int>,std::vector<BufferedDraw::Vertex>> buckets;   // (modo, slot)
+    QuadBucketMap buckets = MU_MAP_ZERO(unsigned long long, BufferedDraw::VertexBuffer);   // (modo<<32)|slot
 } batch;
 bool Batched(int mode,int slot,const BufferedDraw::Vertex* corners) {
     if(!batch.active)return false;
-    auto& quads=batch.buckets[{mode,slot}];
-    quads.insert(quads.end(),corners,corners+4);
+    auto& quads=batch.buckets[((unsigned long long)(unsigned)mode<<32)|(unsigned)slot];
+    quads.append(corners,4);
     return true;
 }
 }
 using namespace pc_m9_1;
 void Terrain_BeginBatch() {
     batch.active=true;
-    for(auto& entry:batch.buckets)entry.second.clear();
+    for(auto& entry:batch.buckets)entry.value.clear();
 }
 void Terrain_EndBatch() {
     if(!batch.active)return;
     batch.active=false;
-    for(auto& [key,quads]:batch.buckets) {
+    for(auto& entry:batch.buckets) {
+        auto& quads=entry.value;
         if(quads.empty())continue;
-        const int mode=key.first,slot=key.second;
+        const int mode=(int)(entry.key>>32),slot=(int)(unsigned)entry.key;
         if(mode==3)GL_BindTextureSlot(slot);
         else SelectTerrainMaterial(mode==0?Materials::Preset::Opaque:mode==1?Materials::Preset::Alpha:Materials::Preset::Add,slot);
         for(size_t i=0;i+3<quads.size();i+=4)BufferedDraw::Quad(&quads[i],mode!=3);
@@ -3026,9 +3035,9 @@ void __cdecl RenderTerrainFace(float xf, float yf, int xi, int yi, float lodf)
     }
     FaceTexture(tex, xf, yf, water, 0);     // FaceTexture
     const bool capture=TerrainDraw::Collecting() && !TER_NODRAW;
-    std::optional<TerrainDraw::Tile> captured;
+    TerrainDraw::Tile captured = {};
     if(capture) {
-        auto& tile=captured.emplace();
+        TerrainDraw::Tile& tile=captured;
         tile.x=xi;tile.y=yi;tile.base=CaptureTexture(tex);
         const int ids[]{TER_IDX1,TER_IDX2,TER_IDX3,TER_IDX4};
         for(int c=0;c<4;++c){tile.indices[c]=ids[c];for(int j=0;j<3;++j)tile.positions[c][j]=TER_VERT[c][j];}
@@ -3041,7 +3050,7 @@ void __cdecl RenderTerrainFace(float xf, float yf, int xi, int yi, float lodf)
     {
         int t = (int)WaterTextureNumber + 30;      // WaterTextureNumber + 30
         FaceTexture(t, xf, yf, 0, 1);       // FaceTexture
-        if(capture){captured->upper=CaptureTexture(t);captured->layer=TerrainDraw::Layer::Water;CaptureUV(*captured,true);}
+        if(capture){captured.upper=CaptureTexture(t);captured.layer=TerrainDraw::Layer::Water;CaptureUV(captured,true);}
         else RenderFaceBlend(t);                // RenderFaceBlend
     }
     else if (hasL2 &&
@@ -3051,10 +3060,10 @@ void __cdecl RenderTerrainFace(float xf, float yf, int xi, int yi, float lodf)
         int t2 = (unsigned char)TER_L2[TER_IDX1];
         if (t2 != 5) water = 0;
         FaceTexture(t2, xf, yf, water, 0);  // FaceTexture
-        if(capture){captured->upper=CaptureTexture(t2);captured->layer=TerrainDraw::Layer::Alpha;CaptureUV(*captured,true);}
+        if(capture){captured.upper=CaptureTexture(t2);captured.layer=TerrainDraw::Layer::Alpha;CaptureUV(captured,true);}
         else RenderFaceAlpha(t2);               // RenderFaceAlpha
     }
-    if(capture)TerrainDraw::Submit(*captured);
+    if(capture)TerrainDraw::Submit(captured);
 }
 
 // Terrain_RenderTerrain.cpp
@@ -3831,7 +3840,7 @@ int __cdecl Terrain_Water(void)
             // Calcular una vez con la misma aritmética y copiar el resultado
             // preserva también el orden de escritura si las filas se solapan.
             const int columns=(colMax2-FrustrumBoundMinX_1)+1;
-            static std::vector<float> waveColumns;
+            static FloatVec waveColumns = MU_VEC_ZERO(float);
             waveColumns.resize(columns);
             fVar12=(float10)(int)FrustrumBoundMinX_1;
             for(int column=0;column<columns;++column) {

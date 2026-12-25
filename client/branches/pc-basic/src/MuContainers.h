@@ -41,6 +41,7 @@
         len += n; \
     } \
     void assign(const T* first, const T* last) { clear(); append(first, (size_t)(last - first)); } \
+    void assign(size_t n, const T& v) { clear(); resize(n); for (size_t i = 0; i < n; ++i) ptr[i] = v; } \
     void insert(T* pos, const T* first, const T* last) { \
         size_t n = (size_t)(last - first), at = (size_t)(pos - ptr); \
         reserve(len + n); \
