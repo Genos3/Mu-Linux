@@ -1,6 +1,7 @@
 // Window.cpp — CWindow. Ver Window.h.
 
 #include "stdafx.h"
+#include "GlyphAtlas.h"
 #include "EntityName.h"
 #include "RenderProfile.h"
 #include "TerrainDraw.h"
@@ -18,7 +19,6 @@
 #include "FrameLimiter.h"
 #include "BufferedDraw.h"
 #include "MeshDraw.h"
-#include "GlyphAtlas.h"
 #include "Gfx.h"
 #include "Texture.h"
 

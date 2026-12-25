@@ -11,10 +11,7 @@
 #include "UserSettings.h"
 #include "TextCore.h"
 #ifdef MU_SDL_FONTS
-#include "Platform/SDL3/SDLFont.h"
 #include "TextCore.h"
-#include "TextShaper.h"
-#include "TextAtlas.h"
 #include <stdexcept>
 namespace {
 Platform::SDLFont portableFonts[MAX_FONT_TYPES];
@@ -274,8 +271,14 @@ BOOL CFont::MeasureText(HDC dc, LPCSTR text, int count, SIZE* size)
     return TRUE;
 #else
     // DESVIACION (Fase 4): el texto está en UTF-8; GDI ANSI recibe 1252.
-    const std::string legacy = TextEngine::ToWindows1252(std::string_view(text ? text : "", text ? size_t(count) : 0));
-    return GetTextExtentPointA(dc, legacy.c_str(), (int)legacy.size(), size);
+    const size_t n = text ? size_t(count > 0 ? count : 0) : 0;
+    char* src = (char*)malloc(n + 1);
+    if (!src) return FALSE;
+    memcpy(src, text ? text : "", n); src[n] = 0;
+    char legacy[1024];
+    TextEngine::ToWindows1252(src, legacy, sizeof(legacy));
+    free(src);
+    return GetTextExtentPointA(dc, legacy, (int)strlen(legacy), size);
 #endif
 }
 BOOL CFont::MeasureText32(HDC dc, LPCSTR text, int count, SIZE* size)
@@ -284,8 +287,14 @@ BOOL CFont::MeasureText32(HDC dc, LPCSTR text, int count, SIZE* size)
     return MeasureText(dc, text, count, size);
 #else
     RenderProfile::TextScope profileText(RenderProfile::TextWork::Measure);
-    const std::string legacy = TextEngine::ToWindows1252(std::string_view(text ? text : "", text ? size_t(count) : 0));
-    return GetTextExtentPoint32A(dc, legacy.c_str(), (int)legacy.size(), size);
+    const size_t n = text ? size_t(count > 0 ? count : 0) : 0;
+    char* src = (char*)malloc(n + 1);
+    if (!src) return FALSE;
+    memcpy(src, text ? text : "", n); src[n] = 0;
+    char legacy[1024];
+    TextEngine::ToWindows1252(src, legacy, sizeof(legacy));
+    free(src);
+    return GetTextExtentPoint32A(dc, legacy, (int)strlen(legacy), size);
 #endif
 }
 BOOL CFont::TextMetrics(HDC dc, TEXTMETRICA* metrics)
@@ -343,8 +352,14 @@ BOOL CFont::DrawTextMask(HDC dc, int x, int y, LPCSTR text, int count)
     }
     return TRUE;
 #else
-    const std::string legacy = TextEngine::ToWindows1252(std::string_view(text ? text : "", text ? size_t(count) : 0));
-    return TextOutA(dc, x, y, legacy.c_str(), (int)legacy.size());
+    const size_t n = text ? size_t(count > 0 ? count : 0) : 0;
+    char* src = (char*)malloc(n + 1);
+    if (!src) return FALSE;
+    memcpy(src, text ? text : "", n); src[n] = 0;
+    char legacy[1024];
+    TextEngine::ToWindows1252(src, legacy, sizeof(legacy));
+    free(src);
+    return TextOutA(dc, x, y, legacy, (int)strlen(legacy));
 #endif
 }
 BOOL CFont::BuildGlyphs(HDC dc, unsigned first, unsigned count, GlyphAtlas::Bitmap* out)
