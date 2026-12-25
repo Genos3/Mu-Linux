@@ -16,11 +16,13 @@ namespace {
 bool mipmaps=false,bicubic=false;
 // Wrap pedido por textura (S, T); sin entrada, el default de GL (repetir).
 struct Wrap { bool s=true,t=true; };
-std::unordered_map<Texture,Wrap> wraps;
+struct WrapEntry { Texture texture; Wrap wrap; };
+WrapEntry wraps[4096];
+int wrapCount=0;
 void UpdateWrap() {
     auto& s=RenderState::Mutable();
-    const auto it=wraps.find(s.texture);
-    const Wrap w=it==wraps.end() ? Wrap{} : it->second;
+    Wrap w{};
+    for (int i=0;i<wrapCount;++i) if (wraps[i].texture==s.texture) { w=wraps[i].wrap; break; }
     if (s.textureRepeat[0]==w.s && s.textureRepeat[1]==w.t) return;
     s.textureRepeat[0]=w.s;s.textureRepeat[1]=w.t;
     if (mipmaps || bicubic) RenderState::TouchMaterial();
@@ -143,7 +145,7 @@ const char* GetDeviceInfo(DeviceInfo info) { return GfxDevice::GetDeviceInfo(inf
 
 Texture CreateTexture() { return GfxDevice::CreateTexture(); }
 void DeleteTexture(Texture texture) {
-    wraps.erase(texture);
+    for (int i=0;i<wrapCount;++i) if (wraps[i].texture==texture) { wraps[i]=wraps[--wrapCount]; break; }
     BufferedDraw::Flush();TerrainDraw::InvalidateTexture(texture);RenderProfile::ForgetTexture(texture);
     auto& s = RenderState::Mutable();if (s.texture == texture) s.texture = 0;
     GfxDevice::DeleteTexture(texture);
@@ -167,8 +169,11 @@ void TexParameter(TexParam parameter, TexValue value) {
     BufferedDraw::Flush();TerrainDraw::InvalidateBoundTexture();
     GfxDevice::TexParameter(parameter, value);
     if (parameter == TexParam::WrapS || parameter == TexParam::WrapT) {
-        auto& w=wraps[RenderState::Get().texture];
-        (parameter == TexParam::WrapS ? w.s : w.t) = value == TexValue::Repeat;
+        const Texture tex=RenderState::Get().texture;
+        int slot=-1;
+        for (int i=0;i<wrapCount;++i) if (wraps[i].texture==tex) { slot=i; break; }
+        if (slot<0 && wrapCount<4096) { slot=wrapCount++; wraps[slot]={tex,{}}; }
+        if (slot>=0) (parameter == TexParam::WrapS ? wraps[slot].wrap.s : wraps[slot].wrap.t) = value == TexValue::Repeat;
         UpdateWrap();
     }
 }

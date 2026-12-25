@@ -1800,9 +1800,14 @@ struct ParticlePreset {
 };
 
 constexpr int FirstPresetType = 0x4bf;
-constexpr auto MakeParticlePresets()
+struct ParticlePresetTable {
+    ParticlePreset presets[0x596 - FirstPresetType + 1];
+    constexpr ParticlePreset& operator[](int i) { return presets[i]; }
+    constexpr const ParticlePreset& operator[](int i) const { return presets[i]; }
+};
+constexpr ParticlePresetTable MakeParticlePresets()
 {
-    std::array<ParticlePreset, 0x596 - FirstPresetType + 1> presets{};
+    ParticlePresetTable presets{};
     presets[0x4bf - FirstPresetType] = { 20, false, false, true, ParticleRenderSetup::None };
     presets[0x4c0 - FirstPresetType] = { 12, false, false, true, ParticleRenderSetup::None };
     presets[0x4ce - FirstPresetType] = { 18, true, false, false, ParticleRenderSetup::None };

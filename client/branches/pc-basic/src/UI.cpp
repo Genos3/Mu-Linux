@@ -6011,7 +6011,7 @@ struct PendingBubble {
     bool valid = false;
     bool text = false;
     int width = 0, height = 0, x = 0, split = 0, prefixWidth = 0;
-    std::string prefix, main;
+    char prefix[256], main[1024];
     DWORD textColor = 0, prefixColor = 0, backColor = 0;
 } pending;
 
@@ -6049,8 +6049,8 @@ void __cdecl Font_RenderTextToBitmap(int p1, int p2, LPCSTR p3, int p4, int p5, 
         pending.height = maxH < p2 ? maxH : p2;
         pending.x = p6;
         pending.split = p8 ? p8 : p1;
-        pending.prefix = (pending.text && p9) ? p9 : "";
-        pending.main = pending.text ? p3 : "";
+        snprintf(pending.prefix, sizeof(pending.prefix), "%s", (pending.text && p9) ? p9 : "");
+        snprintf(pending.main, sizeof(pending.main), "%s", pending.text ? p3 : "");
         pending.prefixWidth = p1;
         if (pending.text) {
             SIZE sz = {};
@@ -6283,13 +6283,13 @@ void __cdecl Font_RenderBitmapText(int a1, int a2, float Width, float Height, in
       const int ascent = gFont.TextMetrics(gFont.GetTextDC(), &tm) ? tm.tmAscent : 11;
       const float baseline = top - (float)ascent;
       RenderProfile::TextScope profileText(RenderProfile::TextWork::Draw);
-      if (!pending.prefix.empty()) {
+      if (pending.prefix[0]) {
           Channels(pending.prefixColor, caller, c);
-          if (const auto* shaped = gFont.Shape(gFont.GetTextDC(), pending.prefix.c_str(), (int)pending.prefix.size()))
+          if (const auto* shaped = gFont.Shape(gFont.GetTextDC(), pending.prefix, (int)strlen(pending.prefix)))
               TextAtlas::Draw(*shaped, x + pending.x, baseline, c[0], c[1], c[2], c[3]);
       }
       Channels(pending.textColor, caller, c);
-      if (const auto* shaped = gFont.Shape(gFont.GetTextDC(), pending.main.c_str(), (int)pending.main.size()))
+      if (const auto* shaped = gFont.Shape(gFont.GetTextDC(), pending.main, (int)strlen(pending.main)))
           TextAtlas::Draw(*shaped, x + pending.x + pending.prefixWidth, baseline, c[0], c[1], c[2], c[3]);
   }
   Gfx::PopAttrib();

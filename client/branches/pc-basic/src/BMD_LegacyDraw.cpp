@@ -1758,9 +1758,14 @@ struct InventoryPoseDefinition {
     InventoryAngleMode AngleMode = InventoryAngleMode::Fixed;
 };
 
-constexpr std::array<InventoryPoseDefinition, MODEL_MAX_VANILLA> MakeInventoryPoses()
+struct InventoryPoseTable {
+    InventoryPoseDefinition poses[MODEL_MAX_VANILLA];
+    constexpr InventoryPoseDefinition& operator[](int i) { return poses[i]; }
+    constexpr const InventoryPoseDefinition& operator[](int i) const { return poses[i]; }
+};
+constexpr InventoryPoseTable MakeInventoryPoses()
 {
-    std::array<InventoryPoseDefinition, MODEL_MAX_VANILLA> poses{};
+    InventoryPoseTable poses{};
     struct AngleRule {
         int First, Last;
         float X, Y, Z;

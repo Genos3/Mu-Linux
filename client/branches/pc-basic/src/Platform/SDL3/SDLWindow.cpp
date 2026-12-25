@@ -13,7 +13,7 @@
 namespace Platform {
 namespace {
 // El texto del cliente es UTF-8 (Fase 4), igual que lo que recibe SDL.
-std::string TitleUTF8(const char* text) { return text ? std::string(text) : std::string(); }
+const char* TitleUTF8(const char* text) { return text ? text : ""; }
 #ifndef _WIN32
 // Crea una ventana oculta con contexto GL y devuelve si el renderer es por
 // software (llvmpipe/softpipe/swrast). Caso real: NVIDIA no publica la
@@ -79,21 +79,17 @@ public:
         auto hwnd = window ? static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(window),
             SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr)) : nullptr;
         // El texto es UTF-8: se convierte a UTF-16 para la API W.
-        auto wide = [](const char* s) {
-            std::wstring out;
-            if (!s) return out;
-            const int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, nullptr, 0);
-            if (n > 0) { out.resize(size_t(n)); MultiByteToWideChar(CP_UTF8, 0, s, -1, &out[0], n); out.resize(size_t(n - 1)); }
-            return out;
-        };
-        MessageBoxW(attach ? hwnd : nullptr, wide(text).c_str(), title ? wide(title).c_str() : nullptr,
+        wchar_t wideText[1024] = {}, wideTitle[256] = {};
+        if (text) MultiByteToWideChar(CP_UTF8, 0, text, -1, wideText, 1024);
+        if (title) MultiByteToWideChar(CP_UTF8, 0, title, -1, wideTitle, 256);
+        MessageBoxW(attach ? hwnd : nullptr, wideText, title ? wideTitle : nullptr,
                     MB_OK | (errorIcon ? MB_ICONERROR : 0));
 #else
-        const auto caption = TitleUTF8(title ? title : "Error");
-        const auto body = TitleUTF8(text);
+        const char* caption = TitleUTF8(title ? title : "Error");
+        const char* body = TitleUTF8(text);
         if (!SDL_ShowSimpleMessageBox(errorIcon ? SDL_MESSAGEBOX_ERROR : 0,
-            caption.c_str(), body.c_str(), attach ? window : nullptr))
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error al mostrar diálogo: %s; %s", SDL_GetError(), body.c_str());
+            caption, body, attach ? window : nullptr))
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error al mostrar diálogo: %s; %s", SDL_GetError(), body);
 #endif
     }
     bool Create(const WindowSettings& settings) override {
@@ -190,7 +186,7 @@ public:
         SDL_SyncWindow(window);
     }
     void RestoreDisplay() override { if (window) SDL_SetWindowFullscreen(window, false); }
-    void SetTitle(const char* title) override { if (window) SDL_SetWindowTitle(window, TitleUTF8(title).c_str()); }
+    void SetTitle(const char* title) override { if (window) SDL_SetWindowTitle(window, TitleUTF8(title)); }
     void ShowAndFocus() override { if (window) { SDL_ShowWindow(window); SDL_RaiseWindow(window); } }
     void QuitLoop() override {
 #ifdef _WIN32

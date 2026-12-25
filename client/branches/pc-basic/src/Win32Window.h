@@ -10,15 +10,16 @@ public:
     void ServiceLoadingEvents(unsigned maximum) override;
     void BindDispatch(HINSTANCE instance, WNDPROC procedure);
     // El texto del cliente es UTF-8 (Fase 4): se muestra con la API W.
-    static std::wstring Wide(const char* text) {
-        std::wstring out;
-        if (!text) return out;
-        const int n = MultiByteToWideChar(CP_UTF8, 0, text, -1, nullptr, 0);
-        if (n > 0) { out.resize(size_t(n)); MultiByteToWideChar(CP_UTF8, 0, text, -1, &out[0], n); out.resize(size_t(n - 1)); }
-        return out;
+    static const wchar_t* Wide(const char* text) {
+        static wchar_t buffer[1024];
+        buffer[0] = 0;
+        if (text) MultiByteToWideChar(CP_UTF8, 0, text, -1, buffer, 1024);
+        return buffer;
     }
     void ShowError(const char* text, const char* title, bool attach, bool errorIcon) override {
-        MessageBoxW(attach ? m_hWnd : nullptr, Wide(text).c_str(), title ? Wide(title).c_str() : nullptr,
+        wchar_t wideTitle[256] = {};
+        if (title) MultiByteToWideChar(CP_UTF8, 0, title, -1, wideTitle, 256);
+        MessageBoxW(attach ? m_hWnd : nullptr, Wide(text), title ? wideTitle : nullptr,
                     MB_OK | (errorIcon ? MB_ICONERROR : 0));
     }
     bool Create(const WindowSettings& settings) override;

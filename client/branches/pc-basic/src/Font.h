@@ -84,13 +84,13 @@ private:
     unsigned m_Generation = 0;
     int m_SurfaceWidth = 0;
     int m_SurfaceHeight = 0;
-    std::vector<unsigned char> m_Mask;
     int m_Height = 0; // IDA: FontHeight (0x07D78080)
     HFONT   m_Fonts[MAX_FONT_TYPES] = {};
     HDC     m_hTextDC     = NULL;
     HBITMAP m_hTextBitmap = NULL;
     void*   m_pTextBits   = nullptr;
-    std::vector<std::string> m_Faces;
+    char m_Faces[256][32];
+    int m_FaceCount = -1;
 };
 
 extern CFont gFont;

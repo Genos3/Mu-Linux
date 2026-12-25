@@ -233,17 +233,18 @@ namespace {
 // Ámbito de modelo: la matriz de entrada se repone por valor si un callee la
 // modificó. Equivale al glPushMatrix/glPopMatrix de la referencia.
 struct ModelFrame { Gfx::Matrix mode=Gfx::Matrix::ModelView;float matrix[16]{}; };
-std::vector<ModelFrame> modelFrames;
+ModelFrame modelFrames[64];
+int modelFrameCount=0;
 }
 void BeginModel(){
     BufferedDraw::Flush();ModelFrame frame;frame.mode=RenderState::MatrixMode();
     memcpy(frame.matrix,RenderState::Top(frame.mode),sizeof(frame.matrix));
-    modelFrames.push_back(frame);
+    if (modelFrameCount<64) modelFrames[modelFrameCount++]=frame;
 }
 void EndModel(){
     BufferedDraw::Flush();
-    if(modelFrames.empty()){DbgLogPublic("PerfilR4 BMD: error_ambito_matriz=sin_entrada");return;}
-    const auto frame=modelFrames.back();modelFrames.pop_back();
+    if(modelFrameCount<=0){DbgLogPublic("PerfilR4 BMD: error_ambito_matriz=sin_entrada");return;}
+    const auto frame=modelFrames[--modelFrameCount];
     if(RenderState::MatrixMode()!=frame.mode)DbgLogPublic("PerfilR4 BMD: error_ambito_matriz=modo_no_balanceado");
     if(memcmp(RenderState::Top(frame.mode),frame.matrix,sizeof(frame.matrix))) {
         const auto current=RenderState::MatrixMode();

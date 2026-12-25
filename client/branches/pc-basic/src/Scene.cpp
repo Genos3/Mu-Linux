@@ -7136,13 +7136,18 @@ constexpr SceneFlamePreset SceneFlames[] = {
     { 0, 1, {{0, 0, 190}}, false, false },
     { 0, 1, {{0, 0, 50}}, false, false },
 };
-constexpr auto MakeLorenciaFlameIndices()
+struct FlameIndexTable {
+    unsigned char indices[133];
+    constexpr unsigned char operator[](int i) const { return indices[i]; }
+};
+constexpr FlameIndexTable MakeLorenciaFlameIndices()
 {
-    std::array<unsigned char, 133> indices{};
+    FlameIndexTable table{};
+    unsigned char* indices = table.indices;
     indices[50] = 0; indices[51] = 1; indices[52] = 2;
     indices[55] = 3; indices[80] = 4;
     indices[130] = 5; indices[131] = 6; indices[132] = 7;
-    return indices;
+    return table;
 }
 constexpr auto LorenciaFlameIndices = MakeLorenciaFlameIndices();
 
@@ -7790,7 +7795,8 @@ void __cdecl OpenFont(void) {
 
 namespace pc_m19_1 {
 bool selectBackdropWide = false;
-std::vector<int> selectBackdropTextures;
+int selectBackdropTextures[256];
+int selectBackdropTextureCount = 0;
 
 const char* SelectBackdropPath()
 {
@@ -7809,10 +7815,12 @@ void Scene_RefreshCharSelectBackdrop()
   const short* textures = model->IndexTexture;
   for (int i = 0; i < count; ++i) {
     const int id = textures[i];
-    if (std::find(selectBackdropTextures.begin(), selectBackdropTextures.end(), id)
-        == selectBackdropTextures.end()) {
+    bool found = false;
+    for (int j = 0; j < selectBackdropTextureCount; ++j)
+      if (selectBackdropTextures[j] == id) { found = true; break; }
+    if (!found && selectBackdropTextureCount < 256) {
       ++g_BitmapsRaw[id * TEXTURE_STRIDE + 0x30];
-      selectBackdropTextures.push_back(id);
+      selectBackdropTextures[selectBackdropTextureCount++] = id;
     }
   }
   // Las mallas residentes guardan punteros a la topología que se libera.
@@ -7966,8 +7974,8 @@ void ReleaseCharacterSceneData(void)
 {
   int iVar1;
 
-  for (int texture : selectBackdropTextures) UnloadImage(texture);
-  selectBackdropTextures.clear();
+  for (int j = 0; j < selectBackdropTextureCount; ++j) UnloadImage(selectBackdropTextures[j]);
+  selectBackdropTextureCount = 0;
 
   iVar1 = 0;
   do {

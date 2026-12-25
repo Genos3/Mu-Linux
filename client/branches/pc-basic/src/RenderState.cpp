@@ -8,18 +8,19 @@
 namespace RenderState {
 namespace {
 Fixed state;
-struct Stack { std::array<std::array<float,16>,StackDepth> m{};int top=0; };
+struct Stack { float m[StackDepth][16]; int top=0; };
 Stack stacks[3];
 Gfx::Matrix mode=Gfx::Matrix::ModelView;
 unsigned long long matrixRevision=1,materialRevision=1,mvpRevision=0;
 float mvp[16]{};
 bool stackError=false;
 struct Saved { unsigned mask;Fixed fixed; };
-std::vector<Saved> attributes;
+Saved attributes[StackDepth];
+int attributeCount=0;
 
 constexpr float Identity[16]{1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
 Stack& Current() { return stacks[static_cast<int>(mode)]; }
-float* CurrentTop() { auto& s=Current();return s.m[s.top].data(); }
+float* CurrentTop() { auto& s=Current();return s.m[s.top]; }
 // r = a × b, por columnas (convención de OpenGL).
 void Multiply(const float* a,const float* b,float* r) {
     float t[16];
@@ -47,7 +48,7 @@ Gfx::Matrix MatrixMode() { return mode; }
 bool PushMatrix() {
     auto& s=Current();
     if(s.top+1>=StackDepth) { stackError=true;return false; }
-    s.m[s.top+1]=s.m[s.top];++s.top;return true;
+    memcpy(s.m[s.top+1],s.m[s.top],sizeof(s.m[s.top]));++s.top;return true;
 }
 bool PopMatrix() {
     auto& s=Current();
@@ -86,7 +87,7 @@ void Perspective(double fovy,double aspect,double zNear,double zFar) {
     const double m[16]{cotangent/aspect,0,0,0, 0,cotangent,0,0, 0,0,-(zFar+zNear)/deltaZ,-1, 0,0,-2*zNear*zFar/deltaZ,0};
     MultiplyCurrent(m);
 }
-const float* Top(Gfx::Matrix which) { const auto& s=stacks[static_cast<int>(which)];return s.m[s.top].data(); }
+const float* Top(Gfx::Matrix which) { const auto& s=stacks[static_cast<int>(which)];return s.m[s.top]; }
 const float* ModelViewProjection() {
     if(mvpRevision!=matrixRevision) {
         Multiply(Top(Gfx::Matrix::Projection),Top(Gfx::Matrix::ModelView),mvp);mvpRevision=matrixRevision;
@@ -110,12 +111,12 @@ void SetRasterPosition(float x,float y,float z) {
 void AdvanceRaster(float dx,float dy) { if(state.rasterValid){state.raster[0]+=dx;state.raster[1]+=dy;} }
 
 bool PushAttrib(unsigned mask) {
-    if(attributes.size()>=StackDepth) { stackError=true;return false; }
-    attributes.push_back({mask,state});return true;
+    if(attributeCount>=StackDepth) { stackError=true;return false; }
+    attributes[attributeCount++]={mask,state};return true;
 }
 bool PopAttrib(Fixed& previous) {
-    if(attributes.empty()) { stackError=true;return false; }
-    const auto saved=attributes.back();attributes.pop_back();
+    if(attributeCount<=0) { stackError=true;return false; }
+    const auto saved=attributes[--attributeCount];
     previous=state;const auto& s=saved.fixed;const unsigned m=saved.mask;
     auto cap=[&](Gfx::Cap c){state.caps[CapIndex(c)]=s.caps[CapIndex(c)];};
     if(m&Gfx::AttribCurrent) {
@@ -140,8 +141,8 @@ bool PopAttrib(Fixed& previous) {
 }
 bool TakeStackError() { const bool e=stackError;stackError=false;return e; }
 void Reset() {
-    state=Fixed{};attributes.clear();mode=Gfx::Matrix::ModelView;stackError=false;
-    for(auto& s:stacks){s.top=0;memcpy(s.m[0].data(),Identity,sizeof(Identity));}
+    state=Fixed{};attributeCount=0;mode=Gfx::Matrix::ModelView;stackError=false;
+    for(auto& s:stacks){s.top=0;memcpy(s.m[0],Identity,sizeof(Identity));}
     // OpenGL arranca con dither activado.
     state.caps[CapIndex(Gfx::Cap::Dither)]=true;
     ++matrixRevision;++materialRevision;

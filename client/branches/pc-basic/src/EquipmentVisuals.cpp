@@ -28,9 +28,9 @@ struct Mesh {
 };
 struct Command { bool mesh; unsigned int index; int stage; };
 struct EquipmentFrame {
-    std::vector<Mesh> meshes;
-    std::vector<Sprite> sprites;
-    std::vector<Command> commands;
+    Mesh meshes[128]; int meshCount=0;
+    Sprite sprites[512]; int spriteCount=0;
+    Command commands[640]; int commandCount=0;
     const CHARACTER* entity = nullptr;
     int spawn = 0, type = 0, key = 0;
     bool valid = false;
@@ -59,11 +59,11 @@ void Equipment_BeginStep() {
     const bool sameScene=scene==SceneFlag && world==gMapManager.GetCurrentMap();
     scene = SceneFlag; world = gMapManager.GetCurrentMap();
     for (int slot=0;slot<401;++slot) {
-        std::swap(frames[slot],previousFrames[slot]);
+        { EquipmentFrame tmp=frames[slot]; frames[slot]=previousFrames[slot]; previousFrames[slot]=tmp; }
         if (!sameScene) previousFrames[slot].valid=false;
         EquipmentFrame &frame=frames[slot];
         frame.valid = false;
-        frame.meshes.clear(); frame.sprites.clear(); frame.commands.clear();
+        frame.meshCount=0; frame.spriteCount=0; frame.commandCount=0;
     }
 }
 void Equipment_Invalidate(const void *entity) {
@@ -92,8 +92,10 @@ void Equipment_AddSprite(unsigned short type, float *position, float scale,
     sprite.rotation = rotation; sprite.mode = mode; sprite.stage=currentStage;
     memcpy(sprite.position, position, sizeof(sprite.position));
     memcpy(sprite.light, light, sizeof(sprite.light));
-    recording->commands.push_back({false, (unsigned int)recording->sprites.size(), currentStage});
-    recording->sprites.push_back(sprite);
+    if (recording->commandCount<640 && recording->spriteCount<512) {
+        recording->commands[recording->commandCount++]={false,(unsigned int)recording->spriteCount,currentStage};
+        recording->sprites[recording->spriteCount++]=sprite;
+    }
 }
 void Equipment_WingSprite(unsigned short type, float *position, float scale,
     float *light, intptr_t owner, float rotation, int mode) {
@@ -103,9 +105,11 @@ void Equipment_WingSprite(unsigned short type, float *position, float scale,
 void Equipment_AddMesh(int model, const void *object, const float *light,
     float alpha, unsigned int level, unsigned char option, unsigned int flags, char translate, intptr_t part, int linked, const float *offset) {
     if (!recording) return;
-    recording->commands.push_back({true, (unsigned int)recording->meshes.size(), currentStage});
-    recording->meshes.emplace_back();
-    Mesh &mesh = recording->meshes.back();
+    if (recording->commandCount>=640 || recording->meshCount>=128) return;
+    Mesh &mesh = recording->meshes[recording->meshCount];
+    memset(&mesh, 0, sizeof(mesh));
+    recording->commands[recording->commandCount++]={true,(unsigned int)recording->meshCount,currentStage};
+    ++recording->meshCount;
     MaterialVisuals_Prepare(mesh.material,model,false,alpha>0.01f && !*((const BYTE *)object+140));
     mesh.model = model; mesh.alpha = alpha; mesh.level = level;
     mesh.part=part; mesh.stage=currentStage;
@@ -150,7 +154,8 @@ void Equipment_Draw(const CHARACTER* entity, int stage) {
         previous.entity==entity && previous.spawn==frame.spawn && previous.type==frame.type && previous.key==frame.key;
     const float alpha=RenderInterpolation_Alpha();
     drawing = true;
-    for (const Command &command : frame.commands) {
+    for (int ci=0;ci<frame.commandCount;++ci) {
+        const Command &command=frame.commands[ci];
         if (command.stage != stage) continue;
         if (!command.mesh) {
             Sprite &sprite = frame.sprites[command.index];
@@ -173,7 +178,7 @@ void Equipment_Draw(const CHARACTER* entity, int stage) {
         memcpy(model, mesh.context, sizeof(mesh.context));
         memcpy(g_BoneScratch, mesh.bones, sizeof(mesh.bones));
         if (RenderInterpolation_Alpha()<1 && continuous && AsObject(entity)->BoneMatrices) {
-            const Mesh *old=command.index<previous.meshes.size() ? &previous.meshes[command.index] : nullptr;
+            const Mesh *old=(int)command.index<previous.meshCount ? &previous.meshes[command.index] : nullptr;
             const bool same=old && old->part==mesh.part && old->model==mesh.model && old->stage==mesh.stage &&
                 old->level==mesh.level && old->option==mesh.option && old->flags==mesh.flags && old->linked==mesh.linked &&
                 old->partState.Type==mesh.partState.Type && old->partState.LinkBone==mesh.partState.LinkBone;
