@@ -478,10 +478,11 @@ else()
         target_compile_definitions(mu97k PRIVATE WIN32 _WINDOWS _MBCS
             _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
     endif()
-    # Mantener los artefactos Linux separados del cliente Windows de prueba.
+    # Salida junto a Data/ y Config.ini del cliente pc-basic.
     set_target_properties(mu97k PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_CURRENT_BINARY_DIR}/bin"
-        RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_BINARY_DIR}/bin")
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client"
+        RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client"
+        RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client")
 endif()
 
 if(MU_PLATFORM_BACKEND STREQUAL "SDL3")

@@ -64,10 +64,13 @@ drop anything obsolete under the target stack above, build, then repeat.
 - [x] Verified MinGW build after every step
 - [ ] Merge the remaining files into the ~24 target modules and strip C++
       constructs (classes, STL, templates, exceptions)
-- [x] Remove WebGPU/multi-backend dispatch; OpenGL-only direct calls\n- [x] PNG-only image codec (decode and screenshots); non-PNG codecs removed\n- [x] Convert all OZJ/OZT textures directly from `client/bin/Client/Data` to
-      PNG in place via `tools/pngconv.cpp` (1791 PNGs, OZJ preferred when both
-      OZJ and OZT exist for one texture). Hardcoded `.jpg`/`.tga` strings still
-      work because `Texture_Load` swaps the extension to `.png`.
+- [x] Remove WebGPU/multi-backend dispatch; OpenGL-only direct calls\n- [x] PNG-only image codec (decode and screenshots); non-PNG codecs removed\n- [x] Convert all OZJ/OZT textures from the original `client/bin/Client/Data`
+      (read-only) into `pc-basic/bin/Client/Data` as PNG via `tools/pngconv.cpp`
+      (1791 PNGs, OZJ preferred when both OZJ and OZT exist for one texture),
+      copying all other assets verbatim. `build\build-pc-mingw.cmd` places
+      `main.exe` in `pc-basic/bin/Client/` alongside `Data/` and `Config.ini`.
+      Hardcoded `.jpg`/`.tga` strings still work because `Texture_Load` swaps
+      the extension to `.png`.
 - [ ] Replace BMD/SMD 3D loading with the DC model format
 - [ ] Smoke test: login, character select, enter game
 
