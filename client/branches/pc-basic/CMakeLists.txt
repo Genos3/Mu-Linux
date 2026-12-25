@@ -63,14 +63,8 @@ set(MU_SOURCES
     src/RenderState.cpp
     src/Render.cpp
     src/WorldEffects.cpp
-    src/MaterialVisuals.cpp
-    src/LooseWingVisuals.cpp
     src/EquipmentVisuals.cpp
-    src/RenderDerivedState.cpp
-    src/RenderSnapshots.cpp
-    src/RenderInterpolation.cpp
     src/RenderInterpolationMath.cpp
-    src/RenderFxSnapshots.cpp
     src/SimulationPreparation.cpp
     src/Game_MainLoop.cpp
     src/HeroVitals.cpp
@@ -157,7 +151,6 @@ set(MU_SOURCES
     src/SMD_Parser.cpp
     src/CharacterEffects.cpp
     src/CharacterCloth.cpp
-    src/ClothPresentation.cpp
     src/ObjectPose.cpp
     src/Skills_WarriorLegacy.cpp
     src/GL_LegacyState.cpp

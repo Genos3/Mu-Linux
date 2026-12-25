@@ -1,15 +1,10 @@
 #pragma once
 #include <cstddef>
 
-// Aísla poses/cajas, materiales, huesos propios y contexto BMD del dibujo.
-void RenderDerivedState_Begin();
-void RenderDerivedState_End();
-// Los productores invalidan una dirección si cambia de dueño durante un draw.
-void RenderDerivedState_Forget(const void *owner);
-
-// Colaboración con pools FX: no aplica snapshots ni modifica sus altas.
-void RenderDerivedState_SaveFx(void *slot, size_t size);
-// Guardar un objeto del mapa antes de que el dibujo o la interpolación lo
-// modifiquen. Sólo se copian los que se tocan, no los miles del mapa.
-void RenderDerivedState_SaveObject(void *node);
-void RenderDerivedState_Cancel();
+// Sin captura/restauración de estado derivado: el dibujo usa el estado del tick.
+inline void RenderDerivedState_Begin() {}
+inline void RenderDerivedState_End() {}
+inline void RenderDerivedState_Forget(const void *owner) {}
+inline void RenderDerivedState_SaveFx(void *slot, size_t size) {}
+inline void RenderDerivedState_SaveObject(void *node) {}
+inline void RenderDerivedState_Cancel() {}

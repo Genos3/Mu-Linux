@@ -1,7 +1,7 @@
 #pragma once
 struct OBJECT;
 
-// Muestras de las dos rutas aleatorias de materiales, externas a OBJECT/BMD.
+// Muestra por defecto: el cliente 0.97d no separa RNG de materiales del draw.
 struct MaterialVisualSample {
     int model=-1;
     int attribute[2]={};
@@ -9,27 +9,30 @@ struct MaterialVisualSample {
     float alpha=1;
     unsigned char action=0;
 };
-void MaterialVisuals_BeginStep();
-void MaterialVisuals_Prepare(MaterialVisualSample &sample, int model, bool attributes, bool draw);
-void MaterialVisuals_PrepareObject(const void *owner, int model, bool attributes, bool draw);
-void MaterialVisuals_PrepareWeaponObject(OBJECT* entity, int model);
-void MaterialVisuals_TickObjectDraw(const OBJECT* entity);
+inline void MaterialVisuals_BeginStep() {}
+inline void MaterialVisuals_Prepare(MaterialVisualSample &sample, int model, bool attributes, bool draw) {
+    sample = MaterialVisualSample(); sample.model = model;
+}
+inline void MaterialVisuals_PrepareObject(const void *owner, int model, bool attributes, bool draw) {}
+inline void MaterialVisuals_PrepareWeaponObject(OBJECT* entity, int model) {}
+inline void MaterialVisuals_TickObjectDraw(const OBJECT* entity) {}
 int ItemMaterials_ResolvePreviewModel(int itemType, int level, int *adjustedLevel=nullptr);
-void MaterialVisuals_PrepareUiItem(int itemType, int level=0);
-void MaterialVisuals_TickUi();
-void MaterialVisuals_TickWingPreviews();
-void MaterialVisuals_BeginRender();
-const MaterialVisualSample *MaterialVisuals_UiSample(int model);
-const MaterialVisualSample *MaterialVisuals_ObjectSample(const void *owner, int model);
-const MaterialVisualSample *MaterialVisuals_Current();
-const MaterialVisualSample &MaterialVisuals_DrawSample(const void *owner, int model);
+inline void MaterialVisuals_PrepareUiItem(int itemType, int level=0) {}
+inline void MaterialVisuals_TickUi() {}
+inline void MaterialVisuals_TickWingPreviews() {}
+inline void MaterialVisuals_BeginRender() {}
+inline const MaterialVisualSample *MaterialVisuals_UiSample(int model) { return nullptr; }
+inline const MaterialVisualSample *MaterialVisuals_ObjectSample(const void *owner, int model) { return nullptr; }
+inline const MaterialVisualSample *MaterialVisuals_Current() { return nullptr; }
+inline const MaterialVisualSample &MaterialVisuals_DrawSample(const void *owner, int model) {
+    static const MaterialVisualSample sample;
+    return sample;
+}
 class MaterialVisualScope {
-    const MaterialVisualSample *previous;
 public:
-    explicit MaterialVisualScope(const MaterialVisualSample *sample);
-    ~MaterialVisualScope();
+    explicit MaterialVisualScope(const MaterialVisualSample *sample) {}
+    ~MaterialVisualScope() {}
 };
-// El creador original conserva su RNG; esta entrada sólo consume la muestra.
 int ItemObjectAttributeForRender(OBJECT* entity);
 void ItemMaterials_PrepareEquipmentUi();
 void ItemMaterials_PrepareQuestUi();

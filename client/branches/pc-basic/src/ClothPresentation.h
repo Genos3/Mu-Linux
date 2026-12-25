@@ -1,6 +1,8 @@
 #pragma once
-void ClothPresentation_BeginStep();
-void ClothPresentation_Forget(const void *cloth);
-void ClothPresentation_Before(void *cloth);
-void ClothPresentation_After(void *cloth);
-void ClothPresentation_Vertex(const void *cloth, int index, float *position);
+
+// Sin caché de presentación de tela: la simulación escribe los vértices.
+inline void ClothPresentation_BeginStep() {}
+inline void ClothPresentation_Forget(const void *cloth) {}
+inline void ClothPresentation_Before(void *cloth) {}
+inline void ClothPresentation_After(void *cloth) {}
+inline void ClothPresentation_Vertex(const void *cloth, int index, float *position) {}
