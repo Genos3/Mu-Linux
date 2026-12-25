@@ -2,11 +2,10 @@
 #include "MeshTopology.h"
 #include <algorithm>
 #include <cstring>
-#include <unordered_map>
 
 namespace MeshTopology {
 namespace {
-std::unordered_map<const void*,Mesh> meshes;
+MU_MAP_TYPE(const void*, Mesh, MeshMap); MeshMap meshes = MU_MAP_ZERO(const void*, Mesh);
 unsigned long long nextRevision=1;
 short ReadShort(const unsigned char* p) { short value;memcpy(&value,p,sizeof(value));return value; }
 unsigned int FacesSample(const unsigned char* faces,size_t size) {
@@ -14,7 +13,7 @@ unsigned int FacesSample(const unsigned char* faces,size_t size) {
     // reconocer un modelo recargado en la misma dirección.
     unsigned int hash=2166136261u;
     auto mix=[&](const unsigned char* p,size_t n){ for(size_t i=0;i<n;++i){hash^=p[i];hash*=16777619u;} };
-    mix(faces,std::min<size_t>(size,36));if(size>36) mix(faces+size-36,36);
+    mix(faces,MU_MIN(size,size_t(36)));if(size>36) mix(faces+size-36,36);
     return hash;
 }
 void Clear(Mesh& m) {
@@ -32,7 +31,7 @@ Mesh* Get(const MeshDraw::Input& input) {
         m.facesSource=input.faces;m.facesSample=sample;return &m;
     }
     Clear(m);m.revision=nextRevision++;
-    std::unordered_map<unsigned long long,unsigned> unique;
+    MU_MAP_TYPE(unsigned long long, unsigned, UniqueMap); UniqueMap unique = MU_MAP_ZERO(unsigned long long, unsigned);
     for(int f=0;f<input.faceCount;++f) {
         const auto* face=input.faces+f*36;const int n=static_cast<signed char>(*face);
         if(n>4) { Clear(m);return nullptr; }
@@ -40,9 +39,8 @@ Mesh* Get(const MeshDraw::Input& input) {
             const Corner c{ReadShort(face+2+v*2),ReadShort(face+10+v*2),ReadShort(face+18+v*2)};
             const auto key=static_cast<unsigned long long>(static_cast<unsigned short>(c.position)) |
                 (static_cast<unsigned long long>(static_cast<unsigned short>(c.normal))<<16) | (static_cast<unsigned long long>(static_cast<unsigned short>(c.uv))<<32);
-            const auto entry=unique.emplace(key,static_cast<unsigned>(m.corners.size()));
-            if(entry.second) m.corners.push_back(c);
-            m.indices.push_back(entry.first->second);
+            if(!unique.find(key)) { unique.emplace(key,(unsigned)m.corners.size()); m.corners.push_back(c); }
+            m.indices.push_back(unique[key]);
         }
     }
     if(m.corners.empty()) { Clear(m);return nullptr; }
@@ -64,7 +62,7 @@ bool Resident(Mesh& m,const MeshDraw::Input& input) {
     if(m.residentTried && m.residentVertices==input.rawVertices) return false;
     m.resident.clear();m.residentTried=true;m.residentVertices=input.rawVertices;m.maxBone=-1;
     if(!input.rawVertices) return false;
-    std::vector<Skinning::StaticVertex> data(m.corners.size());
+    StaticVertexVec data = MU_VEC_ZERO(Skinning::StaticVertex); data.resize(m.corners.size()); memset(data.data(),0,data.size()*sizeof(Skinning::StaticVertex));
     int maxBone=-1;
     for(size_t i=0;i<m.corners.size();++i) {
         const auto& c=m.corners[i];auto& v=data[i];
@@ -82,7 +80,8 @@ bool Resident(Mesh& m,const MeshDraw::Input& input) {
         v.uv[0]=v.uv[1]=0;
         if(input.uv && c.uv>=0 && c.uv<input.uvCount) { v.uv[0]=input.uv[c.uv*2];v.uv[1]=input.uv[c.uv*2+1]; }
     }
-    m.resident=std::move(data);m.maxBone=maxBone;m.residentRevision=nextRevision++;
+    m.resident.ptr=data.ptr;m.resident.len=data.len;m.resident.cap=data.cap;data.ptr=nullptr;data.len=data.cap=0;
+    m.maxBone=maxBone;m.residentRevision=nextRevision++;
     return true;
 }
 void Release() { meshes.clear(); }

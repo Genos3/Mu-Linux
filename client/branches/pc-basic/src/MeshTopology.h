@@ -2,7 +2,7 @@
 #include "MeshDraw.h"
 #include "Skinning.h"
 #include <cstdint>
-#include <vector>
+#include "MuContainers.h"
 
 // Topología de las mallas BMD, común a los backends: las esquinas únicas
 // (posición, normal, UV) con sus índices, y los vértices fijos en el espacio
@@ -10,21 +10,26 @@
 // buffers a partir de esto y los rehace cuando cambia la revisión.
 namespace MeshTopology {
 struct Corner { int position,normal,uv; };
+MU_VEC_TYPE(unsigned char, ByteVec);
+MU_VEC_TYPE(Corner, CornerVec);
+MU_VEC_TYPE(unsigned, UintVec);
+MU_VEC_TYPE(int, IntVec);
+MU_VEC_TYPE(Skinning::StaticVertex, StaticVertexVec);
 struct Mesh {
-    std::vector<unsigned char> faces;
+    ByteVec faces;
     // Origen y muestra de las caras ya verificadas: si coinciden, el modelo
     // no cambió y se evita comparar todas las caras en cada envío.
     const unsigned char* facesSource=nullptr;unsigned int facesSample=0;
-    std::vector<Corner> corners;
-    std::vector<unsigned> indices;
+    CornerVec corners;
+    UintVec indices;
     Corner minimum{},maximum{};
-    std::vector<int> positions,normals;
+    IntVec positions,normals;
     unsigned long long revision=0;           // cambia cada vez que se rearma
     // Malla residente (Skinning::StaticVertex), armada a pedido.
     const unsigned char* residentVertices=nullptr;
     bool residentTried=false;
     int maxBone=-1;
-    std::vector<Skinning::StaticVertex> resident;
+    StaticVertexVec resident;
     unsigned long long residentRevision=0;
 };
 // La malla de input.key, rearmada si las caras cambiaron; nula si no sirve.

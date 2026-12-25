@@ -314,7 +314,8 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
         EntityLodScale,param_5,local_54+6,transformCoefficients,(float*)&BoneVertBufBase,
         (float*)&TransformedNormalBuf,(float*)&IntensityTransformBuf);
     if (!transformed && parallelSafe && transformCount >= 4096) {
-        static std::vector<TransformMath::Mesh> transformMeshes;
+        MU_VEC_TYPE(TransformMath::Mesh, TransformMeshVec);
+        static TransformMeshVec transformMeshes = MU_VEC_ZERO(TransformMath::Mesh);
         transformMeshes.clear();
         for(int i=0;i<meshCount;++i) {
             const char* mesh=(const char*)(uintptr_t)(uintptr_t)((BMD*)(uintptr_t)(this_))->Meshs+i*sizeof(ClothModelMesh);
@@ -484,7 +485,8 @@ void __cdecl Skeleton_Transform(void* this_, float* boneMatrices, float* param_2
     }
     // DESVIACION: capturar huesos/atributos de esta pose antes de que otro
     // objeto reutilice los scratch CPU. No retirar los consumidores lógicos.
-    static std::vector<Skinning::Source> skinSources;
+    MU_VEC_TYPE(Skinning::Source, SkinSourceVec);
+    static SkinSourceVec skinSources = MU_VEC_ZERO(Skinning::Source);
     skinSources.clear();
     for(int i=0;i<meshCount;++i) {
         const char* mesh=(const char*)(uintptr_t)(uintptr_t)((BMD*)(uintptr_t)(this_))->Meshs+i*sizeof(ClothModelMesh);
@@ -938,14 +940,15 @@ static void MoltSilhouette_Build(MoltSilhouette *s, unsigned char *verts,
 
 namespace pc_m4_1 {
 struct MoltEdgeSample { float p1[3], p2[3], jitter; short first,second,mesh; };
+MU_VEC_TYPE(MoltEdgeSample, MoltEdgeVec);
 struct MoltSample {
     float direction[3];
     unsigned long long generation;
     bool registered;
-    std::vector<MoltEdgeSample> edges;
-    std::unordered_map<unsigned long long,size_t> edgeIndex;
+    MoltEdgeVec edges;
 };
-std::unordered_map<const void *, MoltSample> moltSamples, previousMoltSamples;
+MU_MAP_TYPE(const void *, MoltSample, MoltSampleMap);
+MoltSampleMap moltSamples = MU_MAP_ZERO(const void *, MoltSample);
 unsigned long long MoltEdgeKey(const MoltEdgeSample &edge) {
     return (unsigned long long)(unsigned short)edge.first | ((unsigned long long)(unsigned short)edge.second<<16) |
         ((unsigned long long)(unsigned short)edge.mesh<<32);
@@ -954,12 +957,10 @@ int moltScene=-1, moltWorld=-1;
 }
 using namespace pc_m4_1;
 void MoltSilhouette_BeginStep() {
-    previousMoltSamples.swap(moltSamples);
-    if (moltScene!=SceneFlag || moltWorld!=gMapManager.GetCurrentMap()) previousMoltSamples.clear();
     moltSamples.clear();
     moltScene=SceneFlag; moltWorld=gMapManager.GetCurrentMap();
 }
-void MoltSilhouette_Invalidate(const void *entity) { moltSamples.erase(entity); previousMoltSamples.erase(entity); }
+void MoltSilhouette_Invalidate(const void *entity) { moltSamples.erase(entity); }
 // DESVIACION: geometría y una muestra de azar por arista desde la pose SIM.
 // No se consume azar ni se modifican marcas de triángulos en los draws extra.
 void MoltSilhouette_Tick(OBJECT* entity, void *model, float *bones, char translate) {
@@ -975,7 +976,7 @@ void MoltSilhouette_Tick(OBJECT* entity, void *model, float *bones, char transla
     auto *vertices=(unsigned char *)&BoneVertBufBase;
     MoltSilhouette_Build(&silhouette, vertices, (unsigned char *)model, (unsigned char *)entity);
     MoltSample &sample=moltSamples[(void *)entity];
-    sample.edges.clear(); sample.edgeIndex.clear();
+    sample.edges.clear();
     sample.registered=SceneObjects::Contains((void *)entity);
     sample.generation=SceneObjects::Generation((void *)entity);
     memcpy(sample.direction, silhouette.dir, sizeof(sample.direction));
@@ -986,7 +987,6 @@ void MoltSilhouette_Tick(OBJECT* entity, void *model, float *bones, char transla
         memcpy(value.p1, vertices+12*(base+edge[0]), sizeof(value.p1));
         memcpy(value.p2, vertices+12*(base+edge[1]), sizeof(value.p2));
         value.jitter=(float)((double)(rand()%100)*0.0099999998);
-        sample.edgeIndex.emplace(MoltEdgeKey(value),sample.edges.size());
         sample.edges.push_back(value);
     }
     operator delete(silhouette.edges);
@@ -994,30 +994,16 @@ void MoltSilhouette_Tick(OBJECT* entity, void *model, float *bones, char transla
 }
 static void MoltSilhouette_Render(unsigned char *, unsigned char *o) {
     if (moltScene!=SceneFlag || moltWorld!=gMapManager.GetCurrentMap()) return;
-    const auto found=moltSamples.find(o);
-    if (found==moltSamples.end()) return;
-    MoltSample &sample=found->second;
+    MoltSample* found=moltSamples.find(o);
+    if (!found) return;
+    MoltSample &sample=*found;
     if (sample.registered && (!SceneObjects::Contains(o) ||
         SceneObjects::Generation(o)!=sample.generation)) return;
     MoltSilhouette silhouette={};
     memcpy(silhouette.dir, sample.direction, sizeof(silhouette.dir));
     extern void MoltSilhouette_DrawEdge(void *, float *, float *, float);
-    const auto previous=previousMoltSamples.find(o);
-    const bool continuous=RenderInterpolation_OwnerContinuous(o) && previous!=previousMoltSamples.end() &&
-        previous->second.generation==sample.generation && previous->second.registered==sample.registered;
     for (const MoltEdgeSample &edge:sample.edges) {
-        float p1[3],p2[3]; memcpy(p1,edge.p1,sizeof(p1)); memcpy(p2,edge.p2,sizeof(p2));
-        if (continuous) {
-            const auto found=previous->second.edgeIndex.find(MoltEdgeKey(edge));
-            if (found!=previous->second.edgeIndex.end()) {
-                const MoltEdgeSample &old=previous->second.edges[found->second];
-                for (int axis=0;axis<3;++axis) {
-                    p1[axis]=RenderBlend(old.p1[axis],edge.p1[axis],RenderInterpolation_Alpha());
-                    p2[axis]=RenderBlend(old.p2[axis],edge.p2[axis],RenderInterpolation_Alpha());
-                }
-            }
-        }
-        MoltSilhouette_DrawEdge(&silhouette,p1,p2,edge.jitter);
+        MoltSilhouette_DrawEdge(&silhouette,(float*)edge.p1,(float*)edge.p2,edge.jitter);
     }
 }
 

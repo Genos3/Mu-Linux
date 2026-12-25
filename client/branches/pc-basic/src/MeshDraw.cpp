@@ -23,9 +23,9 @@ struct Mesh {
     GLuint array=0,buffer=0,elements=0;unsigned long long revision=0;
     GLuint residentArray=0,residentBuffer=0;unsigned long long residentRevision=0;
 };
-std::unordered_map<const void*,Mesh> meshes;
+MU_MAP_TYPE(const void*, Mesh, MeshMap); MeshMap meshes = MU_MAP_ZERO(const void*, Mesh);
 bool residentEnabled=true;
-std::vector<BufferedDraw::Vertex> vertices;
+MU_VEC_TYPE(BufferedDraw::Vertex, VertexVec); VertexVec vertices = MU_VEC_ZERO(BufferedDraw::Vertex);
 // Color y UV actuales tras el envío: los de la última esquina, como la ruta CPU.
 void SetCurrent(const float* color,const float* uv) {
     auto& s=RenderState::Mutable();memcpy(s.color,color,sizeof(s.color));memcpy(s.uv,uv,sizeof(s.uv));
@@ -111,7 +111,7 @@ void ToggleResident() {
 }
 void Release() {
     BufferedDraw::Suspend();
-    for(auto& entry:meshes) Delete(entry.second);
+    for(auto& entry:meshes) Delete(entry.value);
     meshes.clear();vertices.clear();MeshTopology::Release();Skinning::Release();
 }
 bool Draw(const Input& input) {
@@ -134,7 +134,7 @@ bool Draw(const Input& input) {
     // DESVIACION: sombras proyectadas (opción). La malla con sus posiciones
     // del mundo ya calculadas en CPU; lo semitransparente no proyecta.
     if(!chrome && color[3]>=0.99f && ShadowMapGL::Capturing()) {
-        static std::vector<ShadowMapGL::CasterVertex> triangles;
+        MU_VEC_TYPE(ShadowMapGL::CasterVertex, CasterVec); static CasterVec triangles = MU_VEC_ZERO(ShadowMapGL::CasterVertex);
         triangles.resize(mesh.indices.size());
         const bool offset=texture && input.offset;
         for(size_t i=0;i<mesh.indices.size();++i) {

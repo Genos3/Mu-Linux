@@ -30,6 +30,8 @@
     void pop_back() { --len; } \
     T& back() { return ptr[len - 1]; } \
     const T& back() const { return ptr[len - 1]; } \
+    T& front() { return ptr[0]; } \
+    const T& front() const { return ptr[0]; } \
     T& operator[](size_t i) { return ptr[i]; } \
     const T& operator[](size_t i) const { return ptr[i]; } \
     void append(const T* first, size_t n) { \
