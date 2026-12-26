@@ -90,6 +90,7 @@ set(MU_SOURCES
     src/Win32Socket.cpp
     src/Win32GLContext.cpp
     src/FontFrontend.cpp
+    src/GlyphAtlas.cpp
     src/MapManager.cpp
     src/ClientWndProc.cpp
     src/Net.cpp
