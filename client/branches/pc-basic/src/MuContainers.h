@@ -24,7 +24,10 @@
         if (!p) abort(); \
         ptr = p; cap = next; \
     } \
-    void resize(size_t n) { reserve(n); len = n; } \
+    void resize(size_t n) { \
+        if (n > len) { reserve(n); memset(ptr + len, 0, (n - len) * sizeof(T)); } \
+        len = n; \
+    } \
     void push_back(const T& v) { if (len == cap) reserve(len + 1); ptr[len++] = v; } \
     void emplace_back() { if (len == cap) reserve(len + 1); memset(&ptr[len], 0, sizeof(T)); ++len; } \
     void pop_back() { --len; } \

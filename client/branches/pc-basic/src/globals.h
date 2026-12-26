@@ -266,15 +266,13 @@ extern DWORD   TimeRemain; // IDA: TimeRemain (0x005616B8)
 extern DWORD   IntroDebugString;  // DAT_005617a0
 extern char    CharSelectNameFormat[];   // "%s" format string used by Scene_CharSelect labels  // DAT_00561a30
 extern DWORD   TickFormatStub;  // empty-string format stub used by the per-tick sprintf (original string at DAT_00561b04 lost)  // DAT_00561b04
-extern char    TextureExtJpgStr[]; // "OZJ" JPEG extension suffix  // DAT_00561b70
-extern char    TextureExtTgaStr[];  // OpenTGA extension suffix used in non-Data2 path (e.g. ".tga")  // DAT_00561ba8
 
 // Literales de string (datos de sólo lectura, etiquetas de Ghidra)
-extern char    Img_LocalWebzenlogoJpg[];  // "Local/Webzenlogo.jpg" -- intro WebZen logo splash (OpenJPG, Scene_Intro)  // DAT_00561774
-extern char    Img_LocalEveryoneJpg[];  // "Local/Everyone.jpg" -- intro "Everyone" splash (OpenJPG, Scene_Intro)  // DAT_0056178c
-extern char    Img_LocalLoading01Jpg[];  // "Local/Loading01.jpg" -- loading screen background (OpenJPG, Scene_Loading)  // DAT_00561a88
-extern char    Img_LocalLoading02Jpg[];  // "Local/Loading02.jpg" -- loading screen background (OpenJPG, Scene_Loading)  // DAT_00561a9c
-extern char    Img_LocalLoading03Jpg[];  // "Local/Loading03.jpg" -- loading screen background (OpenJPG, Scene_Loading)  // DAT_00561ab0
+extern char    Img_LocalWebzenlogoJpg[];  // "Local/Webzenlogo.jpg" -- intro WebZen logo splash (OpenPNG, Scene_Intro)  // DAT_00561774
+extern char    Img_LocalEveryoneJpg[];  // "Local/Everyone.jpg" -- intro "Everyone" splash (OpenPNG, Scene_Intro)  // DAT_0056178c
+extern char    Img_LocalLoading01Jpg[];  // "Local/Loading01.jpg" -- loading screen background (OpenPNG, Scene_Loading)  // DAT_00561a88
+extern char    Img_LocalLoading02Jpg[];  // "Local/Loading02.jpg" -- loading screen background (OpenPNG, Scene_Loading)  // DAT_00561a9c
+extern char    Img_LocalLoading03Jpg[];  // "Local/Loading03.jpg" -- loading screen background (OpenPNG, Scene_Loading)  // DAT_00561ab0
 extern char    Host_ConnectMuonlineCoKr[];  // "connect.muonline.co.kr" -- default server hostname (config default for szServerIpAddress)  // DAT_005615b8
 extern char    Dir_Dialog[];  // "Dialog" -- directory prefix  // DAT_005595e0
 extern char    Err_HashTableFullGetIndex[];  // "Hash table full!!! GetIndex" -- CErrorReport diagnostic message  // DAT_00558108

@@ -51,106 +51,106 @@
 void __cdecl Scene_LoadGameAssets(void) {
     CHAR local_64[100];
     // Cursor sprites
-    OpenTGA("Interface/Cursor.tga",          2,  0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Interface/CursorPush.tga",       3,  0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Interface/CursorAttack.tga",     4,  0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Interface/CursorGet.tga",        5,  0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Interface/CursorTalk.tga",       6,  0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Interface/CursorRepair.tga",     7,  0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Interface/CursorLeanAgainst.tga",8,  0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Interface/CursorSitDown.tga",    9,  0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Interface/CursorDontMove.tga",  10,  0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Cursor.tga",          2,  0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Interface/CursorPush.tga",       3,  0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Interface/CursorAttack.tga",     4,  0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Interface/CursorGet.tga",        5,  0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Interface/CursorTalk.tga",       6,  0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Interface/CursorRepair.tga",     7,  0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Interface/CursorLeanAgainst.tga",8,  0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Interface/CursorSitDown.tga",    9,  0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Interface/CursorDontMove.tga",  10,  0x2601, 0x2900, 0, '\x01');
     // Interface / HUD JPGs
-    OpenJPG("Interface/Menu01_new.jpg",  0xe6, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Menu02.jpg",      0xe7, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Menu03_new.jpg",  0xe8, 0x2600, 0x2900, 0, '\x01');
-    OpenTGA("Interface/Menu04.tga",      0xe9, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Menu01_new.jpg",  0xe6, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Menu02.jpg",      0xe7, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Menu03_new.jpg",  0xe8, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Menu04.tga",      0xe9, 0x2600, 0x2900, 0, '\x01');
     // DESVIACION (Fase 4, pantalla ancha; DLL CWideScreen WDecorOld): cabezas de
     // dragon que reemplazan a las de Menu04 en las esquinas de la barra.
-    OpenTGA("Interface/WDecorOld.tga",   0x5f0, 0x2600, 0x2900, 0, '');
-    OpenJPG("Interface/Menu_Red.jpg",    0xea, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Menu_Blue.jpg",   0xeb, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Menu_Party.jpg",  0xec, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Menu_Character.jpg",  0xed, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Menu_Inventory.jpg",  0xee, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/dialogue2_1.jpg", 0xef, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Message_box.jpg", 0xf0, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/ok.jpg",          0xf1, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/ok2.jpg",         0xf2, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/cancel.jpg",      0xf3, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/cancel2.jpg",     0xf4, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Level_box.jpg",   0xf5, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/level01.jpg",     0xf6, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Menu_Green.jpg",  0xf7, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/dialogue1.jpg",   0xf8, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/dialogue2.jpg",   0xf9, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Guild.jpg",       0xfa, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Message_box1.jpg",0xfb, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Message_box2.jpg",0xfc, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/WDecorOld.tga",   0x5f0, 0x2600, 0x2900, 0, '');
+    OpenPNG("Interface/Menu_Red.jpg",    0xea, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Menu_Blue.jpg",   0xeb, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Menu_Party.jpg",  0xec, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Menu_Character.jpg",  0xed, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Menu_Inventory.jpg",  0xee, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/dialogue2_1.jpg", 0xef, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Message_box.jpg", 0xf0, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/ok.jpg",          0xf1, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/ok2.jpg",         0xf2, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/cancel.jpg",      0xf3, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/cancel2.jpg",     0xf4, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Level_box.jpg",   0xf5, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/level01.jpg",     0xf6, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Menu_Green.jpg",  0xf7, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/dialogue1.jpg",   0xf8, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/dialogue2.jpg",   0xf9, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Guild.jpg",       0xfa, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Message_box1.jpg",0xfb, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Message_box2.jpg",0xfc, 0x2600, 0x2900, 0, '\x01');
     // NIS (new interface system) frames
-    OpenTGA("Interface/nis_rsframe.tga", 0x500, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/nis_vframe.jpg",  0x501, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/nis_bar.jpg",     0x502, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/nis_back.jpg",    0x503, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/nis_btnarrow.jpg",0x504, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/nis_btnchat.jpg", 0x505, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/nis_btnsize.jpg", 0x506, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/nis_btnalpha.jpg",0x507, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/nis_btndance.jpg",0x508, 0x2600, 0x2900, 0, '\x01');   // menu de emotes (propio)
-    OpenJPG("Interface/nis_btngesture.jpg",0x509, 0x2600, 0x2900, 0, '\x01');   // menu de gestos clasicos (propio)
-    OpenJPG("Interface/bar.jpg",         0xfd, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/back1.jpg",       0xfe, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/back2.jpg",       0xff, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/back3.jpg",      0x100, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Interface/Menu03_new_AG.jpg",0x101,0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/nis_rsframe.tga", 0x500, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/nis_vframe.jpg",  0x501, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/nis_bar.jpg",     0x502, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/nis_back.jpg",    0x503, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/nis_btnarrow.jpg",0x504, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/nis_btnchat.jpg", 0x505, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/nis_btnsize.jpg", 0x506, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/nis_btnalpha.jpg",0x507, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/nis_btndance.jpg",0x508, 0x2600, 0x2900, 0, '\x01');   // menu de emotes (propio)
+    OpenPNG("Interface/nis_btngesture.jpg",0x509, 0x2600, 0x2900, 0, '\x01');   // menu de gestos clasicos (propio)
+    OpenPNG("Interface/bar.jpg",         0xfd, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/back1.jpg",       0xfe, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/back2.jpg",       0xff, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/back3.jpg",      0x100, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/Menu03_new_AG.jpg",0x101,0x2600, 0x2900, 0, '\x01');
     // Effect textures
-    OpenJPG("Effect/Fire01.jpg",     0x4ab, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Fire02.jpg",     0x4ac, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Fire03.jpg",     0x4ad, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/PoundingBall.jpg",0x567,0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/fi01.jpg",       0x565, 0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Effect/fi02.tga",       0x566, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Flame01.jpg",    0x4b0, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/flare01.jpg",    0x47e, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Magic_Ground2.jpg",0x4f0,0x2601,0x2900, 0, '\x01');
-    OpenJPG("Effect/Magic_Circle1.jpg",0x4f1,0x2601,0x2900, 0, '\x01');
-    OpenJPG("Effect/Spark02.jpg",    0x497, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Spark03.jpg",    0x498, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/smoke01.jpg",    0x4c4, 0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Effect/smoke02.tga",    0x4c5, 0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Effect/blood01.tga",    0x4b5, 0x2601, 0x2900, 0, '\x01');
-    OpenTGA("Effect/blood.tga",      0x4b6, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Explotion01.jpg",0x4bf, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/DinoE.jpg",      0x4c0, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Shiny01.jpg",    0x4ce, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Shiny02.jpg",    0x4cf, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Shiny03.jpg",    0x4d0, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/eye01.jpg",      0x4d1, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/ring.jpg",       0x4d2, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Chrome01.jpg",   0x492, 0x2601, 0x2901, 0, '\x01');
-    OpenJPG("Effect/blur01.jpg",     0x48d, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Effect/bab2.jpg",       0x493, 0x2601, 0x2901, 0, '\x01');
-    OpenJPG("Effect/motion_blur.jpg",0x48e, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Effect/motion_blur_r.jpg",0x48f,0x2600,0x2900, 0, '\x01');
-    OpenJPG("Effect/lightning2.jpg", 0x4a7, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Thunder01.jpg",  0x49c, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Spark01.jpg",    0x4e9, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/JointThunder01.jpg",0x4e6,0x2601,0x2900,0,'\x01');
-    OpenJPG("Effect/JointSpirit01.jpg", 0x4e5,0x2601,0x2900,0,'\x01');
-    OpenJPG("Effect/JointLaser01.jpg",  0x4ea,0x2601,0x2900,0,'\x01');
-    OpenJPG("Effect/JointEnergy01.jpg", 0x4eb,0x2601,0x2900,0,'\x01');
-    OpenJPG("Effect/JointLaser02.jpg",  0x4ed,0x2601,0x2901,0,'\x01');
-    OpenJPG("Monster/iui03.jpg",     0x4f6, 0x2601, 0x2901, 0, '\x01');
-    OpenTGA("Monster/magic_H.tga",   0x4fb, 0x2601, 0x2901, 0, '\x01');
-    OpenTGA("Item/lower_14m.tga",    0x4fc, 0x2601, 0x2901, 0, '\x01');
-    OpenJPG("Skill/Skull.jpg",       0x4fa, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Effect/motion_blur_r2.jpg",0x4ee,0x2601,0x2901,0,'\x01');
-    OpenJPG("Effect/Fire04.jpg",     0x4df, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Flare.jpg",      0x4e1, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Chrome02.jpg",   0x4f2, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG("Effect/flareBlue.jpg",  0x4fd, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/NSkill.jpg",     0x4fe, 0x2601, 0x2900, 0, '\x01');
-    OpenJPG("Effect/Flare02.jpg",    0x4e2, 0x2601, 0x2901, 0, '\x01');
+    OpenPNG("Effect/Fire01.jpg",     0x4ab, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Fire02.jpg",     0x4ac, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Fire03.jpg",     0x4ad, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/PoundingBall.jpg",0x567,0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/fi01.jpg",       0x565, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/fi02.tga",       0x566, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Flame01.jpg",    0x4b0, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/flare01.jpg",    0x47e, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Magic_Ground2.jpg",0x4f0,0x2601,0x2900, 0, '\x01');
+    OpenPNG("Effect/Magic_Circle1.jpg",0x4f1,0x2601,0x2900, 0, '\x01');
+    OpenPNG("Effect/Spark02.jpg",    0x497, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Spark03.jpg",    0x498, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/smoke01.jpg",    0x4c4, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/smoke02.tga",    0x4c5, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/blood01.tga",    0x4b5, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/blood.tga",      0x4b6, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Explotion01.jpg",0x4bf, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/DinoE.jpg",      0x4c0, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Shiny01.jpg",    0x4ce, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Shiny02.jpg",    0x4cf, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Shiny03.jpg",    0x4d0, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/eye01.jpg",      0x4d1, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/ring.jpg",       0x4d2, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Chrome01.jpg",   0x492, 0x2601, 0x2901, 0, '\x01');
+    OpenPNG("Effect/blur01.jpg",     0x48d, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Effect/bab2.jpg",       0x493, 0x2601, 0x2901, 0, '\x01');
+    OpenPNG("Effect/motion_blur.jpg",0x48e, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Effect/motion_blur_r.jpg",0x48f,0x2600,0x2900, 0, '\x01');
+    OpenPNG("Effect/lightning2.jpg", 0x4a7, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Thunder01.jpg",  0x49c, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Spark01.jpg",    0x4e9, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/JointThunder01.jpg",0x4e6,0x2601,0x2900,0,'\x01');
+    OpenPNG("Effect/JointSpirit01.jpg", 0x4e5,0x2601,0x2900,0,'\x01');
+    OpenPNG("Effect/JointLaser01.jpg",  0x4ea,0x2601,0x2900,0,'\x01');
+    OpenPNG("Effect/JointEnergy01.jpg", 0x4eb,0x2601,0x2900,0,'\x01');
+    OpenPNG("Effect/JointLaser02.jpg",  0x4ed,0x2601,0x2901,0,'\x01');
+    OpenPNG("Monster/iui03.jpg",     0x4f6, 0x2601, 0x2901, 0, '\x01');
+    OpenPNG("Monster/magic_H.tga",   0x4fb, 0x2601, 0x2901, 0, '\x01');
+    OpenPNG("Item/lower_14m.tga",    0x4fc, 0x2601, 0x2901, 0, '\x01');
+    OpenPNG("Skill/Skull.jpg",       0x4fa, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Effect/motion_blur_r2.jpg",0x4ee,0x2601,0x2901,0,'\x01');
+    OpenPNG("Effect/Fire04.jpg",     0x4df, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Flare.jpg",      0x4e1, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Chrome02.jpg",   0x4f2, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Effect/flareBlue.jpg",  0x4fd, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/NSkill.jpg",     0x4fe, 0x2601, 0x2900, 0, '\x01');
+    OpenPNG("Effect/Flare02.jpg",    0x4e2, 0x2601, 0x2901, 0, '\x01');
     // Model loaders
     Model_LoadPlayerAndItemMeshes(); Model_LoadPlayerEquipmentTextures(); Model_LoadItemMeshes();
     Model_AssignItemTexturePrefixes(); Model_LoadSkillEffectAssets(); UI_LoadInterfaceTextures(); Sound_LoadGameSamples();
@@ -4049,8 +4049,8 @@ void __cdecl CreateBug(int param_1, void *param_2_v, void *param_3_v, int param_
 //     OpenFont();                          → World_Init()
 //     ClearInput(1);                         → CharList_Init(1)
 //
-//     OpenJPG("Local/Webzenlogo.jpg", 0xc, 0x2600, 0x2900, 0, '\x01');
-//     OpenJPG("Local/Everyone.jpg",   0xd, 0x2600, 0x2900, 0, '\x01');
+//     OpenPNG("Local/Webzenlogo.jpg", 0xc, 0x2600, 0x2900, 0, '\x01');
+//     OpenPNG("Local/Everyone.jpg",   0xd, 0x2600, 0x2900, 0, '\x01');
 //
 //     FogEnable = 0;
 //     GL_BeginViewport(0, 0, 0x280, 0x1e0);       // Viewport_Set(0,0,640,480)
@@ -4133,7 +4133,7 @@ void __cdecl CreateBug(int param_1, void *param_2_v, void *param_3_v, int param_
 //
 //   OpenFont  → World_Init()
 //   ClearInput  → CharList_Init(mode)
-//   OpenJPG  → Texture_Load(path, id, w, h, flag, mipmap)
+//   OpenPNG  → Texture_Load(path, id, w, h, flag, mipmap)
 //   GL_BeginViewport  → Viewport_Set(x, y, w, h)
 //   GL_Begin2D  → GL_SetupOrtho2D()
 //   GL_DrawTexture  → Texture_Draw2D(id, x, y, w, h, u0, v0, u1, v1, fx, fy)
@@ -4178,8 +4178,8 @@ void __cdecl Scene_Intro(HDC param_1)
     ClearInput(1);   // CharList_Init(1)
 
     // Load splash textures
-    OpenJPG(Img_LocalWebzenlogoJpg, 0xc, 0x2600, 0x2900, 0, '\x01');
-    OpenJPG(Img_LocalEveryoneJpg,   0xd, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG(Img_LocalWebzenlogoJpg, 0xc, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG(Img_LocalEveryoneJpg,   0xd, 0x2600, 0x2900, 0, '\x01');
 
     FogEnable = 0;
     // Nota: el iTitle.wav (id 4) lo dispara el original con PlayBuffer(4,...)
@@ -4542,9 +4542,9 @@ HRESULT __cdecl Sound_ReleaseBuffer(int Buffer)
 //   {
 //     if (InitSceneLoading == '\0') {
 //       InitSceneLoading = '\x01';
-//       OpenJPG("Local/Loading01.jpg", 0x1e, 0x2600, 0x2900, 0, '\x01');
-//       OpenJPG("Local/Loading02.jpg", 0x1f, 0x2600, 0x2900, 0, '\x01');
-//       OpenJPG("Local/Loading03.jpg", 0x20, 0x2600, 0x2900, 0, '\x01');
+//       OpenPNG("Local/Loading01.jpg", 0x1e, 0x2600, 0x2900, 0, '\x01');
+//       OpenPNG("Local/Loading02.jpg", 0x1f, 0x2600, 0x2900, 0, '\x01');
+//       OpenPNG("Local/Loading03.jpg", 0x20, 0x2600, 0x2900, 0, '\x01');
 //     }
 //     FogEnable = 0;
 //     GL_BeginViewport(0, 0, 0x280, 0x1e0);
@@ -4581,7 +4581,7 @@ HRESULT __cdecl Sound_ReleaseBuffer(int Buffer)
 //
 // ── FUNCIÓN CROSS-REFERENCE ───────────────────────────────────────────────────
 //
-//   OpenJPG  → Texture_Load(path, id, w, h, flag, mipmap)
+//   OpenPNG  → Texture_Load(path, id, w, h, flag, mipmap)
 //   GL_BeginViewport  → Viewport_Set(x, y, w, h)
 //   GL_Begin2D  → GL_SetupOrtho2D()
 //   GL_DrawTexture  → Texture_Draw2D(id, x, y, w, h, u0, v0, u1, v1, fx, fy)
@@ -4599,9 +4599,9 @@ void __cdecl Scene_Loading(HDC param_1)
     // Load textures once (guarded by init flag)
     if (InitSceneLoading == '\0') {
         InitSceneLoading = '\x01';
-        OpenJPG(Img_LocalLoading01Jpg, 0x1e, 0x2600, 0x2900, 0, '\x01');
-        OpenJPG(Img_LocalLoading02Jpg, 0x1f, 0x2600, 0x2900, 0, '\x01');
-        OpenJPG(Img_LocalLoading03Jpg, 0x20, 0x2600, 0x2900, 0, '\x01');
+        OpenPNG(Img_LocalLoading01Jpg, 0x1e, 0x2600, 0x2900, 0, '\x01');
+        OpenPNG(Img_LocalLoading02Jpg, 0x1f, 0x2600, 0x2900, 0, '\x01');
+        OpenPNG(Img_LocalLoading03Jpg, 0x20, 0x2600, 0x2900, 0, '\x01');
     }
 
     FogEnable = 0;
@@ -5732,7 +5732,7 @@ void Map_LoadObjectModels(void)
     }
 
     // Global drop texture always loaded
-    OpenJPG("Object8/drop01.jpg", 0x4d9, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Object8/drop01.jpg", 0x4d9, 0x2600, 0x2900, 0, '\x01');
 
     if (g_tex_ext_mode != '\0') goto section2;
 
@@ -5785,11 +5785,11 @@ void Map_LoadObjectModels(void)
         OpenModel(0xb3, "Data2/Object9/", "Barracks1.smd" /* ModelNameBarracks1 */);
         break;
     case 10: // Clouds
-        OpenJPG("Effect/clouds.jpg", 0x4f4, 0x2601, 0x2900, 0, '\x01');
+        OpenPNG("Effect/clouds.jpg", 0x4f4, 0x2601, 0x2900, 0, '\x01');
         OpenModel(0xb6, "Data2/Object11/", "cloud.smd");
         AccessModel(0xb6, "Data/Object11/", "cloud", -1);
         OpenTexture(0xb6, "Object11/", 0x2600, '\x01');
-        OpenJPG("Effect/cloudLight.jpg", 0x4f5, 0x2601, 0x2900, 0, '\x01');
+        OpenPNG("Effect/cloudLight.jpg", 0x4f5, 0x2601, 0x2900, 0, '\x01');
         break;
     case 0xb:
     case 0xc:
@@ -5862,7 +5862,7 @@ section2:
             const char* fmtPath = (texIdx < 10) ? "Object8/wt0_%d.jpg" : "Object8/wt_%d.jpg";
             const char* fmtName = (texIdx < 10) ? "wt0_%d.jpg"         : "wt_%d.jpg";
             crt_sprintf(local_364, fmtPath);
-            OpenJPG(local_364, texIdx + 0x41, 0x2601, 0x2901, 0, '\0');
+            OpenPNG(local_364, texIdx + 0x41, 0x2601, 0x2901, 0, '\0');
             crt_sprintf(local_364, fmtName);
             // strcpy local_364 into pEntry (string + null)
             char* pDst = pEntry;
@@ -5871,17 +5871,17 @@ section2:
         }
         break;
     case 8: // Barracks — sand + impact textures
-        OpenJPG("Object9/sand01.jpg",    0x494, 0x2601, 0x2901, 0, '\x01');
-        OpenJPG("Object9/sand02.jpg",    0x495, 0x2601, 0x2901, 0, '\x01');
-        OpenJPG("Object9/Impack03.jpg",  0x597, 0x2601, 0x2900, 0, '\x01');
+        OpenPNG("Object9/sand01.jpg",    0x494, 0x2601, 0x2901, 0, '\x01');
+        OpenPNG("Object9/sand02.jpg",    0x495, 0x2601, 0x2901, 0, '\x01');
+        OpenPNG("Object9/Impack03.jpg",  0x597, 0x2601, 0x2900, 0, '\x01');
         AccessModel(0xb3, "Data/Object9/", "Barracks" /* PTR_DAT_0055f2cc */, 2);
         OpenTexture(0xb3, "Object9/", 0x2600, '\x01');
         break;
     case 10: // Clouds
-        OpenJPG("Effect/clouds.jpg",     0x4f4, 0x2601, 0x2900, 0, '\x01');
+        OpenPNG("Effect/clouds.jpg",     0x4f4, 0x2601, 0x2900, 0, '\x01');
         AccessModel(0xb6, "Data/Object11/", "cloud", -1);
         OpenTexture(0xb6, "Object11/", 0x2600, '\x01');
-        OpenJPG("Effect/cloudLight.jpg", 0x4f5, 0x2601, 0x2900, 0, '\x01');
+        OpenPNG("Effect/cloudLight.jpg", 0x4f5, 0x2601, 0x2900, 0, '\x01');
         break;
     case 0xb:
     case 0xc:
@@ -5915,7 +5915,7 @@ section2:
         } while (iVar7 < 2);
         AccessModel(0xb9,  "Data/Object12/", "Shine", 1);
         OpenTexture(0xb9,  "Object12/", 0x2600, '\x01');
-        OpenJPG("Effect/clouds.jpg", 0x4f4, 0x2601, 0x2900, 0, '\x01');
+        OpenPNG("Effect/clouds.jpg", 0x4f4, 0x2601, 0x2900, 0, '\x01');
         LoadWaveFile(0x6e, "Data/Sound/iBloodCastle.wav", 1, '\0');
         g_tex_ext_mode = '\x01';
         break;
@@ -6619,7 +6619,7 @@ int __stdcall MoveHeavenThunder(void) {
     //
     // `CreateEffect(182, ...)`: el tipo 182 es el modelo `cloud`
     // (`OpenWorldModels` case 10 hace `AccessModelWithTextures(182, "Data\Object11", "cloud", -1)`
-    // + `OpenJPG("Effect\clouds.jpg", 1268)`), y `RenderEffects` lo dibuja por su
+    // + `OpenPNG("Effect\clouds.jpg", 1268)`), y `RenderEffects` lo dibuja por su
     // `case 182:`. O sea ESTE es el generador de las nubes de Icarus.
     //
     // Devuelve `objectCount` — un indice de objeto al azar que MoveObjects usa
@@ -7738,36 +7738,36 @@ void __cdecl OpenWorld(void) {
     if (InGameModeFlag != '\0' && TestSceneMode == 0) g_tex_ext_mode = 0;
 
     // Desviación: los archivos reales son OZ* (encriptados), no .bmp/.jpg/.tga, y
-    // OpenJPG sólo cambia la extensión si g_tex_ext_mode != 0 (in-game vale 0): se
+    // OpenPNG sólo cambia la extensión si g_tex_ext_mode != 0 (in-game vale 0): se
     // usan las extensiones reales.
     crt_sprintf(local_40, "%s/TerrainHeight.OZB", world_name); CreateTerrain(local_40);
     crt_sprintf(local_40, "%s/TerrainLight.OZJ",  world_name); OpenTerrainLight(local_40);
 
     // Tile textures (OZJ: slots 0x23-0x30; OZT alpha overlays: slots 0x32-0x34)
-    crt_sprintf(local_40, "%s/TileGrass01.OZJ",  world_name); OpenJPG(local_40, 0x23, 0x2600, 0x2901, 0, '\x01');
-    crt_sprintf(local_40, "%s/TileGrass01.OZT",  world_name); OpenTGA(local_40, 0x32, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileGrass02.OZT",  world_name); OpenTGA(local_40, 0x33, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileGrass03.OZT",  world_name); OpenTGA(local_40, 0x34, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileGrass02.OZJ",  world_name); OpenJPG(local_40, 0x24, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileGround01.OZJ", world_name); OpenJPG(local_40, 0x25, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileGround02.OZJ", world_name); OpenJPG(local_40, 0x26, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileGround03.OZJ", world_name); OpenJPG(local_40, 0x27, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileWater01.OZJ",  world_name); OpenJPG(local_40, 0x28, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileWood01.OZJ",   world_name); OpenJPG(local_40, 0x29, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileRock01.OZJ",   world_name); OpenJPG(local_40, 0x2a, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileRock02.OZJ",   world_name); OpenJPG(local_40, 0x2b, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileRock03.OZJ",   world_name); OpenJPG(local_40, 0x2c, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileRock04.OZJ",   world_name); OpenJPG(local_40, 0x2d, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileRock05.OZJ",   world_name); OpenJPG(local_40, 0x2e, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileRock06.OZJ",   world_name); OpenJPG(local_40, 0x2f, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/TileRock07.OZJ",   world_name); OpenJPG(local_40, 0x30, 0x2600, 0x2901, 0, '\0');
-    crt_sprintf(local_40, "%s/leaf01.OZT",  world_name); OpenTGA(local_40, 100,  0x2600, 0x2900, 0, '\0');
-    crt_sprintf(local_40, "%s/leaf01.OZJ",  world_name); OpenJPG(local_40, 100,  0x2600, 0x2900, 0, '\0');
-    crt_sprintf(local_40, "%s/leaf02.OZJ",  world_name); OpenJPG(local_40, 0x65, 0x2600, 0x2900, 0, '\0');
+    crt_sprintf(local_40, "%s/TileGrass01.OZJ",  world_name); OpenPNG(local_40, 0x23, 0x2600, 0x2901, 0, '\x01');
+    crt_sprintf(local_40, "%s/TileGrass01.OZT",  world_name); OpenPNG(local_40, 0x32, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileGrass02.OZT",  world_name); OpenPNG(local_40, 0x33, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileGrass03.OZT",  world_name); OpenPNG(local_40, 0x34, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileGrass02.OZJ",  world_name); OpenPNG(local_40, 0x24, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileGround01.OZJ", world_name); OpenPNG(local_40, 0x25, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileGround02.OZJ", world_name); OpenPNG(local_40, 0x26, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileGround03.OZJ", world_name); OpenPNG(local_40, 0x27, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileWater01.OZJ",  world_name); OpenPNG(local_40, 0x28, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileWood01.OZJ",   world_name); OpenPNG(local_40, 0x29, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileRock01.OZJ",   world_name); OpenPNG(local_40, 0x2a, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileRock02.OZJ",   world_name); OpenPNG(local_40, 0x2b, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileRock03.OZJ",   world_name); OpenPNG(local_40, 0x2c, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileRock04.OZJ",   world_name); OpenPNG(local_40, 0x2d, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileRock05.OZJ",   world_name); OpenPNG(local_40, 0x2e, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileRock06.OZJ",   world_name); OpenPNG(local_40, 0x2f, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/TileRock07.OZJ",   world_name); OpenPNG(local_40, 0x30, 0x2600, 0x2901, 0, '\0');
+    crt_sprintf(local_40, "%s/leaf01.OZT",  world_name); OpenPNG(local_40, 100,  0x2600, 0x2900, 0, '\0');
+    crt_sprintf(local_40, "%s/leaf01.OZJ",  world_name); OpenPNG(local_40, 100,  0x2600, 0x2900, 0, '\0');
+    crt_sprintf(local_40, "%s/leaf02.OZJ",  world_name); OpenPNG(local_40, 0x65, 0x2600, 0x2900, 0, '\0');
     // rain01/02 always loaded from World1; rain03 always from World10 (per IDA).
-    crt_sprintf(local_40, "World1/rain01.OZT"); OpenTGA(local_40, 0x66, 0x2600, 0x2900, 0, '\0');
-    crt_sprintf(local_40, "World1/rain02.OZT"); OpenTGA(local_40, 0x67, 0x2600, 0x2900, 0, '\0');
-    crt_sprintf(local_40, "World10/rain03.OZT"); OpenTGA(local_40, 0x68, 0x2600, 0x2900, 0, '\0');
+    crt_sprintf(local_40, "World1/rain01.OZT"); OpenPNG(local_40, 0x66, 0x2600, 0x2900, 0, '\0');
+    crt_sprintf(local_40, "World1/rain02.OZT"); OpenPNG(local_40, 0x67, 0x2600, 0x2900, 0, '\0');
+    crt_sprintf(local_40, "World10/rain03.OZT"); OpenPNG(local_40, 0x68, 0x2600, 0x2900, 0, '\0');
 
     if (InGameModeFlag != '\0') g_tex_ext_mode = uVar1;
 }
@@ -7777,8 +7777,8 @@ void __cdecl OpenWorld(void) {
 // then builds the font DIB (FUN_0050f5f0) and renderer (FUN_0040f570).
 void __cdecl OpenFont(void) {
     PathFinder_ResetContext();
-    OpenTGA("Interface/FontInput.tga", 0, 0x2600, 0x2900, 0, '\x01');
-    OpenTGA("Interface/FontTest.tga",  1, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/FontInput.tga", 0, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Interface/FontTest.tga",  1, 0x2600, 0x2900, 0, '\x01');
     Font_CreateTextDib(((DWORD)(uintptr_t)gWindow.GetHdc()));
     Font_CreateRenderer(UiRenderTextObj, static_cast<int>(TextOutMode), ((DWORD)(uintptr_t)gWindow.GetHdc()));
 }
@@ -7843,15 +7843,15 @@ void Scene_LoadAccountResources(void)
   int iVar1;
   int iVar2;
 
-  OpenTGA(Img_LogoAccountNew,0xc,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_LogoOnButton,0xd,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_LogoOnButton2,0xe,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_LogoTextBox,0xf,0x2600,0x2900,0,'\x01');
-  OpenTGA(Img_LogoNewAccount01,0x10,0x2600,0x2900,0,'\x01');
-  OpenTGA(Img_LogoNewAccount02,0x11,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_LogoBox,0x12,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_ProgressBack,0x13,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_Progress,0x14,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoAccountNew,0xc,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoOnButton,0xd,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoOnButton2,0xe,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoTextBox,0xf,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoNewAccount01,0x10,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoNewAccount02,0x11,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoBox,0x12,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_ProgressBack,0x13,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_Progress,0x14,0x2600,0x2900,0,'\x01');
   if (g_tex_ext_mode == '\0') {
     OpenModel(0x3c,Dir_Data2Object1,Smd_Ship);
     OpenModel(0xa0,Dir_Data2Logo,(const char*)&SmdNameBackground);
@@ -7888,24 +7888,24 @@ void Scene_LoadCharSelectResources(void)
   int iVar1;
   intptr_t iVar2;
 
-  OpenTGA(Img_LogoInterface01,0xc,0x2600,0x2900,0,'\x01');
-  OpenTGA(Img_LogoInterface02,0xd,0x2600,0x2900,0,'\x01');
-  OpenTGA(Img_LogoInterface03,0xe,0x2600,0x2900,0,'\x01');
-  OpenTGA(Img_LogoInterface04,0xf,0x2600,0x2900,0,'\x01');
-  OpenTGA(Img_NewCharacter201,0x10,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_NewCharacter202,0x11,0x2600,0x2900,0,'\x01');
-  OpenTGA(Img_Delete01,0x12,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_Delete02,0x13,0x2600,0x2900,0,'\x01');
-  OpenTGA(Img_Ok01,0x14,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_Ok02,0x15,0x2600,0x2900,0,'\x01');
-  OpenTGA(Img_NewCharacter01,0x16,0x2600,0x2900,0,'\x01');
-  OpenTGA(Img_NewCharacter02,0x17,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_NewCharacterCancel,0x18,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_NewCharacterOk,0x19,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_NewCharacter001,0x1a,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_NewCharacter002,0x1b,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_NewCharacter003,0x1c,0x2600,0x2900,0,'\x01');
-  OpenJPG(Img_NewCharacter004,0x1d,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoInterface01,0xc,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoInterface02,0xd,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoInterface03,0xe,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_LogoInterface04,0xf,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_NewCharacter201,0x10,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_NewCharacter202,0x11,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_Delete01,0x12,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_Delete02,0x13,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_Ok01,0x14,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_Ok02,0x15,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_NewCharacter01,0x16,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_NewCharacter02,0x17,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_NewCharacterCancel,0x18,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_NewCharacterOk,0x19,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_NewCharacter001,0x1a,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_NewCharacter002,0x1b,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_NewCharacter003,0x1c,0x2600,0x2900,0,'\x01');
+  OpenPNG(Img_NewCharacter004,0x1d,0x2600,0x2900,0,'\x01');
   if (g_tex_ext_mode == '\0') {
     OpenModel(0xa4,Dir_Data2Logo,Smd_Main);
     OpenModel(0xaa,Dir_Data2Logo,(const char*)&SmdNameWizardFace);

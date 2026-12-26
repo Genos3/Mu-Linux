@@ -1114,8 +1114,8 @@ int CContentCatalog::LoadTexture(const char* path)
     const char* ext = strrchr(sub, '.');
     const bool tga = ext && (Platform::TextCompareIgnoreCase(ext, ".tga") == 0 ||
                              Platform::TextCompareIgnoreCase(ext, ".png") == 0);
-    if (tga) OpenTGA(sub, slot, 0x2601, 0x2900, 0, '\x01');
-    else     OpenJPG(sub, slot, 0x2601, 0x2900, 0, '\x01');
+    if (tga) OpenPNG(sub, slot, 0x2601, 0x2900, 0, '\x01');
+    else     OpenPNG(sub, slot, 0x2601, 0x2900, 0, '\x01');
     StrIntSet(s_LoadedTextures, s_LoadedTextureCount, sub, slot);
     return slot;
 }

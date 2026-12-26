@@ -83,7 +83,7 @@ void __cdecl putc(int ch, int *fp) {
     if (fp) fputc(ch, (FILE*)fp);
 }
 
-// OpenJPG (Texture_Load OZJ), OpenTGA (OpenTGA), UnloadImage (Texture_FreeSlot)
+// OpenPNG (Texture_Load OZJ), OpenPNG (OpenPNG), UnloadImage (Texture_FreeSlot)
 // viven en src/Texture.cpp.
 
 // CWsctlc_Startup @ 0x0043DB30 — Net_WSAStartup(__fastcall int param_1)

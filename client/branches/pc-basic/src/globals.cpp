@@ -311,7 +311,6 @@ DWORD    TimeRemain  = 0; // IDA: TimeRemain (0x005616B8)
 DWORD    IntroDebugString  = 0;
 char     CharSelectNameFormat[]  = "%s";  // Scene_CharSelect — name label (top, bold)
 DWORD    TickFormatStub  = 0;
-char     TextureExtJpgStr[8] = "OZJ";   // OpenJPG extension suffix (Data mode: .jpg→.OZJ)
 
 // String literals (read-only — actual game strings come from the binary)
 char     Img_LocalWebzenlogoJpg[]  = "Local/Webzenlogo.jpg";
@@ -2314,7 +2313,6 @@ char   WaterWaveBufferA       = 0;        // water wave buffer A
 // (smoothing) escriben `&GrassWindWaveBuffer + 0x40000*toggle` → 2 buffers de 0x40000
 // (256×256 DWORDs c/u) = 0x80000; RenderTerrain lo usa cada frame.
 char   GrassWindWaveBuffer[0x80000] = {};    // grass-wind/water-wave double buffer
-char   TextureExtTgaStr[8]    = "OZT";   // OpenTGA extension suffix (Data mode: .tga→.OZT)
 DWORD  MapLoadReadDesc       = 0;    // Map_Load block-read descriptor
 
 // ── Small-function batch globals ─────────────────────────────────────────────

@@ -419,270 +419,76 @@ void Texture_Draw2D(int id,
 
 
 
-// ── OpenJPG @ 0x00529740 — Texture_Load (OZJ/JPEG) ─────────────────────
+// ── OpenPNG @ 0x00529740 — Texture_Load (OZJ/JPEG) ─────────────────────
 // Loads JPEG or OZJ texture from disk, decompresses with stb_image, uploads to GL.
 // Path mode:
 //   g_tex_ext_mode == 0 → full_path = g_tex_base_dir + filename
 //   g_tex_ext_mode != 0 → strip extension, try g_tex_ext_hq then g_tex_ext_lq
 // OZJ files: fseek(f, 24, SEEK_SET) to skip 24-byte Webzen header before JPEG data.
 // Limits: GL_MAX_TEXTURE_SIZE (tex_max_size), rounds to power-of-2 before GL upload.
-int __cdecl OpenJPG(const char* path, int id, int filter, int wrap, int flags, char show_err)
+int __cdecl OpenPNG(const char* path, int id, int filter, int wrap, int bFullPath, char bCheck)
 {
-    // --- Path construction ---
+    (void)bFullPath; (void)bCheck;
     char full_path[256];
-
-    // Strip "Data\" / "Data/" prefix si el BMD lo guardó como
-    // path absoluto desde root. Sin esto el path final queda
-    // "Data\Data\Npc\foo.OZJ" y fopen falla.
-    const char* nameForPath = path;
-    if (path && (path[0] == 'D' || path[0] == 'd') &&
-        (path[1] == 'a' || path[1] == 'A') &&
-        (path[2] == 't' || path[2] == 'T') &&
-        (path[3] == 'a' || path[3] == 'A') &&
-        (path[4] == '\\' || path[4] == '/')) {
-        nameForPath = path + 5;
-    }
-
-    if (g_tex_ext_mode == '\0') {
-        // Standard mode: base dir + filename
-        strcpy(full_path, (const char*)Data2PathPrefix);
-        strcat(full_path, nameForPath);
-    } else {
-        // Extension-swap mode: strip ext from filename, append OZJ/OZT ext
-        char basename[256];
-        int dotPos = 0;
-        int len = (int)strlen(nameForPath);
-        for (int i = 0; i < len; i++) {
-            basename[i] = nameForPath[i];
-            if (nameForPath[i] == '.') { dotPos = i; break; }
+    // Strip "Data\" / "Data/" if the asset path already includes it.
+    const char* nameForPath = path ? path : "";
+    if (nameForPath[0] == 'D' || nameForPath[0] == 'd') {
+        if (nameForPath[1] == 'a' || nameForPath[1] == 'A') {
+            if (nameForPath[2] == 't' || nameForPath[2] == 'T') {
+                if (nameForPath[3] == 'a' || nameForPath[3] == 'A') {
+                    if (nameForPath[4] == '\\' || nameForPath[4] == '/')
+                        nameForPath += 5;
+                }
+            }
         }
-        basename[dotPos + 1] = '\0';
-        // Build: base_dir + basename + extension
-        strcpy(full_path, (const char*)DataPathPrefix);
-        strcat(full_path, basename);
-        strcat(full_path, (const char*)TextureExtJpgStr);
     }
+    // Swap extension to .png (all assets were converted from OZJ/OZT).
+    const size_t baseLen = strlen(nameForPath);
+    const char* dot = strchr(nameForPath, '.');
+    const size_t stemLen = dot ? (size_t)(dot - nameForPath) : baseLen;
+    const char* base = (const char*)DataPathPrefix;   // "Data\"
+    const size_t bl = strlen(base);
+    if (bl + stemLen + 5 >= sizeof(full_path)) return 0;
+    memcpy(full_path, base, bl);
+    memcpy(full_path + bl, nameForPath, stemLen);
+    memcpy(full_path + bl + stemLen, ".png", 5);
 
-    // --- Open file ---
-    // full_path queda con la ruta original: de ahí sale también la textura
-    // textura cargada.
-    char hdPath[300];
     FILE* f = Platform::GetFileSystem().Open(full_path, "rb");
-    // DIAG: registrar cada intento. Cap general 60 + cap adicional para Logo/Ship
-    // (los archivos que nos interesan para diagnosticar el login scene caen
-    // después del cap y antes los perdíamos).
-    if (f == NULL) {
-        // DIAG: supprimido MessageBox/WM_DESTROY para no matar la ventana
-        // durante diagnóstico. Log ya registró el path.
-        return 0;
-    }
-
-    // Preserve the 24-byte OZJ prefix; decode fully before altering the slot.
+    if (!f) return 0;
     ImageCodec::Image image;
-    const bool decoded = ImageCodec::DecodePng(f, 3, tex_max_size(), image);
+    const bool decoded = ImageCodec::DecodePng(f, 4, tex_max_size(), image);
     fclose(f);
     if (!decoded) return 0;
-    const int img_w = image.width;
-    const int img_h = image.height;
-    const int pow2_w = ImageCodec::PaddedExtent(img_w, tex_max_size());
-    const int pow2_h = ImageCodec::PaddedExtent(img_h, tex_max_size());
 
-    // --- Setup texture slot (Bitmaps macro from structs.h) ---
-    UnloadImage(id);  // Unload any existing texture in this slot
+    const int img_w = image.width, img_h = image.height;
+    const int pw = ImageCodec::PaddedExtent(img_w, tex_max_size());
+    const int ph = ImageCodec::PaddedExtent(img_h, tex_max_size());
+    if (!pw || !ph) return 0;
 
-    ResourceTables::EnsureTextures(size_t(id)+1);
+    ResourceTables::EnsureTextures(size_t(id) + 1);
+    UnloadImage(id);
     BITMAP_t* slot = &Bitmaps[id];
-    slot->Components = 3;          // RGB
-    slot->Width  = (float)pow2_w;
-    slot->Height = (float)pow2_h;
+    slot->Components = 4;
+    slot->Width = (float)pw;
+    slot->Height = (float)ph;
 
-    // Allocate pixel buffer
-    BYTE* pixels = (BYTE*)operator_new(pow2_h * pow2_w * 3);
-    // DESVIACION CONSCIENTE vs IDA: el original NO inicializa este buffer
-    // (OpenJPG 0x529740: `operator_new(3 * v14 * v15)` y despues solo rellena
-    // output_width x output_height). Como las dimensiones se redondean a
-    // potencia de 2, las columnas/filas de relleno quedan con memoria
-    // indeterminada.
-    //
-    // Eso es visible: los UV de la UI mapean EXACTO al borde de la imagen
-    // (p.ej. 0x12 = 0box.ozj, 134x30 -> 256x32, u1 = 0.5234375 -> 134.0), y a
-    // escala 1.25 (800x600) o 2.5 (1600x1200) un borde entero cae en N+0.5, o
-    // sea justo sobre el punto de muestreo del pixel N. GL_NEAREST resuelve
-    // floor(u1 * TexW) = ancho de imagen = PRIMER texel de relleno, y lo dibuja
-    // tal cual: una linea de 1 px con lo que hubiera en el heap.
-    //
-    // El comportamiento original se reprodujo y se confirmo contra el cliente
-    // de referencia (mismas lineas en esas dos resoluciones, intermitentes).
-    // Se inicializa a 0 para no leer memoria indeterminada y que el resultado
-    // sea estable: en Release el heap suele venir a cero y la linea pasa
-    // desapercibida, pero no siempre; en Debug el CRT rellena con 0xCD y sale
-    // gris casi blanca en todas las texturas con relleno.
-    //
-    // Solo se sanea el buffer. Dimensiones, redondeo a potencia de 2 y calculo
-    // de UV quedan intactos: la geometria no cambia.
-    memset(pixels, 0, (size_t)pow2_w * pow2_h * 3);
+    BYTE* pixels = (BYTE*)operator_new((size_t)pw * ph * 4);
+    memset(pixels, 0, (size_t)pw * ph * 4);
     slot->Buffer = pixels;
-
-    // Track VRAM usage (m_dwUsedTextureMemory)
-    *(int*)&m_dwUsedTextureMemory += 3 * pow2_w * pow2_h;
-
-    // JPEG row N remains row N. Padding stays zero.
+    *(int*)&m_dwUsedTextureMemory += 4 * pw * ph;
     for (int y = 0; y < img_h; ++y)
-        memcpy(pixels + y * pow2_w * 3, image.pixels + y * img_w * 3, img_w * 3);
-
-    // --- Ref count increment ---
+        memcpy(pixels + y * pw * 4, image.pixels + y * img_w * 4, (size_t)img_w * 4);
     slot->Ref++;
 
-    // --- GL upload ---
     slot->TextureNumber = Gfx::CreateTexture();
     Gfx::BindTexture(slot->TextureNumber);
-    Gfx::TexImage2D(3, pow2_w, pow2_h, Gfx::Format::RGB, pixels);
-    Gfx::TexParameter(Gfx::TexParam::MagFilter, Gfx::TexValueFromLegacy(filter));
+    Gfx::TexImage2D(4, pw, ph, Gfx::Format::RGBA, pixels);
+    Gfx::TexEnvMode(Gfx::TexEnv::Modulate);
     Gfx::TexParameter(Gfx::TexParam::MinFilter, Gfx::TexValueFromLegacy(filter));
+    Gfx::TexParameter(Gfx::TexParam::MagFilter, Gfx::TexValueFromLegacy(filter));
     Gfx::TexParameter(Gfx::TexParam::WrapS, Gfx::TexValueFromLegacy(wrap));
     Gfx::TexParameter(Gfx::TexParam::WrapT, Gfx::TexValueFromLegacy(wrap));
-
     return 1;
-}
-
-// ── OpenTGA @ 0x00529BD0 — OpenTGA ──────────────────────────────────────
-// Loads a custom TGA variant (32-bpp, 6-byte mini-header) from disk,
-// performs BGR→RGB swap, uploads to GL, and stores metadata in the texture slot
-// table (stride 0x38 bytes / 0xe floats, base LegacyBitmapTable).
-//
-// Header layout (at offset hdrOff in the raw file buffer):
-//   +0  short  width
-//   +2  short  height
-//   +4  byte   pixel_depth (must be 0x20 = 32 bpp)
-//   +5  byte   (unused / flags)
-//   +6  bytes  BGRA pixel data, row 0 = bottom of image
-//
-// hdrOff = 0x0C when g_tex_ext_mode == 0 (Data2 / pak mode)
-//        = 0x10 when g_tex_ext_mode != 0 (Data  / plain mode)
-int __cdecl OpenTGA(const char* szFileName, int uiTextureIndex,
-                         int uiFilter, int uiWrapMode, int bFullPath, char bCheck)
-{
-    char local_200[256];
-    char local_100[256];
-
-    // BMDs de NPC almacenan el nombre de textura como path
-    // completo "Data\Npc\foo.OZT". Sin strip, la concatenación con base
-    // "Data\" produce "Data\Data\Npc\foo.OZT" → fopen FAIL → NPCs blancos.
-    // Si szFileName empieza con "Data\" o "Data/", strip ese prefijo.
-    const char* nameForPath = szFileName;
-    if (szFileName && (szFileName[0] == 'D' || szFileName[0] == 'd') &&
-        (szFileName[1] == 'a' || szFileName[1] == 'A') &&
-        (szFileName[2] == 't' || szFileName[2] == 'T') &&
-        (szFileName[3] == 'a' || szFileName[3] == 'A') &&
-        (szFileName[4] == '\\' || szFileName[4] == '/')) {
-        nameForPath = szFileName + 5;
-    }
-
-    // ── Path construction ──────────────────────────────────────────────────────
-    if (g_tex_ext_mode == '\0') {
-        // Data2 mode: "Data2\" + szFileName  (extension already in szFileName)
-        const char* base = (const char*)Data2PathPrefix;   // "Data2\"
-        int bl = (int)strlen(base);
-        memcpy(local_200, base, bl);
-        int fl = (int)strlen(nameForPath) + 1;
-        memcpy(local_200 + bl, nameForPath, fl);
-    } else {
-        // Data mode: "Data\" + name-without-ext + TextureExtTgaStr (e.g. ".tga")
-        int fl = (int)strlen(nameForPath);
-        memcpy(local_100, nameForPath, fl + 1);
-        // null-terminate at first '.'
-        for (int i = 0; i < fl; i++) {
-            if (local_100[i] == '.') { local_100[i + 1] = '\0'; break; }
-        }
-        const char* base = (const char*)DataPathPrefix;   // "Data\"
-        int bl = (int)strlen(base);
-        memcpy(local_200, base, bl);
-        int sl = (int)strlen(local_100);
-        memcpy(local_200 + bl, local_100, sl);
-        const char* ext = (const char*)TextureExtTgaStr;      // ".tga"
-        int el = (int)strlen(ext) + 1;
-        memcpy(local_200 + bl + sl, ext, el);
-    }
-
-    // ── Open file ─────────────────────────────────────────────────────────────
-    char hdPath[300];
-    FILE* Stream = (FILE*)Platform::GetFileSystem().Open(local_200, FopenModeRb);
-    // DIAG: log TGA loads + specifically log slots 0xc/0x10/0x11 (Account textures)
-    {
-        static int s_tga = 0;
-        bool isAcct = (uiTextureIndex == 0xc || uiTextureIndex == 0x10 ||
-                       uiTextureIndex == 0x11);
-        if (s_tga < 200 || isAcct) {
-        }
-    }
-    if (!Stream) {
-        // DIAG: suprimido MessageBox/SendMessage(WM_DESTROY) para no matar la
-        // ventana durante diagnóstico. Log ya registró el path.
-        return 0;
-    }
-
-    ImageCodec::Image image;
-    const bool decoded = ImageCodec::DecodePng(Stream, 4, tex_max_size(), image);
-    fclose(Stream);
-    if (!decoded) {
-        char message[256];
-        Platform::TextFormatTruncated(message, sizeof(message), Platform::TruncateText,
-            "TGA_Fail id=0x%x (invalid, truncated, unsupported or oversized): %s",
-            uiTextureIndex, local_200);
-        DbgLogPublic(message);
-        return 0;
-    }
-    const int width = image.width, height = image.height;
-    const int pw = ImageCodec::PaddedExtent(width, tex_max_size());
-    const int ph = ImageCodec::PaddedExtent(height, tex_max_size());
-    {
-        // ── Unload existing slot ──────────────────────────────────────────────
-        ResourceTables::EnsureTextures(size_t(uiTextureIndex)+1);
-        UnloadImage(uiTextureIndex);
-
-        // ── Write slot metadata (stride 0x38 bytes = 0xe floats) ─────────────
-        float* texWidth  = (float*) &BitmapsWidth;
-        float* texHeight = (float*) &BitmapsHeight;
-        char*  texBpp    = (char*)  &BitmapsBpp;
-        UINT*  texGL     = (UINT*)  &BitmapsGlHandle;
-        char*  texRef    = (char*)  &BitmapsRefCount;
-        int    byteStride = uiTextureIndex * TEXTURE_STRIDE;
-
-        texBpp  [byteStride] = 4;                        // 4 components: RGBA
-        texWidth [uiTextureIndex * TEXTURE_STRIDE_DWORDS] = (float)pw;
-        texHeight[uiTextureIndex * TEXTURE_STRIDE_DWORDS] = (float)ph;
-
-        BYTE* pixBuf = (BYTE*)operator_new(pw * ph * 4);
-        // DESVIACION CONSCIENTE vs IDA: idem OpenJPG (ver el bloque largo en
-        // OpenJPG). El original (OpenTGA 0x529BD0) tampoco inicializa:
-        // `operator_new(4 * v21 * v22)` y luego rellena solo width x height.
-        memset(pixBuf, 0, (size_t)pw * ph * 4);
-        Bitmaps[uiTextureIndex].Buffer = pixBuf;
-        *(int*)&m_dwUsedTextureMemory += 4 * pw * ph;
-
-        // The codec preserves the legacy vertical flip and BGRA conversion.
-        for (int row = 0; row < height; ++row)
-            memcpy(pixBuf + row * pw * 4, image.pixels + row * width * 4, width * 4);
-
-        // ── Increment ref count ───────────────────────────────────────────────
-        texRef[byteStride]++;
-
-        // ── Upload to OpenGL ──────────────────────────────────────────────────
-        UINT glHandle = Gfx::CreateTexture();
-        texGL[uiTextureIndex * TEXTURE_STRIDE_DWORDS] = glHandle;
-        Gfx::BindTexture(glHandle);
-        Gfx::TexImage2D(4, pw, ph, Gfx::Format::RGBA, pixBuf);
-        // GL_MODULATE = 0x2100 = 8448.0f. No usar 8192 (0x2000 = GL_NICEST): no es
-        // válido para GL_TEXTURE_ENV_MODE → GL_INVALID_ENUM, que el driver NVIDIA
-        // acumula y puede convertir en AV en una llamada GL siguiente.
-        Gfx::TexEnvMode(Gfx::TexEnv::Modulate); // 0x2100 = 8448.0f
-        Gfx::TexParameter(Gfx::TexParam::MinFilter, Gfx::TexValueFromLegacy(uiFilter));
-        Gfx::TexParameter(Gfx::TexParam::MagFilter, Gfx::TexValueFromLegacy(uiFilter));
-        Gfx::TexParameter(Gfx::TexParam::WrapS, Gfx::TexValueFromLegacy(uiWrapMode));
-        Gfx::TexParameter(Gfx::TexParam::WrapT, Gfx::TexValueFromLegacy(uiWrapMode));
-        return 1;
-    }
-
 }
 
 // Scene/render helpers

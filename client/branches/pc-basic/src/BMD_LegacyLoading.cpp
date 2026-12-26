@@ -372,7 +372,7 @@ int __cdecl FindTextureByName(char *Name, char **dwTexture);
 // Para cada mesh del modelo en slot [Model]:
 //   1) Lee el nombre de textura (32 bytes) desde pBMD->Data[+0x34] + i*0x20.
 //   2) FindTextureByName — si ya está cargada, reusa e incrementa ref-count.
-//   3) Si no: construye "SubFolder + name", llama OpenTGA (.t*) u OpenJPG (.*),
+//   3) Si no: construye "SubFolder + name", llama OpenPNG (.t*) u OpenPNG (.*),
 //      copia el nombre al slot de Bitmaps, e incrementa TextureCurrent.
 //   4) Guarda el slot resuelto en pBMD->Data[+0x38] + i*2 (IndexTexture[i]).
 //   5) Overrides por prefijo de filename: "ski*"/"level*" → 0x12d (BITMAP_SKIN),
@@ -473,9 +473,9 @@ void __cdecl OpenTexture(int Model, const char* SubFolder, int Type, char Check)
             int slot = (int)TextureCurrent;  // TextureCurrent
             ResourceTables::EnsureTextures(size_t(slot)+1);
             if (extChar == 't')
-                OpenTGA(local_40, slot, 0x2600, 0x2901, 0, Check);   // OpenTGA
+                OpenPNG(local_40, slot, 0x2600, 0x2901, 0, Check);   // OpenPNG
             else
-                OpenJPG(local_40, slot, Type,   0x2901, 0, Check);   // OpenJPG/OZJ
+                OpenPNG(local_40, slot, Type,   0x2901, 0, Check);   // OpenPNG/OZJ
 
             // Store filename into the Bitmaps slot (first 32 bytes)
             char* slotBase = &g_BitmapsRaw[slot * TEXTURE_STRIDE];

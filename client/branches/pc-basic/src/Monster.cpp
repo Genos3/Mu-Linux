@@ -1924,8 +1924,8 @@ LAB_005099d1:
       LoadWaveFile(0x13e,Wav_JaikanAttack2,2,'\x01');
       LoadWaveFile(0x13f,Wav_JaikanDie,2,'\x01');
       Model_SetAnimationSlots(iVar1,0x91,0x92,0x93,0x94,0x95);
-      OpenJPG(Img_MonsterBv01_2,0x56b,0x2601,0x2901,0,'\x01');
-      OpenJPG(Img_MonsterBv02_2,0x56c,0x2601,0x2901,0,'\x01');
+      OpenPNG(Img_MonsterBv01_2,0x56b,0x2601,0x2901,0,'\x01');
+      OpenPNG(Img_MonsterBv02_2,0x56c,0x2601,0x2901,0,'\x01');
       *(undefined4 *)(ModelsBase + BMD_STRIDE * 312 + 0x54 + BMD_FIELD_SHIFT) = 0x14;
       return;
     case 0x2b:
@@ -1991,8 +1991,8 @@ LAB_005099d1:
       Model_SetAnimationSlots(iVar1,0xab,0xffff,0xac,0xac,0xad);
       return;
     case 0x34:
-      OpenTGA(Img_MonsterIui02,0x1ed,0x2600,0x2900,0,'\x01');
-      OpenTGA(Img_MonsterIui03,0x1ef,0x2600,0x2900,0,'\x01');
+      OpenPNG(Img_MonsterIui02,0x1ed,0x2600,0x2900,0,'\x01');
+      OpenPNG(Img_MonsterIui03,0x1ef,0x2600,0x2900,0,'\x01');
       *(undefined4 *)((intptr_t)AsModel(iVar2)->Actions + ModelActionByte(100)) = 0x3e6147ae;
       LoadWaveFile(0x15e,Wav_MegaCrust1,2,'\x01');
       LoadWaveFile(0x15f,Wav_MegaCrustAttack1,2,'\x01');

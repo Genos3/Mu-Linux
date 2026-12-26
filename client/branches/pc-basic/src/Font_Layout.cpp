@@ -13,7 +13,7 @@ void __cdecl Font_CreateTextDib(int dc)
     //     biHeight =    -(long long)*(float *)(a2 + 36);
     // OpenFont (0x50F690) la llama con a2 = tabla de bitmaps; +32/+36 son
     // Bitmaps[0].Width/Height (floats), que en nuestro build son BitmapsWidth /
-    // BitmapsHeight. Los puebla el OpenTGA de "Interface/FontInput.tga" que corre
+    // BitmapsHeight. Los puebla el OpenPNG de "Interface/FontInput.tga" que corre
     // justo antes en OpenFont.
     const LONG fontW = (LONG)(*(float *)&BitmapsWidth);   // Bitmaps[0].Width
     const LONG fontH = (LONG)(*(float *)&BitmapsHeight);   // Bitmaps[0].Height

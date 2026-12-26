@@ -214,7 +214,7 @@ void EndShadowScene() {
     GfxDevice::ShadowScene(false, nullptr, 0.0f);
 }
 namespace { bool hdTextures = false; }
-// Valores numéricos de OpenGL que trae el binario (p. ej. OpenJPG(..., 0x2601, 0x2901)).
+// Valores numéricos de OpenGL que trae el binario (p. ej. OpenPNG(..., 0x2601, 0x2901)).
 TexValue TexValueFromLegacy(int value) {
     switch (value) {
     case 0x2601: return TexValue::Linear;               // GL_LINEAR

@@ -1491,7 +1491,7 @@ void __cdecl EnableAlphaTest(bool enable) {
 void __cdecl AccessModelWithTextures(int id, char* path, char* name, int param) {
     AccessModel(id, path, name, param);
     // Path para OpenTexture: typically "Npc\" sin "Data\" prefijo (los
-    // path-strippers en OpenTGA/740 ya lo manejan si viene completo).
+    // path-strippers en OpenPNG/740 ya lo manejan si viene completo).
     if (path) {
         OpenTexture(id, path, 0x2600, '\x01');
     }

@@ -27,6 +27,7 @@ public:
             char cwd[MAX_PATH] = {};
             GetCurrentDirectoryA(sizeof(cwd), cwd);
             fprintf(stderr, "FSFAIL: fopen cwd=%s path=%s\n", cwd, path);
+            fflush(stderr);
         }
         return f;
     }

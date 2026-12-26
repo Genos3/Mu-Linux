@@ -653,10 +653,8 @@ void  __cdecl CServerSelWin_UpdateWhileActive(void); // IDA: CServerSelWin::Upda
 void  __cdecl CharSelect_UpdateInput(void);                                  // CharSelect_UpdateInput
 bool  __cdecl MoveMainCamera(void);   // MoveMainCamera (per-frame camera follow + Hero offset)
 void  __cdecl SaveImage(int, int, int, int);   // IDA: SaveImage (0x00529130)
-int   __cdecl OpenJPG(const char *path, int id,               // Texture_Load (OZJ/JPEG)
-                            int w, int h, int flags, char mipmap);
-int   __cdecl OpenTGA(const char *path, int id,               // Texture_LoadTGA (TGA/OZT)
-                            int w, int h, int flags, char mipmap);
+int   __cdecl OpenPNG(const char *path, int id,               // PNG-only texture upload
+                            int filter, int wrap, int flags, char mipmap);
 void  __cdecl UnloadImage(int id); // IDA: UnloadImage (0x0052A050)
 int   __cdecl CSimpleModulus_Encode(BYTE* dst, BYTE* src, int len); // IDA: FUN_0053CC30 (0x0053CC30)
 int   __cdecl CSimpleModulus_Decode(BYTE* dst, BYTE* src, int len, int unused); // IDA: FUN_0053CCA0 (0x0053CCA0)

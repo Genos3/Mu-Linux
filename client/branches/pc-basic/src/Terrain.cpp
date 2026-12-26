@@ -626,7 +626,7 @@ void __cdecl Terrain_SetupCulling(void) {
 // Output: 3 floats per pixel (R, G, B), rows stored bottom-up (flipped).
 void __cdecl OpenJpegBuffer(char *path, float* dst)
 {
-    // --- Path construction (same logic as OpenJPG) ---
+    // --- Path construction (same logic as OpenPNG) ---
     char full_path[256];
     if (g_tex_ext_mode == '\0') {
         strcpy(full_path, (const char*)Data2PathPrefix);
@@ -642,7 +642,7 @@ void __cdecl OpenJpegBuffer(char *path, float* dst)
         basename[dotPos + 1] = '\0';
         strcpy(full_path, (const char*)DataPathPrefix);
         strcat(full_path, basename);
-        strcat(full_path, (const char*)TextureExtJpgStr);
+        strcat(full_path, "png");
     }
 
     // --- Open file ---
@@ -1556,7 +1556,7 @@ void __cdecl OpenWorldModels(void) {
         if (!testScene) return;
     }
 
-    OpenJPG("Object8/drop01.jpg", 0x4d9, 0x2600, 0x2900, 0, '\x01');
+    OpenPNG("Object8/drop01.jpg", 0x4d9, 0x2600, 0x2900, 0, '\x01');
 
     if (g_tex_ext_mode == '\0') {
         switch (gMapManager.GetCurrentMap()) {
@@ -1602,11 +1602,11 @@ void __cdecl OpenWorldModels(void) {
             OpenModel((int)0xb3, "Data2/Object9/", "SandPillar.smd");
             break;
         case 10:
-            OpenJPG("Effect/clouds.jpg",      0x4f4, 0x2601, 0x2900, 0, '\x01');
+            OpenPNG("Effect/clouds.jpg",      0x4f4, 0x2601, 0x2900, 0, '\x01');
             OpenModel((int)0xb6, "Data2/Object11/", "cloud.smd");
             AccessModel(0xb6, "Data/Object11/", "cloud", -1);
             OpenTexture(0xb6, "Object11/", 0x2600, '\x01');
-            OpenJPG("Effect/cloudLight.jpg",  0x4f5, 0x2601, 0x2900, 0, '\x01');
+            OpenPNG("Effect/cloudLight.jpg",  0x4f5, 0x2601, 0x2900, 0, '\x01');
             break;
         case 0xb: case 0xc: case 0xd: case 0xe: case 0xf: case 0x10:
             OpenModel((int)0xb8, "Data2/Object12/", "Angel.smd");
@@ -1615,7 +1615,7 @@ void __cdecl OpenWorldModels(void) {
             OpenModel((int)0x104, "Data2/Object12/", "gate_left.smd");
             OpenModel((int)0x105, "Data2/Object12/", "gate_right.smd");
             OpenModel((int)0xb9, "Data2/Object12/", "shine.smd");
-            OpenJPG("Effect/clouds.jpg", 0x4f4, 0x2601, 0x2900, 0, '\x01');
+            OpenPNG("Effect/clouds.jpg", 0x4f4, 0x2601, 0x2900, 0, '\x01');
             LoadWaveFile(0x6e, "Data/Sound/iBloodCastle.wav", 1, '\0');
             g_tex_ext_mode = '\x01';
             break;
@@ -1673,7 +1673,7 @@ void __cdecl OpenWorldModels(void) {
             for (int v4 = 0; v4 < 32; v4++) {
                 const char* fmtFull = (v4 >= 10) ? "Object8/wt%d.jpg" : "Object8/wt0%d.jpg";
                 Platform::TextFormatTruncated(Buffer, sizeof(Buffer), Platform::TruncateText, fmtFull, v4);
-                OpenJPG(Buffer, v4 + 65, 0x2601, 0x2901, 0, '\0');
+                OpenPNG(Buffer, v4 + 65, 0x2601, 0x2901, 0, '\0');
 
                 const char* fmtLeaf = (v4 >= 10) ? "wt%d.jpg" : "wt0%d.jpg";
                 Platform::TextFormatTruncated(Buffer, sizeof(Buffer), Platform::TruncateText, fmtLeaf, v4);
@@ -1682,27 +1682,27 @@ void __cdecl OpenWorldModels(void) {
         }
         break;
     case 8:
-        OpenJPG("Object9/sand01.jpg",    0x494, 0x2601, 0x2901, 0, '\x01');
-        OpenJPG("Object9/sand02.jpg",    0x495, 0x2601, 0x2901, 0, '\x01');
-        OpenJPG("Object9/Impack03.jpg",  0x597, 0x2601, 0x2900, 0, '\x01');
+        OpenPNG("Object9/sand01.jpg",    0x494, 0x2601, 0x2901, 0, '\x01');
+        OpenPNG("Object9/sand02.jpg",    0x495, 0x2601, 0x2901, 0, '\x01');
+        OpenPNG("Object9/Impack03.jpg",  0x597, 0x2601, 0x2900, 0, '\x01');
         AccessModel(0xb3, "Data/Object9/", "SandPillar", 2);
         OpenTexture(0xb3, "Object9/", 0x2600, '\x01');
         break;
     case 10:
         // IDA 0050C4D0 L209-214 (segundo switch, el que corre siempre):
-        //     OpenJPG("Effect\clouds.jpg",     0x4F4u, ...);
+        //     OpenPNG("Effect\clouds.jpg",     0x4F4u, ...);
         //     AccessModelWithTextures(182, "Data\Object11", "cloud", -1);
         //     OpenTexture(182, "Object11\\", 9728, 1);
-        //     OpenJPG("Effect\cloudLight.jpg", 0x4F5u, ...);
+        //     OpenPNG("Effect\cloudLight.jpg", 0x4F5u, ...);
         //
         // Al port le faltaban las DOS texturas: solo las cargaba el PRIMER
         // switch, gateado por `g_tex_ext_mode == 0`, que ya no corre cuando se
         // llega a Icarus. La textura 1268 quedaba sin handle GL y las ~6800
         // nubes por frame se dibujaban invisibles.
-        OpenJPG("Effect/clouds.jpg",     0x4f4, 0x2601, 0x2900, 0, '\x01');
+        OpenPNG("Effect/clouds.jpg",     0x4f4, 0x2601, 0x2900, 0, '\x01');
         AccessModel(0xb6, "Data/Object11/", "cloud", -1);
         OpenTexture(0xb6, "Object11/", 0x2600, '\x01');
-        OpenJPG("Effect/cloudLight.jpg", 0x4f5, 0x2601, 0x2900, 0, '\x01');
+        OpenPNG("Effect/cloudLight.jpg", 0x4f5, 0x2601, 0x2900, 0, '\x01');
         break;
     case 0xb: case 0xc: case 0xd: case 0xe: case 0xf: case 0x10:
         // Blood Castle.  Port 1:1 de IDA 0x50C4D0 L228-242:
@@ -1729,7 +1729,7 @@ void __cdecl OpenWorldModels(void) {
         // Van en este switch, fuera del `if (!unk_55A7C4)` interno, como en IDA
         // (0x50C4D0 L243-245): se ejecutan en cada entrada al mapa. El LoadWaveFile hace
         // falta para el `PlayBuffer(110, 0, 1)` del estado 0 del 0x9B (música del evento).
-        OpenJPG("Effect/clouds.jpg", 0x4f4, 0x2601, 0x2900, 0, 1);
+        OpenPNG("Effect/clouds.jpg", 0x4f4, 0x2601, 0x2900, 0, 1);
         LoadWaveFile(0x6e, "Data/Sound/iBloodCastle.wav", 1, 0);
         break;
     }

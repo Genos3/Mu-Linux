@@ -88,7 +88,7 @@ void TexImage2D(int components, int width, int height, Format format, const void
 void TexSubImage2D(int x, int y, int width, int height, Format format, const void* pixels);
 void TexParameter(TexParam parameter, TexValue value);
 // Los cargadores del 0.97k reciben filtro y wrap con los valores numéricos
-// del binario (p. ej. OpenJPG(..., 0x2601, 0x2901)); esto los traduce.
+// del binario (p. ej. OpenPNG(..., 0x2601, 0x2901)); esto los traduce.
 TexValue TexValueFromLegacy(int value);
 void TexBorderColor(const float rgba[4]);
 void TexEnvMode(TexEnv mode);
