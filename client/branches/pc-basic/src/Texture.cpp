@@ -453,7 +453,7 @@ int __cdecl OpenPNG(const char* path, int id, int filter, int wrap, int bFullPat
     if (bl + stemLen + 5 >= sizeof(full_path)) return 0;
     memcpy(full_path, base, bl);
     memcpy(full_path + bl, nameForPath, stemLen);
-    memcpy(full_path + bl + stemLen, ".png", 5);
+    memcpy(full_path + bl + stemLen, alphaSrc ? "_a.png" : ".png", alphaSrc ? 7 : 5);
 
     FILE* f = Platform::GetFileSystem().Open(full_path, "rb");
     if (!f) return 0;

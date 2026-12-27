@@ -75,8 +75,8 @@ int main(int argc, char** argv) {
         snprintf(out, sizeof(out), "%s/%s", dstRoot, rel);
         if (isOzj || isOzt) {
             char* dot = strrchr(out, '.');
-            if (dot) strcpy(dot, ".png");
-            else strcat(out, ".png");
+            if (dot) *dot = '\0';
+            strcat(out, isOzt ? "_a.png" : ".png");
         }
         for (char* p = out; *p; ++p) if (*p == '\\') *p = '/';
         ensure_dir(out);
@@ -130,11 +130,6 @@ int main(int argc, char** argv) {
         }
         fclose(in);
 
-        // When both .OZJ and .OZT exist for one texture, keep the OZJ (higher detail).
-        struct stat existing;
-        if (isOzt && stat(out, &existing) == 0) {
-            free(bytes); skipped++; continue;
-        }
 
         int w = 0, h = 0, srcChannels = 0;
         const int comp = isOzt ? 4 : 3;
