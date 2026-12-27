@@ -54,8 +54,6 @@ void Begin(Primitive primitive){
 void Begin(unsigned mode) {
     if (!Ready()) return;
     stream.mode=mode;stream.vertices.clear();
-    const auto& s=RenderState::Get();
-    memcpy(stream.color,s.color,sizeof(stream.color));memcpy(stream.uv,s.uv,sizeof(stream.uv));
     const bool direct=Independent(mode);
     if (direct && !pending.empty() && pendingMode!=mode) Flush();
     if (direct) pendingMode=mode;

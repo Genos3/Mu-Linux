@@ -1,5 +1,6 @@
 #pragma once
 #include "MuContainers.h"
+#include "RenderState.h"
 
 #include <cstddef>
 
@@ -41,16 +42,20 @@ void NativeColor(float r,float g,float b,float a);
 void NativeUV(float u,float v);
 void NativeVertex(float x,float y,float z);
 inline void Color4f(float r,float g,float b,float a) {
-    if (!stream.active) { NativeColor(r,g,b,a); return; }
     stream.color[0]=r;stream.color[1]=g;stream.color[2]=b;stream.color[3]=a;
+    float* current=RenderState::Mutable().color;
+    current[0]=r;current[1]=g;current[2]=b;current[3]=a;
+    if (!stream.active) { NativeColor(r,g,b,a); return; }
 }
 inline void Color3f(float r,float g,float b) { Color4f(r,g,b,1); }
 inline void Color3fv(const float* p) { Color3f(p[0],p[1],p[2]); }
 inline void Color4fv(const float* p) { Color4f(p[0],p[1],p[2],p[3]); }
 inline void Color4ub(unsigned char r,unsigned char g,unsigned char b,unsigned char a) { Color4f(r/255.f,g/255.f,b/255.f,a/255.f); }
 inline void TexCoord2f(float u,float v) {
-    if (!stream.active) { NativeUV(u,v); return; }
     stream.uv[0]=u;stream.uv[1]=v;stream.uv[2]=0;stream.uv[3]=1;
+    float* current=RenderState::Mutable().uv;
+    current[0]=u;current[1]=v;current[2]=0;current[3]=1;
+    if (!stream.active) { NativeUV(u,v); return; }
 }
 inline void Vertex3f(float x,float y,float z) {
     if (!stream.active) { NativeVertex(x,y,z); return; }
