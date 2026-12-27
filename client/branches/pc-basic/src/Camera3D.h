@@ -26,7 +26,7 @@ public:
     float GetViewFar() const;
 
 private:
-    bool  m_Enabled  = false;
+    bool  m_Enabled  = true;
     bool  m_Dragging = false;
     int   m_CursorX  = 0;
     int   m_CursorY  = 0;
