@@ -4240,7 +4240,24 @@ void __cdecl Scene_Intro(HDC param_1)
     // position (1350,21742) was an Atlans-era coordinate.
     float spawnX = TestSceneMode ? 12550.0f : 1350.0f;
     float spawnY = TestSceneMode ? 12550.0f : 21742.0f;
+    if (TestSceneMode) {
+        char cfgPath[512] = {};
+        Platform::GetFileSystem().WorkingDirectory(sizeof(cfgPath), cfgPath);
+        size_t plen = strlen(cfgPath);
+        if (plen && cfgPath[plen - 1] != '\\') { cfgPath[plen++] = '\\'; cfgPath[plen] = 0; }
+        Platform::TextConcatSecure(cfgPath, sizeof(cfgPath), "Config.ini");
+        char val[32] = {};
+        if (Platform::GetFileSystem().ReadIniString("Test", "TestPosX", "", val, sizeof(val), cfgPath) > 0)
+            spawnX = (float)atof(val) * 100.0f;
+        if (Platform::GetFileSystem().ReadIniString("Test", "TestPosY", "", val, sizeof(val), cfgPath) > 0)
+            spawnY = (float)atof(val) * 100.0f;
+    }
+    int spawnTileX = (int)(spawnX / 100.0f), spawnTileY = (int)(spawnY / 100.0f);
+    if (spawnTileX < 0) spawnTileX = 0; if (spawnTileX > 255) spawnTileX = 255;
+    if (spawnTileY < 0) spawnTileY = 0; if (spawnTileY > 255) spawnTileY = 255;
+    float spawnZ = BackTerrainHeight[spawnTileY * 256 + spawnTileX];
     local_8 = (undefined1 *)CreateHero(0, 0, 0, spawnX, spawnY, 0.0f);
+    AsCharacter(local_8)->Object.Position[2] = spawnZ;
     // Anti-tamper hash code below treats iStack_10 as an object base pointer
     // (see LAB_00513b4e). In the bypass it was left uninitialized (often 0),
     // causing a write to absolute address 0x3CC -> access violation.

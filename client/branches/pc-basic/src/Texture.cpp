@@ -430,7 +430,6 @@ int __cdecl OpenPNG(const char* path, int id, int filter, int wrap, int bFullPat
 {
     (void)bFullPath; (void)bCheck;
     char full_path[256];
-    // Strip "Data\" / "Data/" if the asset path already includes it.
     const char* nameForPath = path ? path : "";
     if (nameForPath[0] == 'D' || nameForPath[0] == 'd') {
         if (nameForPath[1] == 'a' || nameForPath[1] == 'A') {
@@ -442,10 +441,13 @@ int __cdecl OpenPNG(const char* path, int id, int filter, int wrap, int bFullPat
             }
         }
     }
-    // Swap extension to .png (all assets were converted from OZJ/OZT).
-    const size_t baseLen = strlen(nameForPath);
+    // The original engine uses Bitmaps[].Components (3 for OZJ/JPG, 4 for
+    // OZT/TGA) to select blending and alpha-test paths. Keep that distinction
+    // while reading the converted .png file.
     const char* dot = strchr(nameForPath, '.');
-    const size_t stemLen = dot ? (size_t)(dot - nameForPath) : baseLen;
+    const bool alphaSrc = dot && (_stricmp(dot, ".OZT") == 0 || _stricmp(dot, ".tga") == 0);
+    const int comp = alphaSrc ? 4 : 3;
+    const size_t stemLen = dot ? (size_t)(dot - nameForPath) : strlen(nameForPath);
     const char* base = (const char*)DataPathPrefix;   // "Data\"
     const size_t bl = strlen(base);
     if (bl + stemLen + 5 >= sizeof(full_path)) return 0;
@@ -456,7 +458,7 @@ int __cdecl OpenPNG(const char* path, int id, int filter, int wrap, int bFullPat
     FILE* f = Platform::GetFileSystem().Open(full_path, "rb");
     if (!f) return 0;
     ImageCodec::Image image;
-    const bool decoded = ImageCodec::DecodePng(f, 4, tex_max_size(), image);
+    const bool decoded = ImageCodec::DecodePng(f, comp, tex_max_size(), image);
     fclose(f);
     if (!decoded) return 0;
 
@@ -468,21 +470,21 @@ int __cdecl OpenPNG(const char* path, int id, int filter, int wrap, int bFullPat
     ResourceTables::EnsureTextures(size_t(id) + 1);
     UnloadImage(id);
     BITMAP_t* slot = &Bitmaps[id];
-    slot->Components = 4;
+    slot->Components = (char)comp;
     slot->Width = (float)pw;
     slot->Height = (float)ph;
 
-    BYTE* pixels = (BYTE*)operator_new((size_t)pw * ph * 4);
-    memset(pixels, 0, (size_t)pw * ph * 4);
+    BYTE* pixels = (BYTE*)operator_new((size_t)pw * ph * comp);
+    memset(pixels, 0, (size_t)pw * ph * comp);
     slot->Buffer = pixels;
-    *(int*)&m_dwUsedTextureMemory += 4 * pw * ph;
+    *(int*)&m_dwUsedTextureMemory += comp * pw * ph;
     for (int y = 0; y < img_h; ++y)
-        memcpy(pixels + y * pw * 4, image.pixels + y * img_w * 4, (size_t)img_w * 4);
+        memcpy(pixels + y * pw * comp, image.pixels + y * img_w * comp, (size_t)img_w * comp);
     slot->Ref++;
 
     slot->TextureNumber = Gfx::CreateTexture();
     Gfx::BindTexture(slot->TextureNumber);
-    Gfx::TexImage2D(4, pw, ph, Gfx::Format::RGBA, pixels);
+    Gfx::TexImage2D(comp, pw, ph, comp == 4 ? Gfx::Format::RGBA : Gfx::Format::RGB, pixels);
     Gfx::TexEnvMode(Gfx::TexEnv::Modulate);
     Gfx::TexParameter(Gfx::TexParam::MinFilter, Gfx::TexValueFromLegacy(filter));
     Gfx::TexParameter(Gfx::TexParam::MagFilter, Gfx::TexValueFromLegacy(filter));
