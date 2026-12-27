@@ -2427,10 +2427,8 @@ void __cdecl CUIRenderText_RenderText(HDC /*hdc_unused*/, int x, int y, const ch
     }
 
     void* hRC = gWindow.RenderIdentity();
-    if (!hRC) return;
 
     HDC hFontDC = gFont.GetTextDC();
-    if (hFontDC == NULL) return;
 
     // ── FUENTE ACTIVA ───────────────────────────────────────────────────────
     // La fuente sale del DC: los callers seleccionan fuentes DISTINTAS en este
