@@ -28,8 +28,10 @@ void Equipment_WingSprite(unsigned short type, float *position, float scale,
 void Equipment_AddMesh(int model, const void *object, const float *light,
     float alpha, unsigned int level, unsigned char option, unsigned int flags,
     char translate, intptr_t part, int linked, const float *offset) {
-    (void)translate; (void)part; (void)linked; (void)offset;
+    (void)part; (void)linked; (void)offset;
     void *mdl = (void *)(ModelsBase + model * BMD_STRIDE);
     EquipmentModelContext saved(mdl);
+    float zero[3] = {}, bounds[15];
+    Skeleton_Transform(mdl, reinterpret_cast<float*>(g_BoneScratch), zero, zero, bounds, translate);
     RenderPartObjectEffect((intptr_t)object, model, (float *)light, alpha, level, option, 0, flags);
 }

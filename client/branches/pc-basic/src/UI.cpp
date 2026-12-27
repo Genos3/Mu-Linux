@@ -2671,7 +2671,8 @@ void __cdecl CUIRenderText_RenderText(HDC /*hdc_unused*/, int x, int y, const ch
                 memcpy(src, drawText + startChar, seg); src[seg] = 0;
                 char legacy[1024];
                 TextEngine::ToWindows1252(src, legacy, sizeof(legacy));
-                GlyphAtlas::Draw(s_fontAtlas, runX, (float)rasterY, legacy, (int)strlen(legacy), vw, vh);
+                GlyphAtlas::Draw(s_fontAtlas, runX, (float)rasterY, legacy, (int)strlen(legacy),
+                    -gWindow.GetUiOffsetX(), (int)gWindow.GetRealWidth() - (int)gWindow.GetUiOffsetX(), (int)vh);
                 free(src);
             }
 #endif

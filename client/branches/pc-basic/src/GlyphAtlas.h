@@ -8,7 +8,7 @@ struct Bitmap {
     unsigned char coverage[4096];
 };
 bool Build(unsigned key, const Bitmap* glyphs, unsigned count);
-bool Draw(unsigned key, float x, float y, const char* text, int len, int vw, int vh);
+bool Draw(unsigned key, float x, float y, const char* text, int len, int left, int right, int vh);
 void Forget(unsigned key);
 void Release();
 }

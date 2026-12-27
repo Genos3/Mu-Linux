@@ -45,7 +45,7 @@ void Release() {
     }
 }
 
-bool Draw(unsigned key, float x, float y, const char* text, int len, int vw, int vh) {
+bool Draw(unsigned key, float x, float y, const char* text, int len, int left, int right, int vh) {
     const Atlas* atlas = Find(key);
     if (!atlas || !text || len <= 0) return false;
     float penX = x;
@@ -70,8 +70,8 @@ bool Draw(unsigned key, float x, float y, const char* text, int len, int vw, int
                     while (col < g.width && bits[col]) ++col;
                     const float px0 = gx + (float)start;
                     const float px1 = gx + (float)col;
-                    if (vw > 0 && px1 < 0.0f) continue;
-                    if (vw > 0 && px0 >= (float)vw) continue;
+                    if (px1 < (float)left) continue;
+                    if (px0 >= (float)right) continue;
                     BufferedDraw::Vertex2f(px0, py);
                     BufferedDraw::Vertex2f(px1, py);
                     BufferedDraw::Vertex2f(px1, py + 1.0f);
