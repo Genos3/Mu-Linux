@@ -16,6 +16,8 @@ struct SpriteCmd {
 struct MeshCmd {
     int model;
     char object[OBJECT_STRIDE];
+    char context[sizeof(BMD)];
+    char bones[sizeof(g_BoneScratch)];
     float light[3];
     float alpha;
     unsigned int level, flags;
@@ -124,6 +126,8 @@ void Equipment_AddMesh(int model, const void *object, const float *light,
     m.model = model; m.alpha = alpha; m.level = level;
     m.option = option; m.flags = flags; m.translate = translate; m.stage = s_stage;
     memcpy(m.object, object, sizeof(m.object));
+    memcpy(m.context, (void*)(ModelsBase + model * BMD_STRIDE), sizeof(m.context));
+    memcpy(m.bones, g_BoneScratch, sizeof(m.bones));
     memcpy(m.light, light, sizeof(m.light));
     Command c = { true, (int)s_recording->meshes.len, s_stage };
     s_recording->meshes.push_back(m);
@@ -157,6 +161,8 @@ void Equipment_Draw(const CHARACTER* entity, int stage) {
         if (mesh.alpha <= 0.01f) continue;
         void* model = (void*)(ModelsBase + mesh.model * BMD_STRIDE);
         EquipmentModelContext savedModel(model);
+        memcpy(model, mesh.context, sizeof(mesh.context));
+        memcpy(g_BoneScratch, mesh.bones, sizeof(mesh.bones));
         float zero[3] = {}, bounds[15];
         EntityLodScale = 1.0f;
         Skeleton_Transform(model, reinterpret_cast<float*>(g_BoneScratch), zero, zero, bounds, mesh.translate);
