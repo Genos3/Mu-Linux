@@ -44,10 +44,7 @@ extern void __cdecl operator_delete(void* ptr);
 // SetMaxTextures / Model_SetSlotIndex(index): sets active model slot index.
 void __cdecl SetMaxTextures(int param_1) {
     TextureBegin = 0;
-    // Never rewind the texture allocator: map-load calls with a low watermark
-    // would overwrite already-loaded item/character texture slots while their
-    // BMD IndexTexture still points there (items rendering as map objects).
-    if (param_1 > (int)TextureCurrent) TextureCurrent = param_1;
+    TextureCurrent = param_1;
 }
 // IDA: OpenModel (0x00505E90)
 // OpenModel(Type, Dir, ModelFileName, ...).
