@@ -222,6 +222,18 @@ void InitEntityParts()
 }
 
 static ItemExtraData s_Items[ITEM_MAX_EX];
+// memset a 0 dejaría Model/EntityModel en 0 (= ranura de modelo del mapa),
+// haciendo que los ítems sin modelo propio del catálogo se dibujen como
+// Tree01 en Lorencia o como pared en Dungeon. El valor ausente es -1.
+static void ResetItems()
+{
+    memset(s_Items, 0, sizeof(s_Items));
+    for (int i = 0; i < ITEM_MAX_EX; ++i) {
+        s_Items[i].Model = -1;
+        s_Items[i].EntityModel = -1;
+        s_Items[i].Slot = -1;
+    }
+}
 CatalogMonster s_Monsters[MAX_CATALOG_MONSTER] = {};
 struct FogEntry { bool Present; float Day[3]; float Night[3]; float Start, End; };
 FogEntry s_Fog[MAX_CATALOG_MAP] = {};
@@ -803,7 +815,7 @@ void CContentCatalog::Clear()
         memcpy(attr, s_VanillaAttributes, s_VanillaAttributesSize);
         memset(attr + ITEM_MAX_VANILLA, 0, (ITEM_MAX_EX - ITEM_MAX_VANILLA) * sizeof(ITEM_ATTRIBUTE));
     }
-    memset(s_Items, 0, sizeof(s_Items));
+    ResetItems();
     memset(s_Monsters, 0, sizeof(s_Monsters));
     memset(s_Fog, 0, sizeof(s_Fog));
     s_PendingItems = PendingSection();
@@ -853,7 +865,7 @@ void CContentCatalog::Publish()
         s_VanillaAttributes = (BYTE*)malloc(s_VanillaAttributesSize);
         if (s_VanillaAttributes) memcpy(s_VanillaAttributes, attr, s_VanillaAttributesSize);
     }
-    memset(s_Items, 0, sizeof(s_Items));
+    ResetItems();
     InitDynamicModelArrays();
     for (int i = 0; i < kMaxDynamicModelSlots; ++i) {
         s_DynamicModelItem[i] = -1; s_TwoSidedMeshes[i] = 0;
