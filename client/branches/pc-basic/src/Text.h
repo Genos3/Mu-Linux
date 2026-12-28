@@ -191,13 +191,21 @@ inline int TextVFormat(char* destination, const char* format, va_list input)
         if (*format == '0') { zero = true; ++format; }
         int width = 0;
         while (*format >= '0' && *format <= '9') {
-            width = MU_MIN(1000000, width * 10 + (*format++ - '0'));
+            // MU_MIN evalúa su argumento dos veces: con *format++ dentro
+            // consumía dos caracteres por dígito (p.ej. "%03d" se parseaba
+            // mal y el Zen se mostraba como "450,,").
+            const int digit = *format++ - '0';
+            width = width * 10 + digit;
+            if (width > 1000000) width = 1000000;
         }
         int precision = -1;
         if (*format == '.') {
             ++format; precision = 0;
-            while (*format >= '0' && *format <= '9')
-                precision = MU_MIN(1000000, precision * 10 + (*format++ - '0'));
+            while (*format >= '0' && *format <= '9') {
+                const int digit = *format++ - '0';
+                precision = precision * 10 + digit;
+                if (precision > 1000000) precision = 1000000;
+            }
         }
         bool wideInteger = false;
         if (format[0] == 'I' && format[1] == '6' && format[2] == '4') {

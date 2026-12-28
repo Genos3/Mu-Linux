@@ -2679,6 +2679,10 @@ void __cdecl CUIRenderText_RenderText(HDC /*hdc_unused*/, int x, int y, const ch
         }
     }
     if(scopedText)Materials::EndText();else Gfx::PopAttrib();
+    // PopAttrib restaura RenderState, pero no BufferedDraw::stream.color: el
+    // último color del texto (p.ej. el amarillo del Zen) quedaba en el stream
+    // y teñía el siguiente quad 2D (botones de cerrar/reparar del inventario).
+    BufferedDraw::Color4fv(curColor);
 }
 
 // UI_LegacyGameHelpers.cpp
