@@ -1547,7 +1547,7 @@ void __cdecl OpenWorldModels(void) {
         // Use Lorencia (map 0) to match the DC test scene at grid 125,125.
         const bool testScene = TestSceneMode != 0;
         if (!testScene) g_tex_ext_mode = '\0';
-        gMapManager.SetCurrentMap(testScene ? 0 : 7);
+        gMapManager.SetCurrentMap(testScene ? (TestMapMode >= 0 ? TestMapMode : 0) : 7);
         // Legacy Atlans bypass: world-specific .smd props are not shipped and
         // the Actions[] fixups would write through null pointers, so skip.
         // The test viewer uses Lorencia (map 0), whose Object1 models load

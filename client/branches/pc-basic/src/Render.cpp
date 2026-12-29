@@ -743,7 +743,7 @@ void Render_Scene3D(void)
             // the intro/login walk camera. Use the hero's actual world Z
             // (camPos[2]); hardcoding 850 puts the eye too low on raised
             // terrain so the view sits below the character.
-            float camAngles[3] = { 0.0f, 0.0f, -45.0f };  // yaw from char-select
+            float camAngles[3] = { 0.0f, 0.0f, TestYawMode };
             float rot[3][4];
             AngleMatrix(camAngles, rot);
             float eyeOffset[3];
@@ -754,7 +754,7 @@ void Render_Scene3D(void)
             CameraPosition[2] = camPos[2] + 1000.0f - 150.0f;  // distance - height
             CameraAngle[0] = -48.5f;   // EarthQuake - gCamera3D.GetPitch()
             CameraAngle[1] = 0.0f;
-            CameraAngle[2] = -45.0f;
+            CameraAngle[2] = TestYawMode;
             // The DC test scene sets these too; without them the viewer inherits
             // stale FOV/far from the last gameplay frame.
             CameraFOV = 35.0f;

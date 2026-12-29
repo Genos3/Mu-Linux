@@ -907,6 +907,8 @@ DWORD    WeatherModeState  = 0;
 // and loads Lorencia directly (PC comparison mode).
 char     InGameModeFlag  = 0;
 char     TestSceneMode   = 0;
+int      TestMapMode     = -1;
+float    TestYawMode     = -45.0f;
 // ── MouseRayEndPoint — mouse-ray endpoint world pos (3 floats) ───────────────────
 // En el binario original Camera_MouseRay (Camera_BuildMouseRay) escribe out_ray[0..2]
 // arrancando en 0x083a4110. Si se declara como UN único DWORD el linker no
