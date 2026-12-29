@@ -907,7 +907,7 @@ DWORD    WeatherModeState  = 0;
 // and loads Lorencia directly (PC comparison mode).
 char     InGameModeFlag  = 0;
 char     TestSceneMode   = 0;
-int      TestMapMode     = -1;
+int      TestMapMode     = 4;      // Lost Tower por defecto en el visor de prueba
 float    TestYawMode     = -45.0f;
 // ── MouseRayEndPoint — mouse-ray endpoint world pos (3 floats) ───────────────────
 // En el binario original Camera_MouseRay (Camera_BuildMouseRay) escribe out_ray[0..2]

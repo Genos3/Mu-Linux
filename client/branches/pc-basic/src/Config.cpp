@@ -145,9 +145,9 @@ int Config_Load(void)
         char value[16] = {};
         Platform::GetFileSystem().ReadIniString("Test", "TestScene", "0", value, sizeof(value), configPath);
         if (atoi(value) != 0) { InGameModeFlag = 1; TestSceneMode = 1; }
-        Platform::GetFileSystem().ReadIniString("Test", "TestMap", "-1", value, sizeof(value), configPath);
+        Platform::GetFileSystem().ReadIniString("Test", "TestMap", "4", value, sizeof(value), configPath);
         TestMapMode = atoi(value);
-        if (TestMapMode < 0 || TestMapMode > 16) TestMapMode = -1;
+        if (TestMapMode < 0 || TestMapMode > 16) TestMapMode = 4;
         Platform::GetFileSystem().ReadIniString("Test", "TestYaw", "-45", value, sizeof(value), configPath);
         TestYawMode = (float)atof(value);
     }
