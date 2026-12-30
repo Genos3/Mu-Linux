@@ -1993,6 +1993,9 @@ void __cdecl MoveCharacterVisual(intptr_t entity_ptr)
             AsCharacter(entity_ptr)->SafeZone =
                 (unsigned char)((((unsigned char *)TerrainWallFlags)[attrIdx] & 1) == 1);
         }
+        if (TestSceneMode != 0) {
+            AsCharacter(entity_ptr)->SafeZone = 0;
+        }
     }
 
     // -- switch por tipo de entidad (IDA MoveCharacterVisual L764) --------

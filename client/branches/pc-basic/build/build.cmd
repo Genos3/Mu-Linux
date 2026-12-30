@@ -9,6 +9,13 @@ set "PATH=C:\games\msys64\mingw64\bin;C:\Windows\System32;C:\Windows"
 set DEPS=%~dp0..\..\..\build\msys2-mingw-x64\_deps
 set OUT=%~dp0msys2-mingw-x64
 
+if "%1"=="clean" (
+    cmake --build "%OUT%" --clean-first
+    if errorlevel 1 exit /b 1
+    cmake --build "%OUT%"
+    exit /b %errorlevel%
+)
+
 cmake -S . -B "%OUT%" -G Ninja ^
   -DCMAKE_C_COMPILER=C:/games/msys64/mingw64/bin/cc.exe ^
   -DCMAKE_CXX_COMPILER=C:/games/msys64/mingw64/bin/c++.exe ^

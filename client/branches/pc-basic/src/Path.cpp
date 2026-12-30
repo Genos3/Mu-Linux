@@ -302,6 +302,14 @@ static int PF_AStar(int sx, int sy, int tx, int ty, int iWall, bool bErrorCheck,
 unsigned int __cdecl Path_FindRoute(int sx, int sy, int tx, int ty,
                                    unsigned char* path, float radius)
 {
+    if (TestSceneMode != 0 && path) {
+        path[2] = 2;
+        path[3] = (unsigned char)sx;
+        path[3 + 1] = (unsigned char)tx;
+        path[0x12] = (unsigned char)sy;
+        path[0x12 + 1] = (unsigned char)ty;
+        return 1;
+    }
     int filterMode = 2;
     // _this es el contexto del pathfinder (PathFindContext), como en el wrapper que
     // documenta Net_Process.cpp:
