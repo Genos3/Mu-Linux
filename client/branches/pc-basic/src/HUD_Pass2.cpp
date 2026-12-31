@@ -20,7 +20,6 @@
 // =============================================================================
 
 #include "stdafx.h"
-#include "EmojiPicker.h"
 extern "C" const char* Guild_GetMarkName(int row);
 int GuildMark_FindRecordByName(const char* name);
 #include "Gfx.h"
@@ -241,16 +240,15 @@ void Render_ChatBox_(void)
     Gfx::Color3f(1.0f, 1.0f, 1.0f);
     gFont.SelectFont(gFont.GetTextDC(), gFont.GetFont(FONT_NORMAL) ? gFont.GetFont(FONT_NORMAL) : gFont.GetFont(FONT_BOLD));
 
-    if (!(InputEnable || ImeModeFlag)) { EmojiPicker::OnChatClosed(); return; }
+    if (!(InputEnable || ImeModeFlag)) return;
 
     GL_ResetState();   // DisableAlphaBlend
     GL_DrawTexture(248, 186.0f, 415.0f, 134.0f, 29.0f, 0.0f, 0.0f, 0.51953125f, 0.90625f, 1, 1);
     GL_DrawTexture(249, 320.0f, 415.0f, 134.0f, 29.0f, 0.0f, 0.0f, 0.51953125f, 0.90625f, 1, 1);
     EnableAlphaTest(true);
 
-    // DESVIACION (Fase 4): 16 px menos, que ocupa el botón de emojis.
-    InputTextWidth = 164 * (int)gWindow.GetWidth() / 0x280;
-    if ((int)(164 * gWindow.GetWidth() / 0x280) > 256) InputTextWidth = 256;
+    InputTextWidth = 180 * (int)gWindow.GetWidth() / 0x280;
+    if ((int)(180 * gWindow.GetWidth() / 0x280) > 256) InputTextWidth = 256;
     RenderInputText(191, 422, 0);
 
     InputTextWidth = 50 * (int)gWindow.GetWidth() / 0x280;
@@ -281,8 +279,6 @@ void Render_ChatBox_(void)
     if (WhisperMuteFlag != 0) {
         GL_DrawTexture(239, 432.0f, 420.0f, 15.0f, 16.0f, 0.0f, 0.0f, 0.9375f, 1.0f, 1, 1);
     }
-    // DESVIACION (Fase 4): selector de emojis junto al campo de texto.
-    EmojiPicker::Render();
 }
 
 void Render_ChatBox(void) { Render_ChatBox_(); }

@@ -134,7 +134,6 @@ set(MU_SOURCES
     src/Legacy_Runtime.cpp
     src/EntityName.cpp
     
-    src/EmojiPicker.cpp
     src/EmoteMenu.cpp
     src/Quest_Legacy.cpp
     

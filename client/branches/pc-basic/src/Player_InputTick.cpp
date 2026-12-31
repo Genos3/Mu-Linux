@@ -1,6 +1,5 @@
 #include <cstdint>
 #include "stdafx.h"
-#include "EmojiPicker.h"
 #include "EmoteMenu.h"
 #include "EntityName.h"
 #include "ISocket.h"
@@ -100,8 +99,6 @@ static void MouseOnWindow_Update(void)
         return;
     }
 
-    // Selector de emojis del chat (su grilla se abre sobre el mundo).
-    if (EmojiPicker::Contains(mx, my)) { g_MouseOnWindow = 1; return; }
     if (EmoteMenu::Contains(mx, my)) { g_MouseOnWindow = 1; return; }
 
     // Bottom HUD (y >= 432) — per IDA Game_CharSelectTick:298.

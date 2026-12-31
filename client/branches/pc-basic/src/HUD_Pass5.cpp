@@ -271,6 +271,14 @@ void __cdecl Render_HudPass_4BD650_(void)
         // PlayBuffer(34, 0, 0) — soft skip; sound system not always wired.
     }
 
+    // Los rellenos del chat abierto (GL_DrawRect → GL_SetAlphaTest) apagan
+    // GL_TEXTURE_2D. Re-encenderlo antes de los orbes evita que salgan como
+    // cuadrados blancos sin alterar el estado de los botones del HUD.
+    if (Texture2DEnableCache == '\0') {
+        Texture2DEnableCache = '\x01';
+        Gfx::Enable(Gfx::Cap::Texture2D);
+    }
+
     // ── HP orb (left) ────────────────────────────────────────────────────────
     double v19 = hp_frac * 48.0;
     float va  = (float)(v19 * 0.015625);   // u offset into orb texture
