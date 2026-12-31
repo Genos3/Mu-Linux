@@ -1,0 +1,37 @@
+// Sin stdafx: glad debe preceder a cualquier header OpenGL del sistema.
+#define GLAD_GL_IMPLEMENTATION
+#include "glad.h"
+#include "GLFunctions.h"
+
+namespace Platform {
+namespace {
+bool ready=false;
+const char* error="OpenGL 4.3 core no inicializado";
+}
+void ResetGL43() { ready=false; }
+bool GL43Ready() { return ready; }
+const char* GL43Error() { return error; }
+bool LoadGL43(GLResolver resolver) {
+    ResetGL43();
+    error="No se pudo cargar OpenGL 4.3";
+    if (!resolver || !gladLoadGL(resolver) || !GLAD_GL_VERSION_4_3 || !glGetIntegerv) return false;
+    GLint profile=0,flags=0;
+    glGetIntegerv(GL_CONTEXT_PROFILE_MASK,&profile);
+    glGetIntegerv(GL_CONTEXT_FLAGS,&flags);
+    error="Se requiere un contexto OpenGL 4.3 core";
+    if (!(profile & GL_CONTEXT_CORE_PROFILE_BIT)) return false;
+    (void)flags;
+    // También validar las entradas que necesitarán buffers, VAO y shaders;
+    // una versión publicada no sustituye a un puntero disponible del driver.
+    error="El controlador no ofrece las funciones OpenGL requeridas";
+    if (!glGetError ||
+        !glGenBuffers || !glBindBuffer || !glBufferData || !glBufferSubData || !glDeleteBuffers ||
+        !glGenVertexArrays || !glBindVertexArray || !glDeleteVertexArrays ||
+        !glCreateShader || !glShaderSource || !glCompileShader || !glGetShaderiv || !glGetShaderInfoLog || !glDeleteShader ||
+        !glCreateProgram || !glAttachShader || !glLinkProgram || !glGetProgramiv || !glGetProgramInfoLog || !glUseProgram || !glDeleteProgram ||
+        !glGetUniformLocation || !glUniformMatrix4fv || !glUniform1i ||
+        !glEnableVertexAttribArray || !glVertexAttribPointer || !glDrawElements || !glDrawArrays) return false;
+    ready=true; error="";
+    return true;
+}
+}

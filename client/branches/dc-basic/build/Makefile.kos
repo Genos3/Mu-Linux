@@ -1,0 +1,78 @@
+# Mu-Linux 0.97 client - KallistiOS (Dreamcast) build.
+#
+# Usage (from this directory -- branches\dc\build):
+#   build-dc.cmd
+#   make -f Makefile.kos
+#   make -f Makefile.kos run
+#   make -f Makefile.kos dist
+#
+# Sources are compiled directly from ../src.
+# Objects and dependency files stay in the build directory.
+
+KOS_BASE ?= C:/games/DreamSDK/opt/toolchains/dc/kos
+KOS_PORTS ?= C:/games/DreamSDK/opt/toolchains/dc/kos-ports
+export KOS_BASE KOS_PORTS
+
+ifeq ($(OS),Windows_NT)
+PATH := $(KOS_BASE)/utils/build_wrappers;$(PATH)
+else
+PATH := $(KOS_BASE)/utils/build_wrappers:$(PATH)
+endif
+export PATH
+
+TARGET = mu.elf
+SRC_DIR := ../src
+
+# --- Sources ---------------------------------------------------------------
+SRC_DIRS := \
+    . Combat Config Core Debug Entity Game Input Item Local Math Model Monster \
+    Net Net/Protocol Net/Recv Party Path Physics Scene Sound Terrain Text Trade UI Util \
+    Platform Platform/Dreamcast Render Render/Backend Render/Backend/DC Render/Texture
+
+SRCS := $(foreach d,$(SRC_DIRS),$(wildcard $(SRC_DIR)/$(d)/*.cpp) $(wildcard $(SRC_DIR)/$(d)/*.c))
+SRCS += $(SRC_DIR)/GameGuard/GameGuard_Packet.cpp
+SRCS := $(filter-out $(SRC_DIR)/Text/TextShaper.cpp $(SRC_DIR)/Platform/GLFunctions.cpp,$(SRCS))
+SRCS := $(filter-out $(SRC_DIR)/Render/Backend/DC/DCRenderStubs.cpp,$(SRCS))
+
+OBJ_DIR := obj
+OBJS := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS)))
+
+# Pattern rules must come BEFORE KOS Makefile.rules.
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp
+	@mkdir -p "$(dir $@)" "$(dir $(KOS_DEPDIR)/$(patsubst $(OBJ_DIR)/%.o,%.md,$@))"
+	kos-c++ $(CXXFLAGS) $(CPPFLAGS) -c $< -o $@ -MD -MF $(KOS_DEPDIR)/$(patsubst $(OBJ_DIR)/%.o,%.md,$@)
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@mkdir -p "$(dir $@)" "$(dir $(KOS_DEPDIR)/$(patsubst $(OBJ_DIR)/%.o,%.md,$@))"
+	kos-cc $(CFLAGS) $(CPPFLAGS) -c $< -o $@ -MD -MF $(KOS_DEPDIR)/$(patsubst $(OBJ_DIR)/%.o,%.md,$@)
+
+# --- Flags -----------------------------------------------------------------
+CPPFLAGS += -I $(SRC_DIR) -I ../../../lib -DMU_SDL_FONTS -fno-strict-aliasing -D__DREAMCAST__
+CFLAGS   += -std=gnu17 -D__DREAMCAST__
+CXXFLAGS += -std=gnu++17 -pipe
+
+KOS_DEPDIR ?= .build
+$(shell mkdir -p "$(KOS_DEPDIR)")
+export KOS_DEPDIR
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	# Temporary workaround: retain OpenJpegBuffer (dead DC code) so --gc-sections
+	# keeps the surrounding section layout that avoids the scene-5 reset. Remove
+	# once the underlying layout-sensitive memory bug is found and fixed.
+	kos-c++ -o $@ $(OBJS) -Wl,--undefined=__Z14OpenJpegBufferPcPf
+
+run: $(TARGET)
+	$(KOS_LOADER) $(TARGET)
+
+dist: $(TARGET)
+	$(KOS_STRIP) -o mu-striped.elf $(TARGET)
+
+include $(KOS_BASE)/Makefile.rules
+
+clean:
+	rm -rf "$(OBJ_DIR)" $(TARGET) mu-striped.elf
+	rm -rf "$(KOS_DEPDIR)"
+
+.PHONY: all clean run dist

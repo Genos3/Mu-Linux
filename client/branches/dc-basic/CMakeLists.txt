@@ -1,0 +1,627 @@
+# CMakeLists.txt — build del cliente Mu Online 0.97k.
+#
+# Replica mu97k.vcxproj (Win32, toolset v143). Los flags se fijan a mano en vez
+# de usar los defaults de CMake para que la linea de comandos de cl/link sea la
+# misma que la del .vcxproj. .github/scripts/check_cmake_sources.py verifica en CI que la
+# lista de fuentes coincide con los ClCompile/ClInclude del .vcxproj.
+#
+# Uso:
+#   cmake -S . -B build -A Win32
+#   cmake --build build --config Release
+#
+# Salida: bin/Client/main.exe + bin/Client/main.map (igual que el .vcxproj).
+
+cmake_minimum_required(VERSION 3.25)
+
+# CMP0091: el runtime de MSVC se elige con MSVC_RUNTIME_LIBRARY.
+# CMP0141: el formato de debug info se elige con MSVC_DEBUG_INFORMATION_FORMAT.
+cmake_policy(SET CMP0091 NEW)
+cmake_policy(SET CMP0141 NEW)
+
+project(mu97k LANGUAGES C CXX)
+
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include(MuPlatform)
+if(MU_PLATFORM_ONLY)
+    if(NOT MU_PLATFORM_BACKEND STREQUAL "SDL3")
+        message(FATAL_ERROR "MU_PLATFORM_ONLY requiere SDL3")
+    endif()
+    include(MuSDLDependencies)
+    add_subdirectory(src/Platform/SDL3)
+    return()
+endif()
+include(MuCompilerOptions)
+if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
+    include(MuSDLDependencies)
+    add_subdirectory(src/Platform/SDL3)
+else()
+    set(MU_MINIAUDIO_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib/miniaudio")
+endif()
+
+
+# ── Fuentes ─────────────────────────────────────────────────────────────
+# Copiadas de los <ClCompile> del .vcxproj, en el mismo orden. NO usar glob:
+# la lista explícita es la que se compara contra el .vcxproj
+# (.github/scripts/check_cmake_sources.py).
+set(MU_SOURCES
+    src/stdafx.cpp
+    src/ClientEntry.cpp
+    src/GLFunctions.cpp
+    src/Text_Data.cpp
+
+    src/BufferedDraw.cpp
+    src/Skinning.cpp
+    src/MeshTopology.cpp
+    src/Gfx.cpp
+    src/GfxDevice.cpp
+    src/ResourceTables.cpp
+    src/MeshDraw.cpp
+    src/ShadowMap.cpp
+    src/ShadowLight.cpp
+    src/Materials.cpp
+    src/FragmentPipeline.cpp
+    src/RenderState.cpp
+    src/Render.cpp
+    src/WorldEffects.cpp
+    src/EquipmentVisuals.cpp
+    src/RenderInterpolationMath.cpp
+    src/SimulationPreparation.cpp
+    src/Game_MainLoop.cpp
+    src/HeroVitals.cpp
+    src/Player_InputTick.cpp
+    src/Config.cpp
+    src/ClientText.cpp
+    src/Window.cpp
+    src/Win32NativeBridge.cpp
+    src/Platform/SDL3/SDLWindow.cpp
+    src/Platform/SDL3/SDLInput.cpp
+    src/Platform/SDL3/SDLGLContext.cpp
+    src/Platform/SDL3/SDLTimer.cpp
+    src/Platform/SDL3/SDLFileSystem.cpp
+    src/Platform/SDL3/SDLNativeBridge.cpp
+    src/Platform/SDL3/SDLAudio.cpp
+    src/Platform/SDL3/SDLSocket.cpp
+
+    src/Win32Audio.cpp
+    src/Win32Timer.cpp
+    src/Win32Input.cpp
+    src/Win32Window.cpp
+    src/Win32FileSystem.cpp
+    src/Win32Socket.cpp
+    src/Win32GLContext.cpp
+    src/FontFrontend.cpp
+    src/GlyphAtlas.cpp
+    src/MapManager.cpp
+    src/ClientWndProc.cpp
+    src/Net.cpp
+    src/ServerCharacterStats.cpp
+    src/Info.cpp
+    src/HealthBar.cpp
+    src/Recv.cpp
+    src/UserSettings.cpp
+    src/MathLib.cpp
+    src/Particle.cpp
+    
+    src/BMD_Anim.cpp
+    src/BMD_DrawMesh.cpp
+    src/BMD_Collision.cpp
+    src/MoveEffect.cpp
+    src/MoveEffect_Helpers.cpp
+    src/MoveJoint.cpp
+    src/BMD_SetupRender.cpp
+    src/GL_State.cpp
+    
+    src/Effect.cpp
+    src/Joint_Create.cpp
+    src/Joint_Render.cpp
+    src/Sprite.cpp
+    src/Camera.cpp
+    src/Timer.cpp
+    src/FrameLimiter.cpp
+    src/GL_2D.cpp
+    
+    src/PacketFrame.cpp
+    src/Character_Motion.cpp
+    src/Chat.cpp
+    src/CharMenu_Build.cpp
+    src/HUD_Pass1.cpp
+    src/HUD_Pass2.cpp
+    src/HUD_Pass3.cpp
+    src/HUD_Pass4.cpp
+    src/HUD_Pass5.cpp
+    src/HUD_Pass6.cpp
+    src/Misc.cpp
+    src/Legacy_Runtime.cpp
+    src/EntityName.cpp
+    
+    src/EmoteMenu.cpp
+    src/Quest_Legacy.cpp
+    
+    src/UI.cpp
+    src/BMD_LegacyDraw.cpp
+    src/BMD_FilterData.cpp
+    src/Quest_UIState.cpp
+    src/Cloth_Simulation.cpp
+    src/BMD_LegacyEffects.cpp
+    src/Path.cpp
+    src/Runtime.cpp
+    src/Entity.cpp
+    src/String_ResourceLegacy.cpp
+    src/Font_LegacyFactory.cpp
+    src/SMD_Parser.cpp
+    src/CharacterEffects.cpp
+    src/CharacterCloth.cpp
+    src/ObjectPose.cpp
+    src/Skills_WarriorLegacy.cpp
+    src/GL_LegacyState.cpp
+    src/BMD_LegacyLoading.cpp
+    src/Scene.cpp
+    src/Protocol_Check.cpp
+    src/GameGuard.cpp
+    src/BMD_Load.cpp
+    src/globals.cpp
+    src/Model.cpp
+    src/Combat.cpp
+    src/Skills.cpp
+    src/Skills_WizardElf.cpp
+    src/Game_CharSelectTick.cpp
+    src/Game_EnterWorldTick.cpp
+    src/Game_SceneUpdate.cpp
+    src/Movement.cpp
+    src/CheckGate.cpp
+    src/Input.cpp
+    src/Item.cpp
+    src/RightClickMove.cpp
+    src/ContentCatalog.cpp
+    src/NPC_ModelLoad.cpp
+    src/Font_Layout.cpp
+    src/Monster.cpp
+    src/SecondPassword.cpp
+    src/Party.cpp
+    src/Ambient_Particles.cpp
+    src/HUD_Render.cpp
+    
+    
+    
+    src/Player_Render.cpp
+    src/RenderLinkObject.cpp
+    src/SkillEffect_Render.cpp
+    src/Sprite_Draw.cpp
+    src/ImageCodec.cpp
+    src/TextCore.cpp
+
+    src/UniBreak.c
+    src/Utf8Proc.c
+    src/Texture.cpp
+    src/Trail_Render.cpp
+    src/Weather.cpp
+    src/Weather_Particles.cpp
+    src/Sound.cpp
+    src/Terrain.cpp
+    src/Trade.cpp
+    src/GoldenArcher.cpp
+    src/EventTimer.cpp
+    src/BuffBar.cpp
+    src/DataPrefetch.cpp
+    src/MiniMap.cpp
+    src/OptionsMenu.cpp
+    src/MoveList.cpp
+    src/RenderItemInfo.cpp
+    src/BMD_SkinUpdate.cpp
+)
+
+# <ClInclude> del .vcxproj: sólo para que aparezcan en el IDE.
+set(MU_HEADERS
+    src/IClientSettings.h
+    src/ClientSettings.h
+    src/IIdentity.h
+    src/Identity.h
+    src/Win32Identity.h
+    src/PosixIdentity.h
+    src/LocalTime.h
+    src/Text.h
+    src/GuardedOperation.h
+    src/ObjectRegistry.h
+    src/SceneObjectCell.h
+    src/PlatformHeaders.h
+    src/DebugHeaders.h
+    src/WinTypes.h
+    src/stdafx.h
+    src/functions.h
+    src/globals.h
+    src/structs.h
+    src/ghidra_compat.h
+    src/types.h
+    src/Config.h
+    src/ServerConfig.h
+    src/UserSettings.h
+    src/UIState.h
+    src/ChatTypes.h
+    src/EntityView.h
+    src/EntityName.h
+    src/WorldEffects.h
+    src/MaterialVisuals.h
+    src/LooseWingVisuals.h
+    src/EquipmentVisuals.h
+    src/FramePointerSet.h
+    src/RenderDerivedState.h
+    src/RenderSnapshots.h
+    src/RenderInterpolation.h
+    src/RenderInterpolationMath.h
+    src/RenderFxSnapshots.h
+    src/SimulationPreparation.h
+    src/CharacterEffects.h
+    src/CharacterCloth.h
+    src/ClothPresentation.h
+    src/ClothTypes.h
+    src/ObjectPose.h
+    src/ObjectBounds.h
+    src/EntityTypes.h
+    src/PathContext.h
+    src/ModelTypes.h
+    
+    src/ResourceLimits.h
+    src/BMDFileTypes.h
+    src/CharacterAttributeView.h
+    src/ClientText.h
+    src/RightClickMove.h
+    src/ContentCatalog.h
+    src/ItemDefines.h
+    src/Item_ServerValue.h
+    src/GoldenArcher.h
+    src/Window.h
+    src/CompilerCompat.h
+    src/NativeBridge.h
+    src/Platform/SDL3/SDLPlatform.h
+    src/IAudio.h
+    src/ITimer.h
+    src/IInput.h
+    src/IWindow.h
+    src/Win32Window.h
+    src/IFileSystem.h
+    src/ISocket.h
+
+    src/Gfx.h
+    src/ResourceTables.h
+    src/Skinning.h
+    src/MeshDraw.h
+    src/TerrainDraw.h
+    src/BMDDevice.h
+    src/Materials.h
+    src/GfxDevice.h
+    src/MeshTopology.h
+    src/FragmentPipeline.h
+    src/TerrainRenderer.h
+    src/RenderProfile.h
+    src/RenderState.h
+    src/ProfileStats.h
+    src/BufferedDraw.h
+    src/TransformMath.h
+    src/TransformWorkers.h
+    src/IGLContext.h
+    src/GLFunctions.h
+    src/glad.h
+    src/Win32GLContext.h
+    src/Font.h
+    src/PanelAnchor.h
+    src/EventTimer.h
+    src/BuffBar.h
+    src/ChatHistory.h
+    src/DataPrefetch.h
+    src/MiniMap.h
+    src/Camera3D.h
+    src/OptionsMenu.h
+    src/MoveList.h
+    src/SoundManager.h
+    src/MapManager.h
+    src/HeroVitals.h
+    src/Network.h
+    src/Reconnect.h
+    src/Ping.h
+    src/ServerCharacterStats.h
+    src/ChaosMixRates.h
+    src/HealthBar.h
+    src/NetRecv.h
+    src/Combat.h
+    src/Skills.h
+    src/Game_CharSelectTick.h
+    src/Game_EnterWorldTick.h
+    src/Game_MainLoop.h
+    src/FrameLimiter.h
+    src/Game_SceneUpdate.h
+    src/Movement.h
+    src/Input.h
+    src/Item_Equip.h
+    src/Monster.h
+    src/Net.h
+    src/HWID.h
+    src/PacketFrame.h
+    src/SecondPassword.h
+    src/Party.h
+    src/Camera.h
+    src/Entity_DrawAt.h
+    src/Entity_PrepareRender.h
+    src/Entity_Render.h
+    src/DamagePointTypes.h
+    src/ItemTypes.h
+    src/JointTypes.h
+    src/Entity_Render_3D.h
+    src/Entity_RenderAll_3D.h
+    src/HUD_Render.h
+    src/ItemDrop_Render.h
+    src/Particle_Draw.h
+    src/Particle_Render.h
+    src/Player_Render.h
+    src/Render.h
+    src/SkillEffect_Render.h
+    src/Sprite_Draw.h
+    src/Terrain_Render.h
+    src/ImageCodec.h
+    src/TextCore.h
+    src/NetText.h
+
+    src/Texture.h
+    src/Scene.h
+    src/Scene_CharSelect.h
+    src/Scene_Dispatch.h
+    src/Scene_Intro.h
+    src/Scene_Loading.h
+    src/Scene_Login.h
+    src/Scene_Login_ServerSelect.h
+    src/Sound.h
+    src/Terrain.h
+    src/Trade.h
+    src/UI.h
+    src/GameEnums.h
+    src/resource.h
+    src/ProtocolBase.h
+    src/GameServerProtocol.h
+    src/ConnectServerProtocol.h
+)
+
+set(MU_RESOURCES
+    src/resource.rc
+)
+
+# El .rc va en una librería OBJECT aparte: el generador de Visual Studio copia
+# los defines de C++ al ResourceCompile del mismo target, y el .vcxproj no le
+# pasa ningún define a rc.exe. El .res resultante se enlaza igual en main.exe.
+if(WIN32)
+add_library(mu97k_res OBJECT ${MU_RESOURCES})
+set_target_properties(mu97k_res PROPERTIES FOLDER lib)
+source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" PREFIX "src" FILES ${MU_RESOURCES})
+
+endif()
+
+# Las listas anteriores son el inventario común. Cada build enlaza un solo backend.
+list(FILTER MU_SOURCES EXCLUDE REGEX "src/Platform/SDL3/")
+if(NOT WIN32)
+    list(FILTER MU_SOURCES EXCLUDE REGEX "src/Platform/Win32/")
+endif()
+if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
+    list(FILTER MU_SOURCES EXCLUDE REGEX "src/Win32(Window|Input|GLContext|Timer|FileSystem|NativeBridge|Audio|Socket)\\.cpp$")
+endif()
+if(WIN32)
+    add_executable(mu97k WIN32 ${MU_SOURCES} ${MU_HEADERS} $<TARGET_OBJECTS:mu97k_res>)
+else()
+    add_executable(mu97k ${MU_SOURCES} ${MU_HEADERS})
+endif()
+
+source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" PREFIX "src"
+    FILES ${MU_SOURCES} ${MU_HEADERS})
+
+set_target_properties(mu97k PROPERTIES
+    OUTPUT_NAME main
+    CXX_STANDARD 17
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+    # Igual que el .vcxproj: se enlaza directo sobre bin/Client/, donde están
+    # Data/ y Config.ini.
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG   "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client"
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client"
+    PDB_OUTPUT_DIRECTORY_DEBUG       "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client"
+    PDB_OUTPUT_DIRECTORY_RELEASE     "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client"
+    VS_DEBUGGER_WORKING_DIRECTORY    "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client"
+)
+
+target_compile_options(mu97k PRIVATE -include MuMinMax.h)
+target_include_directories(mu97k PRIVATE
+    src
+    ${MU_MINIAUDIO_INCLUDE_DIR}
+)
+
+if(MSVC)
+# CharacterSet=MultiByte -> _MBCS. NO se define UNICODE/_UNICODE.
+# Van como opciones /D y no con target_compile_definitions porque el
+# generador de Visual Studio ignora $<COMPILE_LANGUAGE> en las definiciones y
+# se las pasaría también a rc.exe; el .vcxproj no le pasa defines al .rc.
+set(MU_DEFINES
+    /DWIN32
+    $<$<CONFIG:Debug>:/D_DEBUG>
+    $<$<CONFIG:Release>:/DNDEBUG>
+    /D_WINDOWS
+    /D_CRT_SECURE_NO_WARNINGS
+    /D_CRT_NONSTDC_NO_WARNINGS
+    /D_WINSOCK_DEPRECATED_NO_WARNINGS
+    /D_MBCS
+)
+target_compile_options(mu97k PRIVATE
+    "$<$<COMPILE_LANGUAGE:CXX>:${MU_DEFINES}>"
+)
+
+# BasicRuntimeChecks=Default y SDLCheck=false en Debug: sin /RTC, con /sdl-.
+target_compile_options(mu97k PRIVATE
+    "$<$<COMPILE_LANGUAGE:CXX>:/W3>"
+    "$<$<COMPILE_LANGUAGE:CXX>:${MU_COMMON_COMPILE_OPTIONS}>"
+    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CONFIG:Debug>>:/sdl->"
+)
+
+# PCH: stdafx.cpp lo crea (/Yc), el resto lo usa (/Yu). No se usa
+# target_precompile_headers porque ése fuerza un /FI propio; el .vcxproj
+# depende de que cada .cpp haga #include "stdafx.h".
+set(MU_PCH_USERS ${MU_SOURCES})
+list(REMOVE_ITEM MU_PCH_USERS src/FragmentPipeline.cpp src/Gfx.cpp src/GfxDevice.cpp src/RenderState.cpp src/TerrainDraw.cpp src/TerrainRenderer.cpp src/stdafx.cpp src/ImageCodec.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c src/GLFunctions.cpp src/Render.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp src/MeshDraw.cpp  src/ResourceTables.cpp src/ShadowMap.cpp src/ShadowLight.cpp)
+set_source_files_properties(${MU_PCH_USERS} PROPERTIES
+    COMPILE_OPTIONS "/Yustdafx.h")
+# La sonda gráfica compila el backend real sin depender del PCH del ejecutable.
+set_source_files_properties(src/Materials.cpp PROPERTIES
+    COMPILE_OPTIONS "$<$<STREQUAL:$<TARGET_PROPERTY:NAME>,mu97k>:/Yustdafx.h>")
+set_source_files_properties(src/stdafx.cpp PROPERTIES
+    COMPILE_OPTIONS "/Ycstdafx.h")
+
+else()
+    target_compile_options(mu97k PRIVATE ${MU_COMMON_COMPILE_OPTIONS})
+    target_compile_definitions(mu97k PRIVATE $<$<CONFIG:Debug>:_DEBUG>)
+    if(MINGW)
+        # Los mismos defines que MSVC. Con -std=c++17 (sin extensiones) GCC
+        # define _WIN32 pero no WIN32.
+        target_compile_definitions(mu97k PRIVATE WIN32 _WINDOWS _MBCS
+            _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
+    endif()
+    # Salida junto a Data/ y Config.ini del cliente pc-basic.
+    set_target_properties(mu97k PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client"
+        RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client"
+        RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_SOURCE_DIR}/bin/Client")
+endif()
+
+if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
+    target_link_libraries(mu97k PRIVATE mu_platform_sdl)
+    target_compile_definitions(mu97k PRIVATE MU_MINIAUDIO_LINKED)
+endif()
+
+if(WIN32)
+target_link_libraries(mu97k PRIVATE
+    opengl32
+    winmm
+    ws2_32
+    version
+    dxguid
+    dsound
+    imm32
+)
+
+# Linker:
+#   Debug:   /INCREMENTAL, /DYNAMICBASE:NO + /FIXED (sin ASLR, para leer DAT_ en
+#            sus VAs originales), /MAP + /MAPINFO:EXPORTS.
+#   Release: /INCREMENTAL:NO, /OPT:REF, /OPT:ICF, /LTCG. El .vcxproj NO genera
+#            .map en Release; acá sí se pide (/MAP) para poder comparar símbolos.
+#            /MAP no cambia el contenido del exe.
+if(MINGW)
+    # Todo estático (libstdc++, libgcc y winpthreads): el exe no pide las DLL
+    # del toolchain. El .map sirve para resolver stacks de crash.
+    target_link_options(mu97k PRIVATE -static "-Wl,-Map,$<TARGET_FILE_DIR:mu97k>/main.map")
+    # GCC ignora los #pragma comment(lib): la que MSVC toma de ahí va acá.
+    target_link_libraries(mu97k PRIVATE rpcrt4)
+else()
+target_link_options(mu97k PRIVATE
+    /DEBUG
+    /MAP:$<TARGET_FILE_DIR:mu97k>/main.map
+    $<$<CONFIG:Debug>:/INCREMENTAL>
+    $<$<CONFIG:Debug>:/DYNAMICBASE:NO>
+    $<$<CONFIG:Debug>:/FIXED>
+    $<$<CONFIG:Debug>:/MAPINFO:EXPORTS>
+    $<$<CONFIG:Release>:/INCREMENTAL:NO>
+    $<$<CONFIG:Release>:/OPT:REF>
+    $<$<CONFIG:Release>:/OPT:ICF>
+    $<$<CONFIG:Release>:/LTCG>
+)
+endif()
+
+else()
+    find_package(OpenGL REQUIRED)
+    target_link_libraries(mu97k PRIVATE OpenGL::GL)
+    target_link_options(mu97k PRIVATE "-Wl,-Map,$<TARGET_FILE_DIR:mu97k>/main.map")
+endif()
+
+set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY VS_STARTUP_PROJECT mu97k)
+
+# DESVIACION: prueba de crecimiento real sin contexto GL, en ambos sistemas.
+find_package(Threads REQUIRED)
+target_link_libraries(mu97k PRIVATE Threads::Threads)
+enable_testing()
+add_executable(mu_resource_tables_test EXCLUDE_FROM_ALL
+    tests/ResourceTables.cpp src/ResourceTables.cpp)
+target_include_directories(mu_resource_tables_test PRIVATE src)
+target_compile_features(mu_resource_tables_test PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_options(mu_resource_tables_test PRIVATE /EHsc)
+endif()
+add_test(NAME resource_tables COMMAND mu_resource_tables_test)
+
+add_executable(mu_frame_pointer_set_test EXCLUDE_FROM_ALL tests/FramePointerSet.cpp)
+target_include_directories(mu_frame_pointer_set_test PRIVATE src)
+target_compile_features(mu_frame_pointer_set_test PRIVATE cxx_std_17)
+add_test(NAME frame_pointer_set COMMAND mu_frame_pointer_set_test)
+
+add_executable(mu_text_core_test EXCLUDE_FROM_ALL tests/TextCore.cpp src/TextCore.cpp src/Utf8Proc.c src/UniBreak.c)
+target_include_directories(mu_text_core_test PRIVATE src)
+target_compile_features(mu_text_core_test PRIVATE cxx_std_17)
+if(MSVC)
+    # Sin /utf-8 MSVC codifica dos veces los \u de los literales u8.
+    target_compile_options(mu_text_core_test PRIVATE /utf-8)
+endif()
+add_test(NAME text_core COMMAND mu_text_core_test)
+
+add_executable(mu_transform_workers_test EXCLUDE_FROM_ALL tests/TransformWorkers.cpp)
+target_include_directories(mu_transform_workers_test PRIVATE src)
+target_compile_features(mu_transform_workers_test PRIVATE cxx_std_17)
+target_link_libraries(mu_transform_workers_test PRIVATE Threads::Threads)
+if(MSVC)
+    target_compile_options(mu_transform_workers_test PRIVATE /EHsc /fp:precise)
+endif()
+add_test(NAME transform_workers COMMAND mu_transform_workers_test)
+
+# DESVIACION: R1 valida percentiles y queries asincronas sin driver/contexto.
+add_executable(mu_render_profile_test EXCLUDE_FROM_ALL
+    tests/RenderProfile.cpp)
+target_include_directories(mu_render_profile_test PRIVATE src)
+target_compile_features(mu_render_profile_test PRIVATE cxx_std_17)
+add_test(NAME render_profile COMMAND mu_render_profile_test)
+
+add_executable(mu_render_profile_flow_test EXCLUDE_FROM_ALL
+    tests/RenderProfileFlow.cpp)
+target_include_directories(mu_render_profile_flow_test PRIVATE src)
+target_compile_features(mu_render_profile_flow_test PRIVATE cxx_std_17)
+add_test(NAME render_profile_flow COMMAND mu_render_profile_flow_test)
+
+# DESVIACION R3a: contrato de captura/fallback sin necesitar un driver GL.
+add_executable(mu_terrain_draw_flow_test EXCLUDE_FROM_ALL tests/TerrainDrawFlow.cpp src/Terrain.cpp)
+target_include_directories(mu_terrain_draw_flow_test PRIVATE src)
+target_compile_features(mu_terrain_draw_flow_test PRIVATE cxx_std_17)
+add_test(NAME terrain_draw_flow COMMAND mu_terrain_draw_flow_test)
+
+# Verificación gráfica SDL3: obligatoria con Mesa en Linux, omisible si el
+# runner Windows no dispone de un contexto 4.3 (salida77, no un falso pase).
+if(MU_PLATFORM_BACKEND STREQUAL "SDL3")
+    add_executable(mu_bmd_device_test EXCLUDE_FROM_ALL
+        tests/BMDDevice.cpp
+        src/GLFunctions.cpp src/ResourceTables.cpp
+            src/Materials.cpp src/FragmentPipeline.cpp src/BufferedDraw.cpp src/Skinning.cpp src/MeshTopology.cpp
+        src/Render.cpp src/MeshDraw.cpp
+        src/ShadowMap.cpp src/ShadowLight.cpp
+        src/Gfx.cpp src/GfxDevice.cpp
+        src/RenderState.cpp)
+    target_include_directories(mu_bmd_device_test PRIVATE src ${MU_MINIAUDIO_INCLUDE_DIR})
+    target_compile_features(mu_bmd_device_test PRIVATE cxx_std_17)
+    target_link_libraries(mu_bmd_device_test PRIVATE SDL3::SDL3-static)
+    if(WIN32)
+        target_link_libraries(mu_bmd_device_test PRIVATE opengl32)
+    else()
+        target_link_libraries(mu_bmd_device_test PRIVATE GL)
+    endif()
+    if(MSVC)
+        target_compile_options(mu_bmd_device_test PRIVATE /EHsc /fp:precise /UNDEBUG)
+    else()
+        target_compile_options(mu_bmd_device_test PRIVATE -UNDEBUG $<$<CONFIG:Release>:-g>)
+    endif()
+    add_test(NAME bmd_device COMMAND mu_bmd_device_test)
+
+    # Texto Unicode: el layout nuevo tiene que dar el mismo 1252 que antes.
+        set_tests_properties(bmd_device PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+endif()
+
+add_executable(mu_panel_anchor_test EXCLUDE_FROM_ALL tests/PanelAnchor.cpp)
+target_include_directories(mu_panel_anchor_test PRIVATE src)
+target_compile_features(mu_panel_anchor_test PRIVATE cxx_std_17)
+add_test(NAME panel_anchor COMMAND mu_panel_anchor_test)
