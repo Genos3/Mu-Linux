@@ -1,13 +1,13 @@
-# Mu-Linux 0.97 client - KallistiOS (Dreamcast) build.
+# dc-basic — Dreamcast KallistiOS build (plain C-style core from pc-basic).
 #
-# Usage (from this directory -- branches\dc\build):
+# Usage (from this directory -- branches\dc-basic\build):
 #   build-dc.cmd
 #   make -f Makefile.kos
 #   make -f Makefile.kos run
 #   make -f Makefile.kos dist
 #
-# Sources are compiled directly from ../src.
-# Objects and dependency files stay in the build directory.
+# Unlike branches/dc (multi-file .43 tree), dc-basic compiles the flat
+# pc-basic-style src/ directory plus the DC platform/render backend files.
 
 KOS_BASE ?= C:/games/DreamSDK/opt/toolchains/dc/kos
 KOS_PORTS ?= C:/games/DreamSDK/opt/toolchains/dc/kos-ports
@@ -23,16 +23,29 @@ export PATH
 TARGET = mu.elf
 SRC_DIR := ../src
 
-# --- Sources ---------------------------------------------------------------
-SRC_DIRS := \
-    . Combat Config Core Debug Entity Game Input Item Local Math Model Monster \
-    Net Net/Protocol Net/Recv Party Path Physics Scene Sound Terrain Text Trade UI Util \
-    Platform Platform/Dreamcast Render Render/Backend Render/Backend/DC Render/Texture
+# Flat portable core (pc-basic C-like) + migrated DC-specific files.
+SRCS := $(wildcard $(SRC_DIR)/*.cpp) $(wildcard $(SRC_DIR)/*.c)
 
-SRCS := $(foreach d,$(SRC_DIRS),$(wildcard $(SRC_DIR)/$(d)/*.cpp) $(wildcard $(SRC_DIR)/$(d)/*.c))
-SRCS += $(SRC_DIR)/GameGuard/GameGuard_Packet.cpp
-SRCS := $(filter-out $(SRC_DIR)/Text/TextShaper.cpp $(SRC_DIR)/Platform/GLFunctions.cpp,$(SRCS))
-SRCS := $(filter-out $(SRC_DIR)/Render/Backend/DC/DCRenderStubs.cpp,$(SRCS))
+# PC-only / replaced files excluded from the Dreamcast build.
+EXCLUDE := \
+    $(SRC_DIR)/GLFunctions.cpp \
+    $(SRC_DIR)/FragmentPipeline.cpp \
+    $(SRC_DIR)/GfxDevice.cpp \
+    $(SRC_DIR)/MeshDraw.cpp \
+    $(SRC_DIR)/ShadowMap.cpp \
+    $(SRC_DIR)/Texture.cpp \
+    $(SRC_DIR)/ImageCodec.cpp \
+    $(SRC_DIR)/DCRenderStubs.cpp \
+    $(SRC_DIR)/Win32Audio.cpp \
+    $(SRC_DIR)/Win32FileSystem.cpp \
+    $(SRC_DIR)/Win32GLContext.cpp \
+    $(SRC_DIR)/Win32Input.cpp \
+    $(SRC_DIR)/Win32NativeBridge.cpp \
+    $(SRC_DIR)/Win32Socket.cpp \
+    $(SRC_DIR)/Win32Timer.cpp \
+    $(SRC_DIR)/Win32Window.cpp \
+    $(SRC_DIR)/ClientWndProc.cpp
+SRCS := $(filter-out $(EXCLUDE),$(SRCS))
 
 OBJ_DIR := obj
 OBJS := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS)))
@@ -47,7 +60,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 	kos-cc $(CFLAGS) $(CPPFLAGS) -c $< -o $@ -MD -MF $(KOS_DEPDIR)/$(patsubst $(OBJ_DIR)/%.o,%.md,$@)
 
 # --- Flags -----------------------------------------------------------------
-CPPFLAGS += -I $(SRC_DIR) -I ../../../lib -DMU_SDL_FONTS -fno-strict-aliasing -D__DREAMCAST__
+CPPFLAGS += -I $(SRC_DIR) -I ../../../lib -fno-strict-aliasing -D__DREAMCAST__
 CFLAGS   += -std=gnu17 -D__DREAMCAST__
 CXXFLAGS += -std=gnu++17 -pipe
 
@@ -58,10 +71,7 @@ export KOS_DEPDIR
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	# Temporary workaround: retain OpenJpegBuffer (dead DC code) so --gc-sections
-	# keeps the surrounding section layout that avoids the scene-5 reset. Remove
-	# once the underlying layout-sensitive memory bug is found and fixed.
-	kos-c++ -o $@ $(OBJS) -Wl,--undefined=__Z14OpenJpegBufferPcPf
+	kos-c++ -o $@ $(OBJS)
 
 run: $(TARGET)
 	$(KOS_LOADER) $(TARGET)

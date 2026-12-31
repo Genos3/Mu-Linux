@@ -10,8 +10,6 @@
 // gFont.GetTextDC() y gFont.GetTextBits().
 
 #include "PlatformHeaders.h"
-#include <string>
-#include <vector>
 
 namespace TextEngine { struct ShapedText; }
 namespace GlyphAtlas { struct Bitmap; }

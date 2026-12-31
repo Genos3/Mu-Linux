@@ -15,3 +15,6 @@ cmake
 lib
 src
 
+
+# PC MinGW check build
+msys2-mingw-x64/

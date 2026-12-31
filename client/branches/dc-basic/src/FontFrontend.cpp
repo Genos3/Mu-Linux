@@ -261,7 +261,28 @@ BOOL CFont::DrawTextMask(HDC dc, int x, int y, LPCSTR text, int count)
 BOOL CFont::BuildGlyphs(HDC dc, unsigned first, unsigned count, GlyphAtlas::Bitmap* out)
 {
     RenderProfile::TextScope profileText(RenderProfile::TextWork::Raster);
-#ifdef MU_SDL_FONTS
+#ifdef __DREAMCAST__
+    // Glifos pre-horneados offline (DCFontBaked.cpp), sin GDI ni FreeType.
+    (void)dc;
+    bool DCFont_BakedGlyph(uint32_t cp, int& advance, int& left, int& top,
+                           int& w, int& h, const uint8_t*& cov);
+    for (unsigned i = 0; i < count; ++i) {
+        GlyphAtlas::Bitmap& glyph = out[i];
+        glyph = GlyphAtlas::Bitmap();
+        int advance = 0, left = 0, top = 0, w = 0, h = 0;
+        const uint8_t* cov = nullptr;
+        if (!DCFont_BakedGlyph(first + i, advance, left, top, w, h, cov)) continue;
+        glyph.advanceX = (float)advance;
+        glyph.advanceY = 0;
+        glyph.left = (float)left;
+        glyph.bottom = (float)(-h);
+        glyph.width = w;
+        glyph.height = h;
+        if (w > 0 && h > 0 && size_t(w) * h <= sizeof(glyph.coverage))
+            memcpy(glyph.coverage, cov, size_t(w) * h);
+    }
+    return TRUE;
+#elif defined(MU_SDL_FONTS)
     (void)dc; (void)first; (void)count; (void)out;
     return FALSE;
 #else
