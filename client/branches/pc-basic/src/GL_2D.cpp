@@ -105,7 +105,14 @@ void __cdecl GL_DrawRect(float param_1,float param_2,float param_3,float param_4
 {
   float verts[8];   // 4 vertices × 2 floats = 8
 
+  // El rectángulo es un relleno sin textura, pero no debe dejar GL_TEXTURE_2D
+  // apagado: el HUD posterior (orbes HP/MP en sub_4BD650) dibuja quads con
+  // textura sin re-habilitarlo y saldrían cuadrados blancos al abrir el chat.
   GL_SetAlphaTest('\0');
+  if (Texture2DEnableCache == '\0') {
+      Texture2DEnableCache = '\x01';
+      Gfx::Enable(Gfx::Cap::Texture2D);
+  }
   float x      = (float)Screen_ToGLX(param_1);
   float y_off  = (float)Screen_ToGLY(param_2);
   float w      = (float)Screen_ToGLX(param_3);
