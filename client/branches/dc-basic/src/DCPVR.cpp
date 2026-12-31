@@ -9,17 +9,12 @@
 // calls DCPVR_SceneFinish() to close it. Submit() opens defensively so a
 // caller that skips Clear still emits valid primitives.
 
-#include "Backend/Api.h"
-#include "Backend/GfxDevice.h"
 #include "Gfx.h"
 #include "RenderState.h"
 #include "TerrainDraw.h"
 #include "MeshTopology.h"
-#include "RenderBackend.h"
 #include "RenderProfile.h"
-#include "Backend/GL/ProfileQueries.h"
-#include "Backend/GL/TerrainRenderer.h"
-#include "DebugViews.h"
+#include "TerrainRenderer.h"
 #include "DCDebugOverlay.h"
 #include "Window.h"
 #include "globals.h"
@@ -88,7 +83,7 @@ bool g_DebugDepthViewer = false;
 
 namespace {
 // The game uses < 200 concurrent handles; 2048 entries wasted ~100 KB of BSS
-// and the guest hit std::bad_alloc at the login screen with only 16 MB RAM.
+// and the guest hit bad_alloc at the login screen with only 16 MB RAM.
 constexpr int kMaxTextures = 1024;   // object textures live in slots >= 0x300
 // pvrtex .dt header (32 bytes, little-endian) - see kos/utils/pvrtex/file_dctex.h
 struct DtHeader {
@@ -567,7 +562,7 @@ int UnpackAlignment() { return 4; }
 }} // namespace GfxDevice::GL
 
 // --- BufferedDraw --------------------------------------------------------
-namespace BufferedDraw { namespace GL {
+namespace BufferedDraw { namespace Backend {
 bool Initialize() { return true; }
 void Release() {}
 void Suspend() {}
@@ -1086,105 +1081,9 @@ void Submit(unsigned mode, const Vertex* vertices, size_t count)
 {
     SubmitCore(mode, vertices, count, nullptr, 0);
 }
-}} // namespace BufferedDraw::GL
+}} // namespace BufferedDraw::Backend
 
-// --- MeshDraw: BMD geometry through the same SH4ZAM direct-rendering path --
-// No GL objects exist on DC: MeshTopology gives us the de-duplicated corners
-// and index stream, we expand them into a triangle vertex stream, and the
-// common BufferedDraw::Submit projects/commits it via pvr_dr_target/commit.
-namespace MeshDraw { namespace GL {
-namespace {
-void SetCurrent(const float* color, const float* uv) {
-    auto& s = RenderState::Mutable();
-    memcpy(s.color, color, 4 * sizeof(float));
-    s.uv[0] = uv[0];
-    s.uv[1] = uv[1];
-    s.uv[2] = 0.0f;
-    s.uv[3] = 1.0f;
-}
-void SetCurrent(uint32_t color, const float* uv) {
-    float rgba[4];
-    BufferedDraw::UnpackRGBA8(color, rgba);
-    SetCurrent(rgba, uv);
-}
-}
-bool DrawShadow(const void*, const char*, const float*, const float*) { return false; }
-void Release() { MeshTopology::Release(); }
-void ToggleResident() {}   // no GPU-resident vertex buffers on the TA path
-bool Draw(const Input& input) {
-    if (input.faceCount <= 0 || input.positionCount <= 0 || !input.faces || !input.positions) return false;
-    const bool lit = input.mode == 2 && input.light;
-    const bool chrome = input.mode == 4, textured = input.mode == 2;
-    if ((lit || chrome) && (input.normalCount <= 0 || !(chrome ? input.chromeUV : input.colors))) return false;
-    if (textured && (input.uvCount <= 0 || !input.uv)) return false;
-    MeshTopology::Mesh* mesh = MeshTopology::Get(input);
-    if (!mesh || mesh->indices.size() < 3) return false;
-    if (mesh->minimum.position < 0 || mesh->maximum.position >= input.positionCount) return false;
-    if ((lit || chrome) && (mesh->minimum.normal < 0 || mesh->maximum.normal >= input.normalCount)) return false;
-    if (textured && (mesh->minimum.uv < 0 || mesh->maximum.uv >= input.uvCount)) return false;
-
-    const auto captured = input.attributes ? *input.attributes
-        : BufferedDraw::CaptureAttributes(!lit && !chrome, !textured && !chrome);
-    float color[4], uv[4]{0,0,0,1};
-    BufferedDraw::UnpackRGBA8(captured.color, color);
-    memcpy(uv, captured.uv, 2 * sizeof(uv[0]));
-    if (chrome) {
-        memcpy(color, input.bodyLight, 3 * sizeof(color[0]));
-        color[3] = input.alpha < 1.0f ? input.alpha : 1.0f;
-    } else if (lit) {
-        color[3] = input.alpha < 1.0f ? input.alpha : 1.0f;
-    }
-
-    // Reuse a 32-byte aligned scratch buffer to avoid ~300 heap allocations/frame.
-    static MU_VEC(BufferedDraw::Vertex) cornersScratch;
-    cornersScratch.resize(mesh->corners.size());
-    BufferedDraw::Vertex* corners = cornersScratch.data();
-    for (size_t i = 0; i < mesh->corners.size(); ++i) {
-        const auto& c = mesh->corners[i];
-        auto& v = corners[i];
-        memcpy(v.position, input.positions + c.position * 3, sizeof(v.position));
-        float vertexColor[4]{color[0],color[1],color[2],color[3]};
-        if (lit) memcpy(vertexColor, input.colors + c.normal * 3, sizeof(float) * 3);
-        v.color = BufferedDraw::PackRGBA8(vertexColor[0],vertexColor[1],vertexColor[2],vertexColor[3]);
-        memcpy(v.uv, uv, 2 * sizeof(uv[0]));
-        if (textured || chrome) {
-            const float* t = chrome ? input.chromeUV + c.normal * 2 : input.uv + c.uv * 2;
-            v.uv[0] = t[0]; v.uv[1] = t[1];
-            if (textured && input.offset) { v.uv[0] += input.u; v.uv[1] += input.v; }
-        }
-    }
-    // Submit the de-duplicated corners with their index stream: SubmitCore
-    // projects each corner once instead of re-transforming the same vertex
-    // 2-6 times after expanding indices into a temporary triangle vector.
-    BufferedDraw::Flush();   // keep draw order: submit anything still pending
-    BufferedDraw::GL::SubmitCore(4 /* GL_TRIANGLES */, corners, mesh->corners.size(),
-                                 mesh->indices.data(), mesh->indices.size());
-    const auto& last = corners[mesh->indices.back()];
-    SetCurrent(last.color, last.uv);
-    return true;
-}
-}} // namespace MeshDraw::GL
-
-// Skinning stays on the CPU on DC (input.positions is already posed); the TA
-// has no programmable vertex stage, so the resident-buffer API is not used.
-namespace Skinning { namespace GL {
-#define MU_PVR_STUB(ret, name, params, args) ret name params { return ret{}; }
-MU_SKINNING_API(MU_PVR_STUB)
-#undef MU_PVR_STUB
-}}
-
-// GL-direct profiling / terrain entry points excluded from the KOS build.
-namespace RenderProfileGL {
-void BeginFrame(int) {}
-void SetPass(RenderProfile::Pass) {}
-void EndFrame() {}
-void Release() {}
-uint64_t SkippedFrames() { return 0; }
-uint64_t SkippedSegments() { return 0; }
-bool Supported() { return false; }
-void ObserveProgram(unsigned) {}
-void ObserveTexture(unsigned, unsigned) {}
-} // namespace RenderProfileGL
+// GL-direct 3D passes are not used on the DC PVR backend.
 namespace TerrainRendererGL {
 TerrainDraw::Result Draw(const TerrainDraw::FrameData&, const const MU_VEC_TYPE(TerrainDraw::Tile, TileVec)&)
 {
