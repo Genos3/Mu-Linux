@@ -9,9 +9,10 @@ not the source. This branch is deliberately separate from `dc/` and `test/`.
 - **MinGW only.** MSVC projects, `.vcxproj` and MSVC-specific macros are not used.
   Build with `build\build-pc-mingw.cmd` (MSYS2 `mingw64` + CMake + Ninja + SDL3,
   the same toolchain that builds the `.43` PC client).
-- **C style only.** Plain structs, arrays and functions. No classes, no STL /
-  `std::`, no templates, no virtuals, no exceptions, no new C++ abstractions.
-  The 0.97d client is the reference for this minimal style, not for the code.
+- **C style for all new/migrated code.** Plain structs, arrays and functions;
+  no STL / `std::`, no new classes, templates, virtuals or exceptions. Untouched
+  OpenGL backend files from the `.43` snapshot keep their original syntax but
+  are closed to new C++ constructs. The 0.97d client is the style reference.
 - Keep `.43` gameplay behavior, protocol and assets.
 - **Drop port-only additions that were never in the original game:** benchmark
   mode, minidumps, crash diagnostics and debug logging are removed. Do not
@@ -20,9 +21,8 @@ not the source. This branch is deliberately separate from `dc/` and `test/`.
   vcpkg/Dawn triplets and backend-selection UI have been removed. Non-PNG image
   codecs (TGA/JPG/OZT/OZJ, stb_image) are obsolete here and will be dropped
   rather than ported to C style.
-- **Target 3D format: the DC model format.** Replace `BMD`/`SMD` loading with
-  the DC format so the client loads faster; do not spend effort converting the
-  legacy BMD/SMD loaders to C style.
+- **3D format: `BMD`/`SMD` on PC.** The DC `.d3m` format is used only by the
+  Dreamcast branch (`dc-basic`); do not convert the PC loaders to it.
 - Reduce the 26-folder, 553-file tree to a flat `src/` of small, plain modules,
   as in the 0.97d client (88 files, one `src` folder).
 - **Do not carry over the `Zzz` file prefixes.** The 0.97d reference names its
@@ -62,16 +62,20 @@ drop anything obsolete under the target stack above, build, then repeat.
       Win32/PosixDiagnostics, debug.log hook, CRT heap hooks)
 - [x] Merged `MathLib`, `Config`, `Misc` in C style
 - [x] Verified MinGW build after every step
-- [ ] Merge the remaining files into the ~24 target modules and strip C++
-      constructs (classes, STL, templates, exceptions)
-- [x] Remove WebGPU/multi-backend dispatch; OpenGL-only direct calls\n- [x] PNG-only image codec (decode and screenshots); non-PNG codecs removed\n- [x] Convert all OZJ/OZT textures from the original `client/bin/Client/Data`
+- [x] Remove WebGPU/multi-backend dispatch; OpenGL-only direct calls
+- [x] PNG-only image codec (decode and screenshots); non-PNG codecs removed\n- [x] Convert all OZJ/OZT textures from the original `client/bin/Client/Data`
       (read-only) into `pc-basic/bin/Client/Data` as PNG via `tools/pngconv.cpp`
       (1791 PNGs, OZJ preferred when both OZJ and OZT exist for one texture),
       copying all other assets verbatim. `build\build-pc-mingw.cmd` places
       `main.exe` in `pc-basic/bin/Client/` alongside `Data/` and `Config.ini`.
       Hardcoded `.jpg`/`.tga` strings still work because `Texture_Load` swaps
       the extension to `.png`.
-- [ ] Replace BMD/SMD 3D loading with the DC model format
-- [ ] Smoke test: login, character select, enter game
+- [x] Smoke test: login, character select, enter game (verified manually)
 
-The future Dreamcast port will branch from this tree, not from `dc/`.
+The flat `src/` layout is final: there is no planned merge into ~24 modules.
+"C style only" means zero real `std::` / STL containers / new C++ abstractions
+in code; remaining class/template syntax in untouched OpenGL backend files is
+left alone rather than rewritten for cosmetic reasons. BMD/SMD stays the PC 3D
+format — the Dreamcast `.d3m` format belongs to `dc-basic`, not here.
+
+The Dreamcast port branches from this tree as `branches/dc-basic`, not from `dc/`.

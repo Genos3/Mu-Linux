@@ -857,6 +857,7 @@ void Release() { collecting=false;tiles.clear();TerrainRendererGL::Release();Res
 // Sin PCH: todo acceso nuevo a GL queda dentro del backend.
 
 extern "C" void DbgLogPublic(const char*);
+#if !defined(__DREAMCAST__)
 namespace TerrainRendererGL {
 namespace pc_m2_1 {
 // DESVIACION R3b: componer sólo cuando base y overlay cubren los mismos
@@ -1297,6 +1298,7 @@ void Release() {
     heights.clear();positions.clear();cachedMap=-1;epoch=0;lightWidth=metadataRows=0;
 }
 }
+#endif // !__DREAMCAST__
 
 // Terrain_LegacyLoad.cpp
 

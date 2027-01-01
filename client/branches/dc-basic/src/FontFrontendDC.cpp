@@ -19,6 +19,8 @@ unsigned s_generation = 1;
 const char* const kFaceNames[] = { "Arial" };
 }
 
+CFont gFont;
+
 void CFont::Create(DWORD /*windowWidth*/) { s_height = 13; ++s_generation; }
 void CFont::Reload(DWORD windowWidth) { Create(windowWidth); }
 int CFont::GetFaceCount() { return 1; }

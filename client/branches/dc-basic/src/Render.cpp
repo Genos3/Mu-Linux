@@ -53,6 +53,7 @@
 
 
 extern "C" void DbgLogPublic(const char*);
+#if !defined(__DREAMCAST__)
 namespace BufferedDraw::Backend {
 namespace pc_m0_1 {
 // Modos de primitiva con la numeración de OpenGL 1.1 (0..9). Los que no
@@ -177,7 +178,8 @@ void DrawIndexed(unsigned meshArray,unsigned meshBuffer,const Vertex* vertices,s
     RenderProfile::Draw(indices);
     glDrawElements(GL_TRIANGLES,static_cast<GLsizei>(indices),GL_UNSIGNED_INT,nullptr);
 }
-}
+} // namespace BufferedDraw::Backend
+#endif // !__DREAMCAST__
 
 // Render_Frame.cpp
 // Game_RenderTick @ 0x00525A00  (152 lines, 43 basic blocks)
@@ -3147,6 +3149,7 @@ extern "C" void Render_PlayerWeaponLoop(intptr_t c, intptr_t o)
 
 
 extern "C" void DbgLogPublic(const char*);
+#if !defined(__DREAMCAST__)
 namespace Skinning {
 namespace pc_m10_1 {
 // La pose (paleta, escalas, luz) es común a los backends: Skinning::Pose.
@@ -3377,6 +3380,7 @@ void Release() {
     vertices.clear();
 }
 }
+#endif // !__DREAMCAST__
 
 // Render_SpriteHelpers.cpp
 //

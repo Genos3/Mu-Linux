@@ -71,7 +71,7 @@ __attribute__((unused)) static void apply_model_matrix(shz_vec3_t pos,
     shz_xmtrx_apply_rotation_y(rot.y);
 }
 
-extern int TestSceneMapId;
+int TestSceneMapId = -1;
 int g_dcRenderPhase = 0;   // 1 = 3D scene, 2 = 2D HUD (set by Render_Frame.cpp)
 // Terrain and HUD are background/overlay layers: they are drawn with the depth
 // test and depth writes off (Render_Frame.cpp brackets the passes). Terrain is
@@ -419,7 +419,7 @@ extern "C" bool DCPVR_LoadDT(const char* path, unsigned* outHandle, int* outW, i
 }
 
 // --- GfxDevice -----------------------------------------------------------
-namespace GfxDevice { namespace GL {
+namespace GfxDevice {
 void Reset() {
     g_bound = 0; g_blend = false; g_alphaTest = false; g_textureEnabled = true;
     g_depthTest = true; g_depthMask = true;
@@ -563,7 +563,7 @@ void TexParameter(Gfx::TexParam, Gfx::TexValue) {}
 void TexBorderColor(const float*) {}
 void SetUnpackAlignment(int) {}
 int UnpackAlignment() { return 4; }
-}} // namespace GfxDevice::GL
+} // namespace GfxDevice
 
 // --- BufferedDraw --------------------------------------------------------
 namespace BufferedDraw { namespace Backend {
@@ -572,7 +572,7 @@ void Release() {}
 void Suspend() {}
 void Activate(unsigned, unsigned, unsigned) {}
 void DrawIndexed(unsigned, unsigned, const Vertex*, size_t, size_t) {}
-static void SubmitCore(unsigned mode, const Vertex* vertices, size_t count,
+void SubmitCore(unsigned mode, const Vertex* vertices, size_t count,
                        const unsigned* indices, size_t icount)
 {
     if (!vertices || count == 0) return;
@@ -1092,7 +1092,6 @@ void Submit(unsigned mode, const Vertex* vertices, size_t count)
 
 // GL-direct 3D passes are not used on the DC PVR backend.
 namespace TerrainRendererGL {
-MU_VEC_TYPE(TerrainDraw::Tile, TileVec);
 TerrainDraw::Result Draw(const TerrainDraw::FrameData&, const TileVec&)
 {
     TerrainDraw::Result result{};
@@ -1101,6 +1100,6 @@ TerrainDraw::Result Draw(const TerrainDraw::FrameData&, const TileVec&)
     return result;
 }
 bool BoundSourceTexture() { return false; }
-bool SourceTexture(uint32_t) { return false; }
+bool SourceTexture(unsigned int) { return false; }
 void Release() {}
 } // namespace TerrainRendererGL
