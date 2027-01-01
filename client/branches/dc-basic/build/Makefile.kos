@@ -44,7 +44,9 @@ EXCLUDE := \
     $(SRC_DIR)/Win32Socket.cpp \
     $(SRC_DIR)/Win32Timer.cpp \
     $(SRC_DIR)/Win32Window.cpp \
-    $(SRC_DIR)/ClientWndProc.cpp
+    $(SRC_DIR)/ClientWndProc.cpp \
+    $(SRC_DIR)/FontFrontend.cpp \
+    $(SRC_DIR)/Sound.cpp
 SRCS := $(filter-out $(EXCLUDE),$(SRCS))
 
 OBJ_DIR := obj

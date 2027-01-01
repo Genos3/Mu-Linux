@@ -163,6 +163,12 @@ const char* CMapManager::ResolveMusic(int map) const
 // alfabético, como 5.2, que en Lost Tower sólo usa lost_tower_a.  Las que llevan
 // una palabra después (devil_square_intro.mp3) no cuentan: son cortinas de un
 // evento, no el tema del mapa.
+#if defined(_WIN32) && !defined(__DREAMCAST__)
+static int CmpMusicName(const void* a, const void* b) {
+    return _stricmp((const char*)a, (const char*)b);
+}
+#endif
+
 void CMapManager::DetectMusicFiles() const
 {
     if (m_MusicDetected) return;
@@ -170,6 +176,7 @@ void CMapManager::DetectMusicFiles() const
     constexpr int kMaxMusicFiles = 256;
     char files[kMaxMusicFiles][260];
     int fileCount = 0;
+#if defined(_WIN32) && !defined(__DREAMCAST__)
     WIN32_FIND_DATAA fd;
     HANDLE h = FindFirstFileA("Data/Music/*.mp3", &fd);
     if (h != INVALID_HANDLE_VALUE) {
@@ -179,8 +186,10 @@ void CMapManager::DetectMusicFiles() const
         } while (FindNextFileA(h, &fd));
         FindClose(h);
     }
-    qsort(files, (size_t)fileCount, sizeof(files[0]),
-          [](const void* a, const void* b) { return _stricmp((const char*)a, (const char*)b); });
+    qsort(files, (size_t)fileCount, sizeof(files[0]), CmpMusicName);
+#else
+    // KOS no expone FindFirstFile: los nombres se resuelven por ruta exacta abajo.
+#endif
 
     const int count = (int)(sizeof(kMusicFileNames) / sizeof(kMusicFileNames[0]));
     for (int map = 0; map < count && map < MaxMaps; ++map) {

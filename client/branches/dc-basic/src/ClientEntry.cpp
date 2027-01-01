@@ -37,7 +37,11 @@
 #include "IFileSystem.h"
 #include "ItemDefines.h"
 #include "resource.h"
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(__DREAMCAST__)
+#elif defined(__DREAMCAST__)
+#include "DCPlatform.h"
+#include "Ping.h"
+#include "FrameLimiter.h"
 #else
 #include "Platform/SDL3/SDLPlatform.h"
 #include "Ping.h"
@@ -88,9 +92,9 @@ void OpenGL_Release(void)
     // no hace nada si g_EnableSound es FALSE.
     FreeDirectSound();
     gWindow.ReleaseOpenGL();
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(__DREAMCAST__)
     ShowCursor(1);
-#else
+#elif !defined(__DREAMCAST__)
     SDL_ShowCursor();
 #endif
 }

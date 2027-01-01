@@ -211,7 +211,6 @@ public:
         return false;
     }
 };
-} // namespace
 
 IFileSystem& GetFileSystem()
 {

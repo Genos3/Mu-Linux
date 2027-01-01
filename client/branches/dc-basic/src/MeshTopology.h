@@ -3,6 +3,7 @@
 #include "Skinning.h"
 #include <cstdint>
 #include "MuContainers.h"
+#include "MuMinMax.h"
 
 // Topología de las mallas BMD, común a los backends: las esquinas únicas
 // (posición, normal, UV) con sus índices, y los vértices fijos en el espacio

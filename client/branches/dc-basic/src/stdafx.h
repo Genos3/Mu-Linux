@@ -1,6 +1,10 @@
 #pragma once
 #include <cstdarg>
 
+#ifdef __DREAMCAST__
+#include <stdio.h>
+#include <sys/socket.h>
+#endif
 #include "PlatformHeaders.h"
 
 // OpenGL no se incluye acá: sólo el backend, con Platform/GL/glad.h (3.3 core).
@@ -24,7 +28,9 @@ static inline double    fsin(double x) { return sin(x); }
 #ifndef SQRT
 #define SQRT sqrtf
 #endif
-#ifndef fcos
+#if defined(__DREAMCAST__)
+static inline double fcos(double x) { return cos(x); }
+#elif !defined(fcos)
 #define fcos cosf
 #endif
 
@@ -68,8 +74,10 @@ extern int SceneFlag; // IDA: SceneFlag (0x005615C0)
 // MuEmu::EncryptSend if the buffer starts with a plain MuEmu header byte.
 // This is a SAFETY NET — explicit MuEmu::EncryptSend calls in send paths
 // must still happen.  See src/MuEmu.cpp for the wrapper body.
+#if !defined(__DREAMCAST__)
 #include "MuEmu.h"
 #define send(s, buf, len, flags)  MuEmu_send_hook((s), (buf), (len), (flags))
+#endif
 
 #include "Gfx.h"
 #include "RenderProfile.h"

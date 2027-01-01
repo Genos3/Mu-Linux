@@ -53,7 +53,7 @@
 //   g_tex_ext_mode != 0  →  Extension-swap mode (OZJ ↔ OZT):
 //       Strips extension from filename up to the last '.'.
 //       Appends DataPathPrefix (e.g. ".OZJ") for high-quality textures,
-//       or TextureExtJpgStr (e.g. ".OZT") for low-quality / alternate.
+//       or "OZJ" (e.g. ".OZT") for low-quality / alternate.
 //       Used to transparently switch texture quality level at runtime.
 //
 // ── COORDINATE SYSTEM (Texture_Draw2D) ───────────────────────────────────────
@@ -90,7 +90,7 @@
 #include "Text.h"
 #include "IWindow.h"
 #include "IFileSystem.h"
-#include "Dreamcast/DCPlatform.h"
+#include "DCPlatform.h"
 #include "Texture.h"
 
 #include "ImageCodec.h"
@@ -133,7 +133,7 @@ extern int  g_vram_used;          // m_dwUsedTextureMemory
 // g_tex_ext_mode is declared via #define in globals.h as g_tex_ext_mode (char)
 extern char g_tex_base_dir[];     // Data2PathPrefix  base directory string
 // Nota: los viejos externs g_tex_ext_hq/g_tex_ext_lq nunca tuvieron definicion;
-// las cadenas de extension reales son TextureExtJpgStr ("OZJ") y TextureExtTgaStr ("OZT").
+// las cadenas de extension reales son "OZJ" ("OZJ") y TextureExtTgaStr ("OZT").
 extern float g_scale_x;           // DAT_0056156c  screen scale X
 extern float g_scale_y;           // ConvertXScaleBits  screen scale Y
 
@@ -350,6 +350,10 @@ static int tex_load_ozt(const char* fullPath, int id, int min_filt, int wrap)
 }
 #endif   // !__DREAMCAST__
 
+#ifdef __DREAMCAST__
+static int DC_LoadTexture(const char* name, int id, int filter, int wrap);
+#endif
+
 int Texture_Load(const char* path, int id,
                  int min_filt, int wrap,
                  int flag, char show_err)
@@ -520,26 +524,23 @@ bool HDPath(const char* fullPath, const char* format, char* out, size_t size)
 // con texturas propias (Player\KMUA2_tex_mg004.OZJ). Como las texturas que pide
 // un modelo se resuelven con la misma regla, las del pack se encuentran aunque
 // el juego original no las tenga. Con la opción apagada no se mira Data\HD.
+#ifndef __DREAMCAST__
 const char* Texture_HDAssetPath(const char* path, char* out, size_t size)
 {
-    if (!Gfx::HDTextures() || !path || !out || size == 0) return path;
+    if (!path || !out || size == 0) return path;
     if (tolower((unsigned char)path[0]) != 'd' || tolower((unsigned char)path[1]) != 'a' ||
         tolower((unsigned char)path[2]) != 't' || tolower((unsigned char)path[3]) != 'a' ||
         (path[4] != '\\' && path[4] != '/')) return path;
-    // Ya es una ruta del pack (Data\HD\...): no se anida.
     if (tolower((unsigned char)path[5]) == 'h' && tolower((unsigned char)path[6]) == 'd' &&
         (path[7] == '\\' || path[7] == '/')) return path;
     const int written = ::snprintf(out, size, "Data\\HD\\%s", path + 5);
     if (written <= 0 || size_t(written) >= size) return path;
     if (!Platform::GetFileSystem().Exists(out)) return path;
-    static unsigned s_used = 0;
-    if (++s_used <= 20 || s_used % 100 == 0) {
-        char line[340];
-        Platform::TextFormatTruncated(line, sizeof(line), Platform::TruncateText, "Pack HD: %s (%u archivos)", out, s_used);
-        DbgLogPublic(line);
-    }
     return out;
 }
+#else
+const char* Texture_HDAssetPath(const char* path, char*, size_t) { return path; }
+#endif
 
 #ifndef __DREAMCAST__
 namespace {
@@ -679,7 +680,7 @@ void UploadHD(int id, unsigned handle, const char* fullPath, int width, int heig
     if (id < 0) return;
     if (s_hdGeneration.size() <= size_t(id)) s_hdGeneration.resize(size_t(id) + 1, 0);
     ++s_hdGeneration[size_t(id)];
-    if (!Gfx::HDTextures()) return;
+    if (true) return;   // HD textures are PC-only
     HDJob job;
     // El archivo lo abre y lo lee el hilo de carga (ReadHD), que lo cierra
     // enseguida: los trabajos en cola no tienen archivos abiertos (el CRT tiene
@@ -770,11 +771,11 @@ extern "C" bool DC_ResolveDtPath(const char* name, char* out, unsigned cap)
         char* dot = strrchr(base, '.');
         if (dot) *dot = '\0';
         if (strlen((const char*)DataPathPrefix) + strlen(base) +
-            strlen((const char*)TextureExtJpgStr) + 2 > sizeof(fullPath)) return false;
+            strlen((const char*)"OZJ") + 2 > sizeof(fullPath)) return false;
         strcpy(fullPath, (const char*)DataPathPrefix);
         strcat(fullPath, base);
         strcat(fullPath, ".");
-        strcat(fullPath, (const char*)TextureExtJpgStr);
+        strcat(fullPath, (const char*)"OZJ");
     }
 
     char* dot = strrchr(fullPath, '.');
@@ -841,6 +842,92 @@ int __cdecl DC_LoadTexture(const char* name, int id, int filter, int wrap)
 #endif
 
 #ifndef __DREAMCAST__   // DC uses DC_LoadTexture directly; no JPEG/TGA decode.
+#ifdef __DREAMCAST__
+static bool DC_IsTgaName(const char* name)
+{
+    const char* ext = name ? strrchr(name, '.') : nullptr;
+    if (!ext) return false;
+    char e[6] = {};
+    int n = 0;
+    for (const char* q = ext + 1; *q && n < 5; ++q) e[n++] = (char)tolower((unsigned char)*q);
+    return strcmp(e, "tga") == 0 || strcmp(e, "ozt") == 0;
+}
+
+extern "C" bool DC_ResolveDtPath(const char* name, char* out, unsigned cap)
+{
+    if (!name || !*name || !out || cap < 8) return false;
+    const bool isTga = DC_IsTgaName(name);
+    const char* p = name;
+    if ((p[0] == 'D' || p[0] == 'd') && (p[1] == 'a' || p[1] == 'A') &&
+        (p[2] == 't' || p[2] == 'T') && (p[3] == 'a' || p[3] == 'A') &&
+        (p[4] == '\\' || p[4] == '/')) p += 5;
+
+    char fullPath[300];
+    if (g_tex_ext_mode == '\0') {
+        if (strlen((const char*)Data2PathPrefix) + strlen(p) + 1 > sizeof(fullPath)) return false;
+        strcpy(fullPath, (const char*)Data2PathPrefix);
+        strcat(fullPath, p);
+    } else {
+        char base[260];
+        if (strlen(p) >= sizeof(base)) return false;
+        strcpy(base, p);
+        char* dot = strrchr(base, '.');
+        if (dot) *dot = '\0';
+        if (strlen((const char*)DataPathPrefix) + strlen(base) + 6 > sizeof(fullPath)) return false;
+        strcpy(fullPath, (const char*)DataPathPrefix);
+        strcat(fullPath, base);
+        strcat(fullPath, ".OZJ");
+    }
+    char* dot = strrchr(fullPath, '.');
+    if (!dot) return false;
+    size_t baseLen = (size_t)(dot - fullPath);
+    const char* suffix = isTga ? "_t.dt" : ".dt";
+    size_t suffixLen = isTga ? 5 : 4;
+    if (baseLen + suffixLen + 1 > cap) return false;
+    memcpy(out, fullPath, baseLen);
+    memcpy(out + baseLen, suffix, suffixLen + 1);
+    if (isTga && !Platform::GetFileSystem().Exists(out)) {
+        if (baseLen + 5 > cap) return false;
+        memcpy(out + baseLen, ".dt", 4);
+    }
+    return true;
+}
+
+static int DC_LoadTexture(const char* name, int id, int filter, int wrap)
+{
+    if (!name || !*name) return 0;
+    char dtPath[300];
+    if (!DC_ResolveDtPath(name, dtPath, sizeof(dtPath))) {
+        if (id >= 0x300) Platform::DCLog("OBJFAIL: resolve %s slot=%d", name, id);
+        return 0;
+    }
+    unsigned handle = 0;
+    int w = 0, h = 0;
+    if (!DCPVR_LoadDT(dtPath, &handle, &w, &h)) {
+        if (id >= 0x300) Platform::DCLog("OBJFAIL: load %s -> %s slot=%d", name, dtPath, id);
+        return 0;
+    }
+    ResourceTables::EnsureTextures((size_t)id + 1);
+    UnloadImage(id);
+    BITMAP_t* slot = &Bitmaps[id];
+    slot->Components = DC_IsTgaName(name) ? 4 : 2;
+    slot->Width = (float)w;
+    slot->Height = (float)h;
+    slot->TextureNumber = handle;
+    slot->Ref = 1;
+    slot->Buffer = nullptr;
+    extern DWORD BoundTextureSlotCache;
+    BoundTextureSlotCache = 0xFFFFFFFFu;
+    Gfx::BindTexture(handle);
+    Gfx::TexEnvMode(Gfx::TexEnv::Modulate);
+    Gfx::TexParameter(Gfx::TexParam::MagFilter, Gfx::TexValueFromLegacy(filter));
+    Gfx::TexParameter(Gfx::TexParam::MinFilter, Gfx::TexValueFromLegacy(filter));
+    Gfx::TexParameter(Gfx::TexParam::WrapS, Gfx::TexValueFromLegacy(wrap));
+    Gfx::TexParameter(Gfx::TexParam::WrapT, Gfx::TexValueFromLegacy(wrap));
+    return 1;
+}
+#endif
+
 int __cdecl OpenJPG(const char* path, int id, int filter, int wrap, int flags, char show_err)
 {
     // --- Path construction ---
@@ -875,7 +962,7 @@ int __cdecl OpenJPG(const char* path, int id, int filter, int wrap, int flags, c
         // Build: base_dir + basename + extension
         strcpy(full_path, (const char*)DataPathPrefix);
         strcat(full_path, basename);
-        strcat(full_path, (const char*)TextureExtJpgStr);
+        strcat(full_path, (const char*)"OZJ");
     }
 
     // --- Open file ---

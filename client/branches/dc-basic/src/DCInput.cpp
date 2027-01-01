@@ -46,8 +46,8 @@ public:
 
     void Refresh()
     {
-        prevHeld = held;
-        held.fill(false);
+        memcpy(prevHeld, held, sizeof(held));
+        memset(held, 0, sizeof(held));
         int stickX = 0, stickY = 0;
 
         // --- controller ---

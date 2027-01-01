@@ -5,7 +5,6 @@
 bool DCFont_BakedGlyph(uint32_t cp, int& advance, int& left, int& top,
                        int& w, int& h, const uint8_t*& cov);
 
-namespace Platform {
 namespace {
 struct BakedGlyph { uint16_t cp; uint8_t advance, left, top, w, h; const uint8_t* cov; };
 

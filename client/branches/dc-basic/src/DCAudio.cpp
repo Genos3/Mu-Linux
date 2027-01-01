@@ -139,7 +139,7 @@ private:
         if (hundredths <= -10000) return 0;             // muted
         const double gain = pow(10.0, hundredths / 2000.0);   // 1/100 dB -> ratio (20*log10)
         const int vol = static_cast<int>(gain * 255.0);
-        return clamp(vol, 0, 255);
+        return vol < 0 ? 0 : (vol > 255 ? 255 : vol);
     }
 };
 } // namespace

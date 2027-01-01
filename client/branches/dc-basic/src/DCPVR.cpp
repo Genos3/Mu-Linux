@@ -229,9 +229,11 @@ struct alignas(8) Batch {
     uint32_t offset = 0;
     uint32_t count = 0;
 };
-MU_VEC(Batch) g_opaque, g_translucent;
-MU_VEC(pvr_vertex_t) g_opVerts, g_trVerts;
-void Emit(MU_VEC(pvr_vertex_t)& out, const float* xyz, const float* uv, uint32_t argb, bool eol)
+MU_VEC_TYPE(Batch, BatchVec);
+MU_VEC_TYPE(pvr_vertex_t, PvrVertexVec);
+BatchVec g_opaque, g_translucent;
+PvrVertexVec g_opVerts, g_trVerts;
+void Emit(PvrVertexVec& out, const float* xyz, const float* uv, uint32_t argb, bool eol)
 {
     pvr_vertex_t v;
     memset(&v, 0, sizeof(v));
@@ -246,7 +248,7 @@ void Emit(MU_VEC(pvr_vertex_t)& out, const float* xyz, const float* uv, uint32_t
     v.argb = argb; v.oargb = 0;
     out.push_back(v);
 }
-void FlushList(pvr_list_t list, MU_VEC(Batch)& batches, MU_VEC(pvr_vertex_t)& verts)
+void FlushList(pvr_list_t list, BatchVec& batches, PvrVertexVec& verts)
 {
     if (batches.empty()) { verts.clear(); return; }
     pvr_list_begin(list);
@@ -328,7 +330,7 @@ static bool UploadDt(const DtHeader& hdr, FILE* f,
     alignas(32) unsigned char scratch[16384];
     size_t offset = 0;
     while (offset < payloadSize) {
-        const size_t chunk = min(sizeof(scratch), payloadSize - offset);
+        const size_t chunk = (sizeof(scratch) < payloadSize - offset) ? sizeof(scratch) : (payloadSize - offset);
         const unsigned char* src;
         if (mem) {
             src = mem + headerBytes + offset;   // aligned: malloc + 32-byte header + 16 KB steps
@@ -510,7 +512,9 @@ void TexImage2D(int components, int width, int height, Gfx::Format format, const
     tex.fmt = useAlpha ? PVR_TXRFMT_ARGB4444 : PVR_TXRFMT_RGB565;
     // PVR needs power-of-two dimensions; zero-fill the padding cells instead
     // of reading past the end of a non-power-of-two source buffer.
-    MU_VEC(uint16_t) converted(static_cast<size_t>(w) * h, 0);
+    MU_VEC(uint16_t) converted;
+    converted.resize(static_cast<size_t>(w) * h);
+    memset(converted.data(), 0, converted.size() * sizeof(uint16_t));
     for (int row = 0; row < height; ++row) {
         for (int col = 0; col < width; ++col) {
             const unsigned char* s = src + ((size_t)row * width + col) * bpp;
@@ -651,7 +655,7 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, size_t count,
     const bool alphaCutout = g_alphaTest && textured && TexHasAlpha(*tex);
     bool translucent = g_blend || alphaCutout;
     for (size_t i = 0; i < count && !translucent; ++i)
-        if (((vertices[i].color >> 24) & 0xffu) < 255u) translucent = true;
+        if (vertices[i].color[3] < 1.0f) translucent = true;
     // Glyph quads are solid coverage rectangles - opaque list avoids the
     // translucent-list alpha modulation that was dropping them entirely.
     if (!textured && count > 100 && !g_depthTest) translucent = false;
@@ -757,9 +761,9 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, size_t count,
     // grow/reallocate the buffer. Clipping can add a few vertices, so allow a
     // small margin. The vector is still freed with the batch each frame (the
     // old batch pool caused KOS heap corruption).
-    MU_VEC(pvr_vertex_t)& batchVerts = (overlay || translucent) ? g_trVerts : g_opVerts;
+    PvrVertexVec& batchVerts = (overlay || translucent) ? g_trVerts : g_opVerts;
     const uint32_t batchStart = static_cast<uint32_t>(batchVerts.size());
-    static MU_VEC(pvr_vertex_t) wireVerts;
+    static PvrVertexVec wireVerts;
     wireVerts.clear();
     {
         size_t estimated = 0;
@@ -778,6 +782,7 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, size_t count,
     // submitted; this adds thin opaque edge quads on top so extra/hidden
     // faces become visible. Restricted to the 3D pass (phase 1) to keep the
     // HUD readable.
+    static int g_DebugWireframe = 0;
     const bool wireframe = (g_DebugWireframe != 0) && (g_dcRenderPhase == 1);
     Batch wire;
     if (wireframe) {
@@ -885,13 +890,14 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, size_t count,
         uint32_t argb;
         uint8_t mask;
     };
+    static int DcFarPlaneClip = 0;
     const bool farClip = DcFarPlaneClip != 0;
     auto toClip = [&](const Vertex& v) {
         ClipVertex c;
         transform(v.position, c.clip);
         memcpy(c.position, v.position, sizeof(c.position));
         c.uv[0]=v.uv[0];c.uv[1]=v.uv[1];c.uv[2]=0.0f;c.uv[3]=1.0f;
-        BufferedDraw::UnpackRGBA8(v.color, c.color);
+        memcpy(c.color, v.color, sizeof(c.color));
         const float cw = c.clip[3];
         uint8_t mask = 0;
         if (cw <= 0.0f) mask |= 64;
@@ -913,7 +919,8 @@ static void SubmitCore(unsigned mode, const Vertex* vertices, size_t count,
     // from 2-6 triangles; projecting per triangle was the dominant object cost.
     // Scratch storage is function-local (never retained in a Batch) so the KOS
     // heap corruption that killed the old batch pool cannot recur.
-    static MU_VEC(ClipVertex) s_clips;
+    MU_VEC_TYPE(ClipVertex, ClipVertexVec);
+static ClipVertexVec s_clips;
     s_clips.clear();
     s_clips.reserve(count);
     for (size_t i = 0; i < count; ++i) s_clips.push_back(toClip(vertices[i]));
@@ -1085,7 +1092,8 @@ void Submit(unsigned mode, const Vertex* vertices, size_t count)
 
 // GL-direct 3D passes are not used on the DC PVR backend.
 namespace TerrainRendererGL {
-TerrainDraw::Result Draw(const TerrainDraw::FrameData&, const const MU_VEC_TYPE(TerrainDraw::Tile, TileVec)&)
+MU_VEC_TYPE(TerrainDraw::Tile, TileVec);
+TerrainDraw::Result Draw(const TerrainDraw::FrameData&, const TileVec&)
 {
     TerrainDraw::Result result{};
     result.drawn = false;

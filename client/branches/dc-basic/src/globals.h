@@ -1,4 +1,5 @@
 #pragma once
+#include <stdio.h>
 #include "EntityTypes.h"
 #include "DamagePointTypes.h"
 #include "ItemDefines.h"

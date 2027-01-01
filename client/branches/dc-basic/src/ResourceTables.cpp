@@ -4,9 +4,11 @@
 #include "ModelTypes.h"
 #include <cstring>
 #include <cstdio>
+#include <stdlib.h>
+#include <limits.h>
 #ifdef _WIN32
 #include <windows.h>
-#else
+#elif !defined(__DREAMCAST__)
 #include <sys/mman.h>
 #include <unistd.h>
 #endif
@@ -23,12 +25,16 @@ public:
     explicit Table(size_t slotStride):stride(slotStride) {
 #ifdef _WIN32
         SYSTEM_INFO info;GetSystemInfo(&info);page=info.dwPageSize;
+#elif defined(__DREAMCAST__)
+        page=4096;
 #else
         page=size_t(sysconf(_SC_PAGESIZE));
 #endif
         reserved=Align(addressable*stride);
 #ifdef _WIN32
         data=(char*)VirtualAlloc(nullptr,reserved,MEM_RESERVE,PAGE_NOACCESS);
+#elif defined(__DREAMCAST__)
+        data=(char*)malloc(reserved);
 #else
         data=(char*)mmap(nullptr,reserved,PROT_NONE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
         if(data==MAP_FAILED) data=nullptr;
@@ -38,6 +44,8 @@ public:
     ~Table() {
 #ifdef _WIN32
         VirtualFree(data,0,MEM_RELEASE);
+#elif defined(__DREAMCAST__)
+        free(data);
 #else
         munmap(data,reserved);
 #endif
@@ -51,6 +59,8 @@ public:
         if(bytes>committed) {
 #ifdef _WIN32
             if(!VirtualAlloc(data+committed,bytes-committed,MEM_COMMIT,PAGE_READWRITE)) { fprintf(stderr, "ResourceTables: commit failed\n"); abort(); }
+#elif defined(__DREAMCAST__)
+            (void)bytes;   // memoria ya reservada en bloque
 #else
             if(mprotect(data+committed,bytes-committed,PROT_READ|PROT_WRITE)) { fprintf(stderr, "ResourceTables: mprotect failed\n"); abort(); }
 #endif

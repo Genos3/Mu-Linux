@@ -12,6 +12,7 @@
 #include <malloc.h>   // mallinfo()
 #endif
 
+int g_DebugMode = 0;   // opt-in DC stats overlay
 unsigned int g_DcTrianglesThisFrame = 0;
 unsigned int g_DcTransformedVertices = 0;
 unsigned int g_DcProjectedVertices = 0;
@@ -60,7 +61,7 @@ void DCDebugHud_Draw()
     // Snapshot before emitting our own text quads so the count describes the
     // scene, not the overlay itself.
     const unsigned int triangles = g_DcTrianglesThisFrame;
-    const size_t objects = SceneObjects::LiveNodes().size();
+    const size_t objects = SceneObjects::NodeCount();
     const size_t ramBytes = DCDebugHud_RamUsedBytes();
     const size_t vramBytes = DCPVR_TextureMemoryBytes();
 

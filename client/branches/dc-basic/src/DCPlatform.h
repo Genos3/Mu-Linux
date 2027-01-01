@@ -14,7 +14,7 @@
 #include <kos/thread.h>   // thd_sleep
 #include <dc/net/broadband_adapter.h>  // bba_get_mac()
 
-#include "Posix/WinTypes.h"   // BOOL/BYTE/WORD/..., opaque HWND/HDC, LP32 asserts
+#include "WinTypes.h"   // BOOL/BYTE/WORD/..., opaque HWND/HDC, LP32 asserts
 #include "IInput.h"   // InputEvent (pump de eventos DC)
 #include <stdio.h>
 #include <cstdarg>
@@ -33,4 +33,4 @@ void DCInputPump();
 
 // Mark an unimplemented hook so the first boot attempt fails loudly in the log
 // instead of silently returning 0/false.
-#define DC_NYI(what) do { Platform::DCLog("[DC] NYI: %s (%s:%d)", (what), __FILE__, __LINE__); } while (0)
+#define DC_NYI(what) do { DCLog("[DC] NYI: %s (%s:%d)", (what), __FILE__, __LINE__); } while (0)

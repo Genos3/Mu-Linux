@@ -22,7 +22,9 @@
 #include "Gfx.h"
 #include "IAudio.h"
 #include "ItemDefines.h"
+#if defined(_WIN32) && !defined(__DREAMCAST__)
 #include <intrin.h>
+#endif
 
 // Runtime_Externs.cpp
 
@@ -1851,6 +1853,7 @@ void __cdecl GetOSVersion(DWORD si) {
 //
 // Port faithful from IDA sub_405E20: cpuid(1) check TSC bit, QPF, boost priority to
 // realtime, pin to CPU 0, measure RDTSC across Sleep(ms), restore state, compute ratio.
+#if defined(_WIN32) && !defined(__DREAMCAST__)
 long long __cdecl Cpu_MeasureClockRate(DWORD param_1) {
     int regs[4] = {0,0,0,0};
     __cpuid(regs, 1);
@@ -1867,6 +1870,7 @@ long long __cdecl Cpu_MeasureClockRate(DWORD param_1) {
     GetProcessAffinityMask(hProc, &procAff, &sysAff);
 
     SetPriorityClass(hProc, REALTIME_PRIORITY_CLASS);
+#if defined(_WIN32) && !defined(__DREAMCAST__)
     SetThreadPriority(hThread, THREAD_PRIORITY_TIME_CRITICAL);
     SetProcessAffinityMask(hProc, 1);
 
@@ -1887,7 +1891,13 @@ long long __cdecl Cpu_MeasureClockRate(DWORD param_1) {
     double seconds = qpcDelta / (double)freq.QuadPart;
     if (seconds <= 0.0) return 0;
     return (long long)(tscDelta / seconds);
+#else
+    Platform::GetTimer().SleepMilliseconds(param_1);
+#endif
 }
+#else
+long long __cdecl Cpu_MeasureClockRate(DWORD param_1) { (void)param_1; return 0; }
+#endif
 
 // GetCPUInfo @ 0x00405F40 (~336 lines) — Detect CPU vendor + model string
 // cpuid(0) -> vendor string (GenuineIntel / AuthenticAMD / etc)
