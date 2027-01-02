@@ -191,7 +191,11 @@ void CMiniMap::UpdateMouse()
 // oscuro y semitransparente; el borde contra tiles no caminables, claro.
 void CMiniMap::BuildTexture()
 {
+#if defined(__DREAMCAST__)
+    static BYTE* pixels = (BYTE*)calloc(MapSize * MapSize, 4);
+#else
     static BYTE pixels[MapSize * MapSize * 4];
+#endif
     memset(pixels, 0, sizeof(pixels));
     auto wall = [](int sx, int sy) { return TerrainWall[(TerrainSize - 1 - sy) * TerrainSize + sx]; };
     auto put = [](int px, int py, BYTE r, BYTE g, BYTE b, BYTE a) {

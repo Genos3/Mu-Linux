@@ -1,5 +1,15 @@
 // Terrain.cpp — merged from Terrain.cpp, TerrainDraw.cpp, TerrainRenderer.cpp, Terrain_LegacyLoad.cpp, Terrain_LegacyRender.cpp, Terrain_Light.cpp, Terrain_RayCollision.cpp, Terrain_Render.cpp, Terrain_RenderBlocks.cpp, Terrain_RenderFace.cpp, Terrain_RenderTerrain.cpp, Terrain_Tile.cpp, Terrain_Utils.cpp, Terrain_Water.cpp.
 
+#if defined(__DREAMCAST__)
+#include "TerrainLightCache.h"
+static inline float DcTerrainHeight(int idx) { return TerrainLightCache::GetHeightByIndex(idx); }
+static inline const float* DcTerrainLight(int idx) { return TerrainLightCache::GetByIndex(idx); }
+#define DC_HEIGHT(idx)  DcTerrainHeight(idx)
+#define DC_LIGHT(idx)   DcTerrainLight(idx)
+#else
+#define DC_HEIGHT(idx)  BackTerrainHeight[idx]
+#define DC_LIGHT(idx)   (&PrimaryTerrainLightStorage[(idx) * 3])
+#endif
 #include "stdafx.h"
 #include "BufferedDraw.h"
 #include "ImageCodec.h"
@@ -462,6 +472,7 @@ MU_VEC_TYPE(unsigned char, ByteVec);
 //   TerrainNoiseTable[i] = (rand() & 3) * scale  (TerrainNoise per-tile UV jitter)
 // IDA: FUN_004F6C60
 void __cdecl Terrain_Clear(void) {
+    MU_DC_TERRAIN_HEAP_INIT;
     for (int i = 0; i < 0x10000; ++i) {
         TerrainMappingLayer1[i] = 0;
         TerrainMappingLayer2[i] = 0xff;
@@ -481,6 +492,9 @@ void __cdecl Terrain_Clear(void) {
 // comparar contra la dirección absoluta 0x80ab288 (&SelectXF en el binario).
 // IDA: FUN_004F70B0
 void __cdecl CreateTerrainNormal(void) {
+#if defined(__DREAMCAST__)
+    return;   // pre-baked TerrainLightCells.bin
+#endif
     float *pfVar5 = TerrainNormalTable;
     for (unsigned int yRow = 0; yRow < 256; ++yRow) {
         unsigned int yNext = yRow + 1;
@@ -511,6 +525,9 @@ void __cdecl CreateTerrainNormal(void) {
 // by lightmap (TerrainLightAmbientBuf) and clamps into TerrainLightData.
 // IDA: FUN_004F71C0
 void __cdecl CreateTerrainLight(void) {
+#if defined(__DREAMCAST__)
+    return;   // pre-baked TerrainLightCells.bin
+#endif
     int iVar4 = 0;
     do {
         int iVar6 = 0x100;
@@ -550,6 +567,13 @@ void __cdecl CreateTerrainLight(void) {
 // IDA: FUN_004F7290
 uint __cdecl OpenTerrainHeight(char *filename)
 {
+#if defined(__DREAMCAST__)
+    if (!TerrainLightCache::Open(filename)) {
+        printf("[DC] TERRAIN: failed to configure streamed height cache for %s", filename);
+        return 0;
+    }
+    return 1;
+#endif
     char FileName[256];
     char Text[256];
 
@@ -1499,6 +1523,14 @@ void __cdecl OpenObjectsEnc(const char *path) {
 // Loads TerrainLight.jpg into TerrainLightAmbientBuf (RGB float buffer, 256x256x3),
 // then processes via FUN_004f70b0 / FUN_004f71c0.
 void __cdecl OpenTerrainLight(const char *path) {
+#if defined(__DREAMCAST__)
+    if (!TerrainLightCache::Open(path)) {
+        printf("[DC] TERRAIN: failed to configure offline light cache for %s", path);
+        return;
+    }
+    printf("[DC] TERRAIN: light cache configured for %s", path);
+    return;
+#endif
     OpenJpegBuffer((char*)path, TerrainLightAmbientBuf);
     CreateTerrainNormal(); // FUN_004f70b0 (IDA)
     CreateTerrainLight(); // IDA: CreateTerrainLight (0x004F71C0)
@@ -2058,16 +2090,16 @@ void __cdecl Terrain_RenderQuad(float p1, float p2, float p3, int p4, const floa
     float verts[4][3];
     verts[0][0] = p1 * scale;
     verts[0][1] = p2 * scale;
-    verts[0][2] = BackTerrainHeight[idx0]; // IDA: BackTerrainHeight (0x080CB2CC)
+    verts[0][2] = DC_HEIGHT(idx0); // IDA: BackTerrainHeight (0x080CB2CC)
     verts[1][0] = verts[0][0] + p3 * scale;
     verts[1][1] = verts[0][1];
-    verts[1][2] = BackTerrainHeight[idx1];
+    verts[1][2] = DC_HEIGHT(idx1);
     verts[2][0] = verts[1][0];
     verts[2][1] = verts[0][1] + p3 * scale;
-    verts[2][2] = BackTerrainHeight[idx2];
+    verts[2][2] = DC_HEIGHT(idx2);
     verts[3][0] = verts[0][0];
     verts[3][1] = verts[2][1];
-    verts[3][2] = BackTerrainHeight[idx3];
+    verts[3][2] = DC_HEIGHT(idx3);
 
     float light[4][3];
     if (p6 != '\0') {
@@ -2075,7 +2107,7 @@ void __cdecl Terrain_RenderQuad(float p1, float p2, float p3, int p4, const floa
         for (int v = 0; v < 4; v++) {
             // PrimaryTerrainLight es PrimaryTerrainLightStorage, el mismo buffer que Terrain_Water
             // resetea por frame; Unknown32_07EAB250 es un DWORD muerto.
-            float *src = &PrimaryTerrainLightStorage[indices[v] * 3];
+            const float *src = DC_LIGHT(indices[v]);
             light[v][0] = src[0]; light[v][1] = src[1]; light[v][2] = src[2];
         }
     }
@@ -2213,6 +2245,25 @@ void __cdecl RequestTerrainLight(float param_1,float param_2,float *param_3)
       fVar2 = fVar2 - (float)iVar9;
       // PrimaryTerrainLightStorage es DWORD: la aritmética va sobre char* para que el offset sea en
       // bytes (idx*3*4; disasm @ 0x004f7a13-28).
+#if defined(__DREAMCAST__)
+      {
+        const float* c00 = TerrainLightCache::GetMutableByGrid(iVar4, iVar9);
+        const float* c01 = TerrainLightCache::GetMutableByGrid(iVar4, iVar9 + 1);
+        const float* c10 = TerrainLightCache::GetMutableByGrid(iVar4 + 1, iVar9);
+        const float* c11 = TerrainLightCache::GetMutableByGrid(iVar4 + 1, iVar9 + 1);
+        for (int k = 0; k < 3; ++k) {
+          float a = c00 ? c00[k] : 0.0f;
+          float b = c10 ? c10[k] : a;
+          float c = c01 ? c01[k] : a;
+          float d = c11 ? c11[k] : c;
+          float top = (c - a) * fVar2 + a;
+          float bot = (d - b) * fVar2 + b;
+          *param_3 = (bot - top) * (fVar3 - (float)iVar4) + top;
+          ++param_3;
+        }
+      }
+      return;
+#endif
       pfVar5 = (float *)((char*)&PrimaryTerrainLightStorage + ((iVar9 + 1) * 0x100 + iVar4) * 0xc);
       iVar9 = 3;
       pfVar7 = (float *)((char*)&PrimaryTerrainLightStorage + iVar6 * 0xc);
@@ -2359,11 +2410,13 @@ int FUN_004f95e0_DISABLED(void)
         uVar5 = FrustrumBoundMinX_1;
         do {
           iVar2 = (uVar5 & 0xff) + (uVar7 & 0xff) * 0x100;
+#if !defined(__DREAMCAST__)
           iVar3 = iVar2 * 0xc;
           uVar5 = uVar5 + 1;
           *(undefined4 *)(&PrimaryTerrainLightStorage + iVar3) = TerrainLightData[iVar2 * 3];
           *(undefined4 *)(&PrimaryTerrainLightG + iVar3) = (&TerrainLightDataG)[iVar2 * 3];
           *(undefined4 *)(&PrimaryTerrainLightB + iVar3) = (&TerrainLightDataB)[iVar2 * 3];
+#endif
           uVar8 = FrustrumBoundMinY_1;
         } while ((int)uVar5 <= iVar4);
       }
@@ -2619,7 +2672,13 @@ static void Terrain_ProcessObjects(bool simulation)
 
 // DESVIACION: culling, pose, estado y emisores avanzan por paso SIM.
 // El draw vuelve a probar el frustum sin publicar flags del mundo ni emitir.
-void Terrain_PrepareSimulation() { Terrain_ProcessObjects(true); }
+void Terrain_PrepareSimulation() {
+#if defined(__DREAMCAST__)
+    TerrainLightCache::BeginFrame((int)FrustrumBoundMinX_1, (int)FrustrumBoundMaxX_1,
+                                  (int)FrustrumBoundMinY_1, (int)FrustrumBoundMaxY_1);
+#endif
+    Terrain_ProcessObjects(true);
+}
 void Terrain_Render() { Terrain_ProcessObjects(false); }
 
 // Terrain_RenderBlocks.cpp
@@ -3258,10 +3317,10 @@ static void RenderTerrain_FallbackUnused(char EditFlag) {
             int idx3 = (yi + 1) * 256 + xi;
             float wx0 = xf * 100.0f, wy0 = yf * 100.0f;
             float wx1 = wx0 + 100.0f, wy1 = wy0 + 100.0f;
-            float h0 = BackTerrainHeight[idx0];
-            float h1 = BackTerrainHeight[idx1];
-            float h2 = BackTerrainHeight[idx2];
-            float h3 = BackTerrainHeight[idx3];
+            float h0 = DC_HEIGHT(idx0);
+            float h1 = DC_HEIGHT(idx1);
+            float h2 = DC_HEIGHT(idx2);
+            float h3 = DC_HEIGHT(idx3);
 
             // BUG-FIX 2026-05-01: el .map almacena tile-type INDICES (0-13)
             // por celda (TileGrass01=0, TileGrass02=1, TileGround01=2, ...,
@@ -3310,10 +3369,14 @@ static void RenderTerrain_FallbackUnused(char EditFlag) {
                 out[0] = r; out[1] = g; out[2] = b;
             };
             float c0[3], c1[3], c2[3], c3[3];
-            sanitize(TerrainLightData[idx0*3+0], TerrainLightData[idx0*3+1], TerrainLightData[idx0*3+2], c0);
-            sanitize(TerrainLightData[idx1*3+0], TerrainLightData[idx1*3+1], TerrainLightData[idx1*3+2], c1);
-            sanitize(TerrainLightData[idx2*3+0], TerrainLightData[idx2*3+1], TerrainLightData[idx2*3+2], c2);
-            sanitize(TerrainLightData[idx3*3+0], TerrainLightData[idx3*3+1], TerrainLightData[idx3*3+2], c3);
+            { const float* dcL = DC_LIGHT(idx0);
+            sanitize(dcL[0], dcL[1], dcL[2], c0); }
+            { const float* dcL = DC_LIGHT(idx1);
+            sanitize(dcL[0], dcL[1], dcL[2], c1); }
+            { const float* dcL = DC_LIGHT(idx2);
+            sanitize(dcL[0], dcL[1], dcL[2], c2); }
+            { const float* dcL = DC_LIGHT(idx3);
+            sanitize(dcL[0], dcL[1], dcL[2], c3); }
 
             BufferedDraw::Begin(BufferedDraw::Primitive::Quads);
             BufferedDraw::Color3fv(c0);
@@ -3690,10 +3753,10 @@ float __cdecl RequestTerrainHeight(float xf, float yf)
     float fy = gy - (float)iy;
 
     // Bilinear: lerp(lerp(h00, h01, fy), lerp(h10, h11, fy), fx)
-    float h00 = BackTerrainHeight[iy0 * 0x100 + ix0];
-    float h10 = BackTerrainHeight[iy0 * 0x100 + ix1];
-    float h01 = BackTerrainHeight[iy1 * 0x100 + ix0];
-    float h11 = BackTerrainHeight[iy1 * 0x100 + ix1];
+    float h00 = DC_HEIGHT(iy0 * 0x100 + ix0);
+    float h10 = DC_HEIGHT(iy0 * 0x100 + ix1);
+    float h01 = DC_HEIGHT(iy1 * 0x100 + ix0);
+    float h11 = DC_HEIGHT(iy1 * 0x100 + ix1);
 
     float a = (h01 - h00) * fy + h00;
     float b = (h11 - h10) * fy + h10;
@@ -3799,6 +3862,7 @@ int __cdecl Terrain_Water(void)
                 do {
                     // tile index = col + row*256 (0x100)
                     iVar2 = (uVar5 & 0xff) + (uVar7 & 0xff) * 0x100;
+#if !defined(__DREAMCAST__)
                     iVar3 = iVar2 * 0xc;  // byte offset (3 floats × 4 bytes)
                     uVar5++;
                     // PrimaryTerrainLightStorage está declarado DWORD: castear a char* para que la suma sea
@@ -3809,6 +3873,7 @@ int __cdecl Terrain_Water(void)
                     *(unsigned int *)((char*)&PrimaryTerrainLightStorage + iVar3) = *(unsigned int*)&TerrainLightData[iVar2 * 3];
                     *(unsigned int *)((char*)&PrimaryTerrainLightG + iVar3) = (&TerrainLightDataG)[iVar2 * 3];
                     *(unsigned int *)((char*)&PrimaryTerrainLightB + iVar3) = (&TerrainLightDataB)[iVar2 * 3];
+#endif
                     uVar8 = FrustrumBoundMinY_1;
                 } while ((int)uVar5 <= colMax);
             }

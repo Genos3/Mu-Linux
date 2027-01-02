@@ -6,6 +6,7 @@
 // replaced by pointer aliases to the original binary's addresses.
 
 #include "stdafx.h"
+#include "TerrainLightCache.h"
 #include "ResourceTables.h"
 #include "ISocket.h"
 #include "ITimer.h"
@@ -482,7 +483,7 @@ DWORD    LoginTokenBuf  = 0;
 // >12 bytes pisa los globals vecinos (p.ej. g_SimpleModulusSC, las claves Dec2) y
 // todo C3 falla con checksum mismatch.
 // IDA: SocketClient (0x055CA160)
-char     SocketClient[0x260000] = {};
+char     SocketClient[DC_SOCKET_BYTES] = {};
 // Static init: socket field must start as INVALID_SOCKET (0xFFFFFFFF)
 struct NetCtxInit_t { NetCtxInit_t() { *(SOCKET*)(SocketClient + 8) = Platform::InvalidSocket; } } g_NetCtxInitObj;
 // IDA: SocketClient.m_LogPrint (0x055CE174)
@@ -816,7 +817,9 @@ DWORD    TerrainTileIdxBR  = 0;
 // Water-wave height table — 256×256 floats = 256KB (binario: 0x07EAB200). Se
 // escribe vía `(char*)&WaterWaveHeightTable + (row*256+col)*4` (Terrain_Water.cpp +
 // Terrain_Light.cpp), así que tiene que ser el array completo.
+#if !defined(__DREAMCAST__)
 float    WaterWaveHeightTable[256 * 256] = {};
+#endif
 DWORD    FrustrumFaceD  = 0;
 DWORD    FrustrumPlane1Dist  = 0;
 DWORD    FrustrumPlane2Dist  = 0;
@@ -830,7 +833,9 @@ float    FrustrumY[4] = {0};   // frustum quad Y[4]
 float    FrustrumX[4] = {0};   // frustum quad X[4]
 // OpenJpegBuffer escribe 256x256 RGB floats (= 196608 floats) usados como
 // TerrainLight RGB ambiente.
+#if !defined(__DREAMCAST__)
 float    TerrainLightAmbientBuf[256 * 256 * 3] = {};
+#endif
 DWORD    TerrainUvX  = 0;
 DWORD    TerrainUvY  = 0;
 // Tile pick corners buffer — 12 floats contiguos (4 vec3 corners del quad
@@ -838,7 +843,9 @@ DWORD    TerrainUvY  = 0;
 float    g_TilePickBuf[12] = {};
 // TerrainNormal[256*256][3] float array.
 // FUN_004f70b0 (CreateTerrainNormal) escribe 256*256*3 = 196608 floats acá.
+#if !defined(__DREAMCAST__)
 float    TerrainNormalTable[256 * 256 * 3] = {};
+#endif
 
 // ── Large game data arrays ────────────────────────────────────────────────────
 // El código (InitTerrainMappingLayer, Terrain_Clear y otros) indexa estos cuatro
@@ -851,8 +858,12 @@ float    TerrainNormalTable[256 * 256 * 3] = {};
 unsigned char  TerrainMappingLayer2[0x10000] = {};
 unsigned char  TerrainMappingLayer1[0x10000] = {};
 // BackTerrainHeight[256*256] float array.
+#if !defined(__DREAMCAST__)
 float    BackTerrainHeight[0x10000] = {};
+#endif
+#if !defined(__DREAMCAST__)
 float    TerrainNoiseTable[0x10000] = {};
+#endif
 float    g_TerrainTexCoord[8] = {};   // TerrainTextureCoord[4][2] (RenderTerrainFace/FaceTexture)
 DWORD    WaterRenderDisableFlag  = 0;
 BYTE     g_TerrainObjTable[0x328] = {};   // ambient terrain-object table (sub_4F7060); &LegacyTerrainObjTable=&[5]
@@ -860,11 +871,17 @@ BYTE     g_TerrainObjTable[0x328] = {};   // ambient terrain-object table (sub_4
 // Terrain_Water escribe vía `(char*)&PrimaryTerrainLightStorage + iVar2*12` (y análogo con
 // cb60c, cb610). En el binario cb608/cb60c/cb610 son los tres DWORDs del slot 0;
 // las macros proyectan cb60c/cb610 dentro del mismo buffer.
+#if !defined(__DREAMCAST__)
 float    PrimaryTerrainLightStorage[256 * 256 * 3] = {};
+#endif
 // TerrainLightData[256*256][3].
 // FUN_004f71c0 (Terrain_FinalizeLighting) escribe 196608 floats acá.
+#if !defined(__DREAMCAST__)
 float    TerrainLightData[256 * 256 * 3] = {};
+#endif
+#if !defined(__DREAMCAST__)
 float    TerrainMappingAlpha[0x10000] = {};
+#endif
 // Frustum plane normals: 5 planes × 3 floats
 float    FrustrumFaceNormal  = 0.0f;  // plane 0 normal X
 float    FrustrumPlane0NormalY  = 0.0f;  // plane 0 normal Y
@@ -1133,7 +1150,7 @@ DWORD    ServerSelectRenderFlag  = 0;
 // BoneVertBufBase is the base (slot 0, vert 0). BoneVertOutBase is a Ghidra label at
 // +8 B (the output start used by Skeleton_Transform's pfOut). Both resolve via macros
 // (see globals.h) to DWORD lvalues at the correct offsets within this buffer.
-char     g_BoneVertexBuf[32 * 15000 * 12] = {0};  // 5,760,000 bytes
+char     g_BoneVertexBuf[DC_BONE_SLOTS * DC_BONE_VERTS * 12] = {0};  // 5,760,000 bytes
 char     GuildNameCacheA[0x50] = {0};
 char     GuildNameCacheB[0x50] = {0};
 char     GuildNameCacheC[0x50] = {0};
@@ -1484,7 +1501,7 @@ float&  GfxMatrix22  = RootBoneMatrixStorage[10];  // matrix[2][2] @ +0x28
 // Layout: [mesh * 15000 + normal] * float = 4 bytes stride.
 // Capacity: 32 mesh slots × 15000 normals × 4 B = 1.92 MB.
 // IntensityTransformBuf resolves via macro (globals.h) to a DWORD lvalue at offset 0.
-char     g_BoneNormalBuf[32 * 15000 *  4] = {0};  // 1,920,000 bytes
+char     g_BoneNormalBuf[DC_BONE_SLOTS * DC_BONE_VERTS * 4] = {0};  // 1,920,000 bytes
 // BoneVertOutBase is an alias label 8 bytes into g_BoneVertexBuf (see globals.h).
 // CharMenu_Build sub-function globals
 int      SkipNum  = 0;
@@ -2172,7 +2189,7 @@ int     LevelThreshArrayUpper  = 0;   // level threshold array upper
 // Backed by g_BoneLightBuf; BoneLightData is a 1-byte-typed lvalue macro
 // (globals.h) so that &BoneLightData + k yields byte-level arithmetic, matching
 // the Ghidra-decompiled accesses (&BoneLightData + iVar2 * 12, + meshIdx * 180000).
-char    g_BoneLightBuf[32 * 15000 * 12] = {0};  // 5,760,000 bytes
+char    g_BoneLightBuf[DC_BONE_SLOTS * DC_BONE_VERTS * 12] = {0};  // 5,760,000 bytes
 // Chrome UV scratch (per-mesh, {U,V} pairs indexed by vertex, up to 15000 verts).
 // Written + read within the same mesh by BMD_DrawMesh chrome pre-loop / tri loop.
 float   g_ChromeUVBuf[15000 * 2] = {0};   // 120,000 bytes
@@ -2180,7 +2197,7 @@ float   g_ChromeUVBuf[15000 * 2] = {0};   // 120,000 bytes
 // 32 mesh slots — parallel to g_BoneVertexBuf). Written by Skeleton_Transform's normal
 // loop, read by BMD_DrawMesh chrome pre-loop. Sin esto, las normales quedaban en
 // cero → el env-map chrome colapsaba a un texel → armas/glow chrome como barra.
-char    g_BoneChromeNormalBuf[32 * 15000 * 12] = {0};  // 5,760,000 bytes
+char    g_BoneChromeNormalBuf[DC_BONE_SLOTS * DC_BONE_VERTS * 12] = {0};  // 5,760,000 bytes
 float  AlphaChannelThreshold  = 0.99f; // alpha threshold (alpha < this → use alpha channel path)
 float  ChromeUScale  = 0.00024f; // chrome U scale factor
 float  VertexWaveFreq  = 0.007f; // sin period scale for vertex deformation
@@ -2314,7 +2331,9 @@ char   WaterWaveBufferA       = 0;        // water wave buffer A
 // Grass-wind / water-wave ping-pong buffer: sub_4F98C0 (setup) y sub_4F9A30
 // (smoothing) escriben `&GrassWindWaveBuffer + 0x40000*toggle` → 2 buffers de 0x40000
 // (256×256 DWORDs c/u) = 0x80000; RenderTerrain lo usa cada frame.
-char   GrassWindWaveBuffer[0x80000] = {};    // grass-wind/water-wave double buffer
+#if !defined(__DREAMCAST__)
+char   GrassWindWaveBuffer[0x80000] = {};
+#endif    // grass-wind/water-wave double buffer
 DWORD  MapLoadReadDesc       = 0;    // Map_Load block-read descriptor
 
 // ── Small-function batch globals ─────────────────────────────────────────────
@@ -2581,4 +2600,36 @@ void  *CharacterMachine      = nullptr;
 int g_PartyPanelScratchX = 0, g_PartyPanelScratchY = 0;
 int g_GuildCreatorScratchX = 0, g_GuildCreatorScratchY = 0;
 
+#if defined(__DREAMCAST__)
+// Ported from branches/dc/src/globals.cpp: lazily allocate terrain work tables
+// on the heap and alias height/light to the 3x3 streamed TerrainLightCache.
+float* DC_WaterWaveHeightTable = nullptr;
+float* DC_TerrainLightAmbientBuf = nullptr;
+float* DC_TerrainNormalTable = nullptr;
+float* DC_BackTerrainHeight = nullptr;
+float* DC_TerrainNoiseTable = nullptr;
+float* DC_PrimaryTerrainLightStorage = nullptr;
+float* DC_TerrainLightData = nullptr;
+float* DC_TerrainMappingAlpha = nullptr;
+char*  DC_GrassWindWaveBuffer = nullptr;
 
+void DCEnsureTerrainTables()
+{
+    if (!DC_WaterWaveHeightTable)
+        DC_WaterWaveHeightTable = (float*)calloc(256 * 256, sizeof(float));
+    DC_BackTerrainHeight = TerrainLightCache::HeightData();
+    DC_PrimaryTerrainLightStorage = TerrainLightCache::LiveData();
+    DC_TerrainLightData = DC_PrimaryTerrainLightStorage;
+    if (!DC_TerrainMappingAlpha)
+        DC_TerrainMappingAlpha = (float*)calloc(256 * 256, sizeof(float));
+    if (!DC_TerrainNoiseTable)
+        DC_TerrainNoiseTable = (float*)calloc(256 * 256, sizeof(float));
+    if (!DC_GrassWindWaveBuffer)
+        DC_GrassWindWaveBuffer = (char*)calloc(1, 0x80000);
+}
+void DCReleaseTerrainBuildTables()
+{
+    free(DC_TerrainLightAmbientBuf); DC_TerrainLightAmbientBuf = nullptr;
+    free(DC_TerrainNormalTable); DC_TerrainNormalTable = nullptr;
+}
+#endif

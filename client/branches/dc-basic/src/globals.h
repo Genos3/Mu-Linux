@@ -1,5 +1,47 @@
 #pragma once
+#if defined(__DREAMCAST__)
+// Dreamcast has 16 MB main RAM: keep the PC-sized static scratch arrays down
+// to the old branches/dc dimensions (16 skin slots x 1280 verts, 32 socket slots).
+#define DC_BONE_SLOTS    16
+#define DC_BONE_VERTS    1280
+#define DC_SOCKET_BYTES  (0x401c + 32 * 0x2008)
+#else
+#define DC_BONE_SLOTS    32
+#define DC_BONE_VERTS    15000
+#define DC_SOCKET_BYTES  0x260000
+#endif
+
 #include <stdio.h>
+#if defined(__DREAMCAST__)
+// Terrain light/height tables are streamed in a 3x3-cell window from
+// TerrainLightCells.bin (TerrainLightCache) or lazily heap-allocated on DC,
+// instead of ~5 MB of static BSS in 16 MB main RAM.
+extern float* DC_WaterWaveHeightTable;
+extern float* DC_TerrainLightAmbientBuf;
+extern float* DC_TerrainNormalTable;
+extern float* DC_BackTerrainHeight;
+extern float* DC_TerrainNoiseTable;
+extern float* DC_PrimaryTerrainLightStorage;
+extern float* DC_TerrainLightData;
+extern float* DC_TerrainMappingAlpha;
+extern char*  DC_GrassWindWaveBuffer;
+#  define WaterWaveHeightTable        DC_WaterWaveHeightTable
+#  define TerrainLightAmbientBuf      DC_TerrainLightAmbientBuf
+#  define TerrainNormalTable          DC_TerrainNormalTable
+#  define BackTerrainHeight           DC_BackTerrainHeight
+#  define TerrainNoiseTable           DC_TerrainNoiseTable
+#  define PrimaryTerrainLightStorage  DC_PrimaryTerrainLightStorage
+#  define TerrainLightData            DC_TerrainLightData
+#  define TerrainMappingAlpha         DC_TerrainMappingAlpha
+#  define GrassWindWaveBuffer         DC_GrassWindWaveBuffer
+void DCEnsureTerrainTables();
+void DCReleaseTerrainBuildTables();
+#  define MU_DC_TERRAIN_HEAP_INIT DCEnsureTerrainTables()
+#  define MU_DC_TERRAIN_HEAP_RELEASE DCReleaseTerrainBuildTables()
+#else
+#  define MU_DC_TERRAIN_HEAP_INIT do { } while (0)
+#  define MU_DC_TERRAIN_HEAP_RELEASE do { } while (0)
+#endif
 #include "EntityTypes.h"
 #include "DamagePointTypes.h"
 #include "ItemDefines.h"
@@ -373,7 +415,7 @@ extern DWORD   LoginTokenBuf;  // DAT_055ca050
 // Socket context struct (contiguous buffer, ~0x4030 bytes). Callers of
 // CWsctlc_Startup/Net_Connect/Net_Disconnect pass the base address directly
 // (originalmente el literal 0x55ca160). Los campos se superponen al buffer:
-extern char    SocketClient[0x260000]; // IDA: SocketClient (0x055CA160)
+extern char    SocketClient[DC_SOCKET_BYTES]; // IDA: SocketClient (0x055CA160)
 #define SocketClientIsGame  (*(DWORD*)(SocketClient + 4))    // IDA: SocketClient.m_bGame (0x055CA164)
 #define SocketClientSocket  (*(SOCKET*)(SocketClient + 8))   // IDA: SocketClient.m_socket (0x055CA168)
 #define SocketClientSendBuffer  ((char*)(SocketClient + 0xC))    // IDA: SocketClient.m_SendBuf (0x055CA16C)
@@ -749,7 +791,9 @@ extern DWORD   TerrainTileIdxTL;  // DAT_07eab1ec
 extern DWORD   TerrainTileIdxTR;  // DAT_07eab1f0
 extern DWORD   TerrainTileIdxBL;  // DAT_07eab1f4
 extern DWORD   TerrainTileIdxBR;  // DAT_07eab1f8
+#if !defined(__DREAMCAST__)
 extern float   WaterWaveHeightTable[256 * 256];  // water-wave heights (row*256+col floats)  // DAT_07eab200
+#endif
                                // PrimaryTerrainLightStorage @0x081CB608). Global muerto, sin
                                // usos — no reintroducirlo.
 extern DWORD   FrustrumFaceD;   // IDA: DAT_07eeb200 (0x07EEB200)
@@ -760,7 +804,9 @@ extern DWORD   FrustrumPlane4Dist;  // DAT_07eeb210
 extern float   WaterMove;      // WaterMove — terrain water UV scroll offset (RenderTerrain)  // DAT_07eeb214
 extern float   FrustrumY[4];   // frustum quad Y[4] (per TestFrustrum2D)  [IDA 0x07EEB218]
 extern float   FrustrumX[4];   // frustum quad X[4]  [IDA 0x07EEB228]
+#if !defined(__DREAMCAST__)
 extern float   TerrainLightAmbientBuf[256 * 256 * 3];   // TerrainLight RGB ambient buffer (256x256 RGB floats)  // DAT_07eeb238
+#endif
 extern DWORD   TerrainUvX;  // DAT_07feb238
 extern DWORD   TerrainUvY;  // DAT_07feb23c
 extern float   g_TerrainTexCoord[8];   // TerrainTextureCoord[4][2] — UVs per tile face (RenderTerrainFace/FaceTexture)
@@ -778,15 +824,21 @@ extern float   g_TilePickBuf[12];  // 4 vec3 tile-pick corners for hover highlig
 #define TilePickCornerDX (g_TilePickBuf[9])  // _DAT_07feb27c
 #define TilePickCornerDY (g_TilePickBuf[10])  // _DAT_07feb280
 #define TilePickCornerDZ (g_TilePickBuf[11])  // _DAT_07feb284
+#if !defined(__DREAMCAST__)
 extern float   TerrainNormalTable[256 * 256 * 3];   // TerrainNormal[256*256][3] vertex normals  // DAT_07feb288
+#endif
 
 // ── Large game data arrays (0x080xxxxx – 0x083bxxxx) ─────────────────────────
 extern DWORD   SelectXF;   // cursor screen X (float)  // DAT_080ab288
 extern DWORD   SelectYF;   // cursor screen Y (float)  // DAT_080ab28c
 extern unsigned char  TerrainMappingLayer2[0x10000];   // TileTex2[256*256] tile texture index 2  [IDA 0x080AB2B4]
 extern unsigned char  TerrainMappingLayer1[0x10000];   // TileTex1[256*256] tile texture index 1  [IDA 0x080BB2B4]
+#if !defined(__DREAMCAST__)
 extern float   BackTerrainHeight[0x10000];          // BackTerrainHeight[256*256] tile height  // DAT_080cb2cc
+#endif
+#if !defined(__DREAMCAST__)
 extern float   TerrainNoiseTable[0x10000];          // TerrainNoise[256*256] random noise init  // DAT_0810b2cc
+#endif
 extern DWORD   WaterRenderDisableFlag;  // DAT_0814b2dc
 // Ambient terrain-object table — sub_4F7060 (Terrain_SpawnAmbientObjects) walks 100 records de
 // stride 8 leyendo campos en [-5..+1].  Backing zeroado con prefijo de 5 bytes
@@ -798,8 +850,12 @@ extern BYTE    g_TerrainObjTable[0x328];  // ambient terrain-object table (sub_4
 // Buffer de iluminación por tile, vivo — dimensionado para 256×256 tiles × 3
 // floats. Las macros de abajo proyectan PrimaryTerrainLightG/610 en el 2do/3er DWORD del
 // slot, como el layout contiguo del binario original.
+#if !defined(__DREAMCAST__)
 extern float   PrimaryTerrainLightStorage[256 * 256 * 3];  // DAT_081cb608
+#endif
+#if !defined(__DREAMCAST__)
 extern float   TerrainLightData[256 * 256 * 3];   // TerrainLightData[256*256][3] post-normal lighting  // DAT_0828b608
+#endif
 // cb60c/cb610 son el 2do/3er DWORD del slot 0 de cb608 (y análogamente para
 // 0828b608). El código los accede como `(&DAT_*60c)[iVar2*3]` (lee el 2do campo
 // del slot iVar2) o `(char*)&DAT_*60c + iVar2*12` (escribe en el 2do campo).
@@ -807,7 +863,9 @@ extern float   TerrainLightData[256 * 256 * 3];   // TerrainLightData[256*256][3
 #define PrimaryTerrainLightB   (*(DWORD*)((char*)&PrimaryTerrainLightStorage[0] + 8))  // DAT_081cb610
 #define TerrainLightDataG   (*(DWORD*)((char*)&TerrainLightData[0] + 4))  // DAT_0828b60c
 #define TerrainLightDataB   (*(DWORD*)((char*)&TerrainLightData[0] + 8))  // DAT_0828b610
+#if !defined(__DREAMCAST__)
 extern float   TerrainMappingAlpha[0x10000];          // TerrainMappingAlpha[256*256] — blend factor layer1↔layer2 (IDA/DLL; NO es height)  [IDA 0x0834B608]
+#endif
 extern float   FrustrumFaceNormal;  // frustum plane 0 normal X  [IDA 0x0838B7C4]
 extern float   FrustrumPlane0NormalY;  // frustum plane 0 normal Y  // DAT_0838b7c8
 extern float   FrustrumPlane0NormalZ;  // frustum plane 0 normal Z  // DAT_0838b7cc
@@ -1044,7 +1102,7 @@ extern void*   ModelMemoryPool;   // model memory pool base (allocated once in M
 // BoneVertBufBase = base del slot 0; &BoneVertBufBase es DWORD*, así que el código existente
 // like (float*)(&BoneVertBufBase + vertIdx * 3) does k*12-byte stride correctly
 // (DWORD=4 × 3 = 12 B per vertex). (char*)&BoneVertBufBase yields a byte pointer.
-extern char    g_BoneVertexBuf[32 * 15000 * 12];  // skinned-vertex position buffer (32 bones x 15000 x 12)
+extern char    g_BoneVertexBuf[DC_BONE_SLOTS * DC_BONE_VERTS * 12];  // skinned-vertex position buffer (32 bones x 15000 x 12)
 #define BoneVertBufBase  (*(DWORD*)(g_BoneVertexBuf + 0))  // DAT_0584621c
 // BoneVertOutBase es una etiqueta de Ghidra 8 bytes adentro del mismo buffer (el inicio de pfOut
 // de Skeleton_Transform: pfDst = pfOut - 2 = &BoneVertBufBase + local_64). Las escrituras abarcan 12 bytes desde pfDst.
@@ -1453,7 +1511,7 @@ extern float& GfxMatrix22;   // alias → RootBoneMatrixStorage[10]  // _DAT_069
 // Bone normal-intensity pool (see globals.cpp). Backed by g_BoneNormalBuf.
 // &IntensityTransformBuf es DWORD*, así que (float*)(&IntensityTransformBuf + meshIdx * 15000)
 // avanza k*4 bytes por float (correcto para un buffer escalar por normal).
-extern char    g_BoneNormalBuf[32 * 15000 * 4];  // skinned-vertex normal buffer (32 bones x 15000 x 4)
+extern char    g_BoneNormalBuf[DC_BONE_SLOTS * DC_BONE_VERTS * 4];  // skinned-vertex normal buffer (32 bones x 15000 x 4)
 #define IntensityTransformBuf  (*(DWORD*)(g_BoneNormalBuf + 0))  // DAT_077e298c
 
 // BoneVertOutBase — declared above as #define aliasing g_BoneVertexBuf + 8.
@@ -2178,7 +2236,7 @@ extern int     LevelThreshArrayUpper;   // level threshold array upper (index by
 // LightTransform pool (see globals.cpp). Backed by g_BoneLightBuf.
 // BoneLightData es un lvalue char en el offset 0 del buffer; &BoneLightData + k avanza
 // k bytes (aritmética de bytes) — lo exigen los accesos de BMD_DrawMesh.cpp.
-extern char    g_BoneLightBuf[32 * 15000 * 12];  // per-vertex light accumulation buffer (32 x 15000 x 12)
+extern char    g_BoneLightBuf[DC_BONE_SLOTS * DC_BONE_VERTS * 12];  // per-vertex light accumulation buffer (32 x 15000 x 12)
 #define BoneLightData  (*(char*)(g_BoneLightBuf + 0))  // DAT_060db65c
 // Chrome UV scratch — backed by g_ChromeUVBuf. &ChromeUvData = &g_ChromeUVBuf[0]
 // (float*). (&ChromeUvData)[i] = g_ChromeUVBuf[i]; +1 float = V slot (old d60).
@@ -2187,7 +2245,7 @@ extern float   g_ChromeUVBuf[15000 * 2];  // chrome-reflection UV buffer (15000 
 // Transformed-normal buffer — backed by g_BoneChromeNormalBuf. TransformedNormalBuf = base
 // (destino de escritura de VectorRotate), LegacyBoneChromeNormalBuf = base+4 (lectura del pre-loop de chrome; pfVar8[-1]
 // = normal.x en base, [0] = normal.y en base+4, [1] = normal.z en base+8).
-extern char    g_BoneChromeNormalBuf[32 * 15000 * 12];  // chrome-effect normal buffer (32 x 15000 x 12)
+extern char    g_BoneChromeNormalBuf[DC_BONE_SLOTS * DC_BONE_VERTS * 12];  // chrome-effect normal buffer (32 x 15000 x 12)
 #define TransformedNormalBuf  (*(char*)(g_BoneChromeNormalBuf + 0))  // DAT_06f433bc
 #define LegacyBoneChromeNormalBuf  (*(float*)(g_BoneChromeNormalBuf + 4))  // DAT_06f433c0
 
@@ -2312,7 +2370,9 @@ extern LPVOID  CharExtraBmdBuffer;   // extra BMD data heap block for character 
 
 // ── Water wave simulation buffers ─────────────────────────────────────────────
 extern char    WaterWaveBufferA;   // water wave buffer A (256×256 ints, 2 banks × 0x40000 bytes)  // DAT_0814b6e0
+#if !defined(__DREAMCAST__)
 extern char    GrassWindWaveBuffer[0x80000];   // grass-wind/water-wave double buffer (2×0x40000, sub_4F98C0/4F9A30)  // DAT_0814b2e0
+#endif
 
 // ── Small-function batch globals ─────────────────────────────────────────────
 // Base de la tabla de quests (el objeto CSQuest al que apunta g_csQuest) — IDA la

@@ -8,7 +8,14 @@
 // muchos monstruos en pantalla (bench de 100+ Dark Phoenix) se dejaban de ver
 // los ataques del jugador. Se agrandan los cuatro; los recorridos usan estas
 // constantes, así que no puede volver a quedar un tamaño escrito a mano.
+#if defined(__DREAMCAST__)
+constexpr int kEffectPoolSize   = 200;    // IDA: 200
+constexpr int kJointPoolSize    = 500;    // IDA: 500
+constexpr int kParticlePoolSize = 3000;   // IDA: 3000
+constexpr int kSpritePoolSize   = 1002;   // IDA: 1002
+#else
 constexpr int kEffectPoolSize   = 1000;   // IDA: 200
 constexpr int kJointPoolSize    = 2000;   // IDA: 500
 constexpr int kParticlePoolSize = 6000;   // IDA: 3000
 constexpr int kSpritePoolSize   = 3000;   // IDA: 1002
+#endif

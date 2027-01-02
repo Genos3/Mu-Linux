@@ -5,7 +5,11 @@
 namespace GlyphAtlas {
 namespace {
 constexpr int kGlyphs = 256;
+#if defined(__DREAMCAST__)
+constexpr int kAtlases = 2;
+#else
 constexpr int kAtlases = 8;
+#endif
 struct Atlas {
     unsigned key = 0;
     Bitmap glyphs[kGlyphs];
@@ -56,7 +60,8 @@ bool Draw(unsigned key, float x, float y, const char* text, int len, int left, i
     for (int i = 0; i < len; ++i) {
         const unsigned char ch = (unsigned char)text[i];
         const Bitmap& g = atlas->glyphs[ch];
-        if (g.width > 0 && g.height > 0 && g.width <= 64 && g.height <= 64) {
+        if (g.width > 0 && g.height > 0 && g.width <= 64 && g.height <= 64 &&
+            (size_t)g.width * (size_t)g.height <= sizeof(g.coverage)) {
             const float gx = penX + (float)g.left;
             const float gy = y + (float)g.bottom;
             for (int row = 0; row < g.height; ++row) {

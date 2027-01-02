@@ -14,7 +14,11 @@
 
 namespace Platform {
 namespace {
+#if defined(__DREAMCAST__)
+constexpr int kMaxIniEntries = 128;
+#else
 constexpr int kMaxIniEntries = 512;
+#endif
 constexpr int kSectionLen = 48;
 constexpr int kKeyLen = 64;
 constexpr int kValueLen = 256;
@@ -33,7 +37,7 @@ struct IniCache {
     int count = 0;
 };
 
-IniCache s_iniCache[4];
+IniCache s_iniCache[2];
 int s_iniCacheCount = 0;
 
 void Lower(char* s) { for (; *s; ++s) if (*s >= 'A' && *s <= 'Z') *s += 32; }

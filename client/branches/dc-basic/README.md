@@ -32,16 +32,21 @@ streams, pre-baked font glyphs).
 
 ## Build
 
-- PC check build: `build\build.cmd` (MinGW, zero `std::` in `src/`).
-- Dreamcast build: `mingw32-make -f Makefile.kos -j4` in `build/`
-  (DreamSDK KOS toolchain), producing `build/mu.elf`.
+- Dreamcast build: `build\build-dc.cmd` or `mingw32-make -f Makefile.kos -j4`
+  in `build/` (DreamSDK KOS toolchain), producing `build/mu.elf`.
+- Disc image: `build\make-cdi.cmd` → `build/mu_full.cdi` (uses `build/dc_assets/Data`).
+- Assets: `build\convert-assets.cmd` (offline conversion of `client/bin/Client/Data`).
 
 ## Status
 
 - [x] Shared `pc-basic` core compiles under KOS (`__DREAMCAST__` guards)
 - [x] DC platform, PVR rendering, AICA SFX, baked fonts and asset cache migrated
-- [x] `mu.elf` links cleanly; PC check build green with zero `std::`
-- [ ] Prepare `build/dc_assets` with `convert-assets.cmd` and verify boot on Flycast
+- [x] `mu.elf` and `mu_full.cdi` build cleanly; zero `std::` in `src/`
+- [x] DC-sized globals + 3x3 streamed `TerrainLightCache` (pre-baked
+      `TerrainLightCells.bin`) replace PC-sized static terrain arrays
+- [ ] Port `Scene_ObjectsStreaming` + `ModelRing` (3x3 cell object streaming,
+      bounded model ring) from `branches/dc`
+- [ ] Verify boot on Flycast / hardware
 - [ ] AICA music/emote-voice streaming backend (currently stubbed)
 
 ## Style rules

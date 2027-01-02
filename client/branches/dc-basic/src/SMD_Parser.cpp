@@ -6,6 +6,9 @@
 // MoveHumming, BMD__RenderBody, CheckAttack, Net_Connect, ...).
 
 #include "stdafx.h"
+#if defined(__DREAMCAST__)
+#include "TerrainLightCache.h"
+#endif
 #include "JointTypes.h"
 #include "EntityName.h"
 #include "BMDDevice.h"
@@ -515,7 +518,16 @@ void __cdecl AddTerrainLight(float xf, float yf, float *Light, int Range, float 
             float fDx  = cx - (float)col;
             float fVal = ((float)Range - sqrtf(fDx * fDx + fDy * fDy)) / (float)Range;
             if (FloatZeroB >= fVal) continue;
+#if defined(__DREAMCAST__)
+            // PrimaryTerrainLightStorage aliases the 49x49 streamed window, not
+            // a 256x256 grid: resolve the tile through the cache instead.
+            float *dst = (Buffer == PrimaryTerrainLightStorage)
+                ? TerrainLightCache::GetMutableByGrid(col, row)
+                : Buffer + ((uRow & 0xff) * 0x100 + ((unsigned int)col & 0xff)) * 3;
+#else
             float *dst = Buffer + ((uRow & 0xff) * 0x100 + ((unsigned int)col & 0xff)) * 3;
+#endif
+            if (!dst) continue;
             for (int k = 0; k < 3; k++) {
                 float fv = fVal * Light[k] + dst[k];
                 dst[k] = (fv < FloatZeroB) ? 0.0f : fv;

@@ -92,7 +92,11 @@ char s_VanillaSkillNames[MAX_SKILL_NAME][SKILL_NAME_SIZE];
 bool s_HasVanillaSkillNames = false;
 char s_MonsterTexts[512][64];                 // índice de monstruo -> nombre
 constexpr int TOOLTIP_TEXT_LINES = 8;
+#if defined(__DREAMCAST__)
+constexpr int kMaxCatalogEntries = 256;
+#else
 constexpr int kMaxCatalogEntries = 4096;
+#endif
 struct TooltipEntry { int item; Proto::CATALOG_TOOLTIP lines[16]; int count; };
 static TooltipEntry s_Tooltips[kMaxCatalogEntries];
 static int s_TooltipCount = 0;
